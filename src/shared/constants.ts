@@ -25,3 +25,22 @@ export const MAIN_WINDOW = {
   minWidth: 960,
   minHeight: 640
 } as const
+
+/** The keys and default values of every preference (plan section 4). */
+export const PREFERENCE_DEFAULTS = {
+  theme: 'system',
+  accent: 'slate',
+  density: 'comfortable',
+  sidebarCollapsed: false,
+  landingScreen: 'home',
+  closeToTray: true,
+  confirmOnExit: false,
+  defaultLaunchMode: 'sequential',
+  globalShortcut: DEFAULT_HOTKEY,
+  startWithWindows: false
+} as const
+
+export type PreferenceKey = keyof typeof PREFERENCE_DEFAULTS
+
+/** Every preference key, in the order the Settings screen shows them. */
+export const PREFERENCE_KEYS = Object.keys(PREFERENCE_DEFAULTS) as PreferenceKey[]

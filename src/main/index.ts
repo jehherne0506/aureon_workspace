@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import {
   APP_ID,
   APP_NAME,
@@ -10,6 +10,7 @@ import {
   MAIN_WINDOW
 } from '@shared/constants'
 import { initDatabase, type AppDatabase } from './db'
+import { registerAllHandlers } from './ipc'
 
 const isWindows = process.platform === 'win32'
 
@@ -105,6 +106,9 @@ if (!app.requestSingleInstanceLock()) {
     // Open after the single-instance check so a second copy never touches the
     // database. Migrations run here, before any window needs data.
     appDb = initDatabase(dataDir)
+    // Every IPC channel is registered before the window loads, so the
+    // renderer never calls a channel that does not exist.
+    registerAllHandlers(ipcMain, { db: appDb.db, dataDir })
     createMainWindow()
 
     app.on('activate', () => {

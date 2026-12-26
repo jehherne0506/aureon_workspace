@@ -1,4 +1,4 @@
-import type { AureonApi } from '@shared/types'
+import type { AureonApi } from '@shared/ipc-contract'
 
 declare global {
   interface Window {
