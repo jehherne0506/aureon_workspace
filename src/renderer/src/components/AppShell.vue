@@ -1,0 +1,110 @@
+<script setup lang="ts">
+/**
+ * The app frame: a sidebar with the name and four places to go, and the main
+ * region that shows the current screen. Collapsing the sidebar is saved as
+ * the sidebarCollapsed preference.
+ */
+import { onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { APP_NAME } from '@shared/constants'
+import { usePreferencesStore } from '../stores/preferences'
+import AppIcon from './AppIcon.vue'
+
+const prefs = usePreferencesStore()
+const route = useRoute()
+
+interface NavItem {
+  name: 'home' | 'workspaces' | 'sessions' | 'settings'
+  label: string
+  icon: string
+  /** Path prefix that marks this entry as the current place. */
+  prefix: string
+}
+
+const NAV: NavItem[] = [
+  { name: 'home', label: 'Home', icon: 'home', prefix: '/' },
+  { name: 'workspaces', label: 'Workspaces', icon: 'workspaces', prefix: '/workspaces' },
+  { name: 'sessions', label: 'Sessions', icon: 'clock', prefix: '/sessions' },
+  { name: 'settings', label: 'Settings', icon: 'settings', prefix: '/settings' }
+]
+
+function isActive(item: NavItem): boolean {
+  if (item.prefix === '/') return route.path === '/'
+  return route.path === item.prefix || route.path.startsWith(`${item.prefix}/`)
+}
+
+function toggleSidebar(): void {
+  void prefs.set('sidebarCollapsed', !prefs.sidebarCollapsed)
+}
+
+onMounted(() => {
+  void prefs.load()
+})
+</script>
+
+<template>
+  <div class="flex h-full min-h-0 bg-slate-950 text-slate-200">
+    <aside
+      data-testid="sidebar"
+      :data-collapsed="prefs.sidebarCollapsed ? 'true' : 'false'"
+      class="flex shrink-0 flex-col border-r border-slate-800 bg-slate-900/50"
+      :class="prefs.sidebarCollapsed ? 'w-14' : 'w-56'"
+    >
+      <div class="flex items-center gap-2.5 px-2.5 py-4">
+        <span
+          class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-400 ring-1 ring-inset ring-sky-500/40"
+        >
+          <AppIcon name="spark" class="h-4.5 w-4.5" />
+        </span>
+        <span
+          v-if="!prefs.sidebarCollapsed"
+          class="truncate text-base font-semibold tracking-tight text-slate-100"
+        >
+          {{ APP_NAME }}
+        </span>
+      </div>
+
+      <nav class="flex-1 space-y-1 px-2" aria-label="Main">
+        <router-link
+          v-for="item in NAV"
+          :key="item.name"
+          :to="{ name: item.name }"
+          :data-testid="`nav-${item.name}`"
+          :title="prefs.sidebarCollapsed ? item.label : undefined"
+          class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors"
+          :class="
+            isActive(item)
+              ? 'bg-slate-800 text-slate-100'
+              : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+          "
+        >
+          <AppIcon :name="item.icon" class="h-5 w-5 shrink-0" />
+          <span v-if="!prefs.sidebarCollapsed" class="truncate">{{ item.label }}</span>
+          <span v-if="isActive(item) && !prefs.sidebarCollapsed" class="ml-auto h-1.5 w-1.5 rounded-full bg-sky-400"></span>
+        </router-link>
+      </nav>
+
+      <div class="border-t border-slate-800 p-2">
+        <button
+          type="button"
+          data-testid="sidebar-toggle"
+          :title="prefs.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+          class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-800/60 hover:text-slate-200"
+          @click="toggleSidebar"
+        >
+          <AppIcon
+            :name="prefs.sidebarCollapsed ? 'chevron-right' : 'chevron-left'"
+            class="h-5 w-5 shrink-0"
+          />
+          <span v-if="!prefs.sidebarCollapsed">Collapse</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="min-w-0 flex-1 overflow-auto">
+      <div class="mx-auto w-full max-w-6xl px-8 py-8">
+        <router-view />
+      </div>
+    </main>
+  </div>
+</template>
