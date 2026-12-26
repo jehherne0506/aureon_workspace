@@ -1,0 +1,15 @@
+{
+ "defaultUserData": "C:\\Users\\USER\\AppData\\Roaming\\Electron",
+ "defaultAppData": "C:\\Users\\USER\\AppData\\Roaming",
+ "localAppDataHasContext": false,
+ "ms_to_create_and_fill": 65,
+ "db_bytes": 4096,
+ "wal_bytes": 61832,
+ "session_snapshot_bytes": 3929,
+ "row_from_session": {
+  "id": "s1",
+  "name": "Cybersecurity — PortSwigger",
+  "snap_len": 3929,
+  "pinned": 0
+ }
+}

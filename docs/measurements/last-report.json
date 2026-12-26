@@ -1,0 +1,128 @@
+{
+  "at": "2026-12-26T06:40:14.109Z",
+  "versions": {
+    "electron": "45.8.2",
+    "node": "24.24.0",
+    "chrome": "156.0.8078.159",
+    "node_sqlite": true,
+    "sqlite_version": "3.54.1"
+  },
+  "machine": {
+    "os": "10.0.26300",
+    "ram_gb": 15.6,
+    "free_gb": 3.2,
+    "cpus": 12,
+    "disk_free_gb": 144,
+    "disk_size_gb": 475
+  },
+  "displays": [
+    {
+      "primary": true,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 960
+      },
+      "scale": 1.25
+    },
+    {
+      "primary": false,
+      "bounds": {
+        "x": -1920,
+        "y": 8,
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 1
+    }
+  ],
+  "idle_tray_only": {
+    "mb": 188,
+    "procs": 3
+  },
+  "window_open": {
+    "mb": 307,
+    "procs": 4
+  },
+  "startup_time": {
+    "spawn_to_ready_ms_runs": [
+      395,
+      435,
+      498
+    ],
+    "median_ms": 435
+  },
+  "setwindowpos_dpi": {
+    "screen_scale": 1.25,
+    "requested_dip": "x=100 y=120 w=1100 h=700",
+    "before": "x=250 y=250 w=750 h=500",
+    "after": "x=100 y=120 w=1100 h=700"
+  },
+  "window_enumeration": {
+    "enumwindows_median_ms": 4.5,
+    "visible_windows": 34,
+    "titled_windows": 18,
+    "chrome_like_windows": 4
+  },
+  "get_windows_pkg": {
+    "first_call_ms": 1937,
+    "second_call_ms": 11,
+    "wins": 6,
+    "wins2": 6
+  },
+  "process_scan": {
+    "ms": 1159,
+    "processes": 348
+  },
+  "npm_spawn_modes": {
+    "npm_bare_shell_false": {
+      "err": "ENOENT",
+      "status": null,
+      "stdout": ""
+    },
+    "npm_cmd_shell_false": {
+      "err": "EINVAL",
+      "status": null,
+      "stdout": ""
+    },
+    "npm_cmd_shell_true": {
+      "err": null,
+      "status": 0,
+      "stdout": "10.9.2"
+    },
+    "cmd_d_s_c_npm": {
+      "err": null,
+      "status": 0,
+      "stdout": "10.9.2"
+    }
+  },
+  "child_tree_kill": {
+    "child_pid": 29428,
+    "child_children": [
+      "21220",
+      "24052"
+    ],
+    "child_alive_after": false,
+    "children_alive_after": [
+      false,
+      false
+    ]
+  },
+  "shells": {
+    "powershell": "5.1.26100.10248",
+    "pwsh": "missing",
+    "windows_terminal": {
+      "via_spawn_status": 0,
+      "fs_existsSync": false
+    }
+  },
+  "global_shortcut": {
+    "ctrl_alt_space_registered": true,
+    "ctrl_alt_space_conflict": false,
+    "alt_space_registered": true
+  },
+  "tray": {
+    "ok": true
+  }
+}

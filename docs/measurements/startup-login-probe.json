@@ -1,0 +1,47 @@
+{
+ "before": [
+  "OneDrive    REG_SZ    \"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background",
+  "Microsoft.Lists    REG_SZ    C:\\Program Files\\Microsoft OneDrive\\26.218.1108.0006\\OneDrive.Sync.Service.exe",
+  "Steam    REG_SZ    \"C:\\Program Files (x86)\\Steam\\steam.exe\" -silent",
+  "Docker Desktop    REG_SZ    C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
+  "OpenVPN-GUI    REG_SZ    C:\\Program Files\\OpenVPN\\bin\\openvpn-gui.exe",
+  "TFFserver    REG_SZ    C:\\Users\\USER\\AppData\\Roaming\\Transcreen\\Hardware\\TranscreenService.exe",
+  "GoogleChromeAutoLaunch_5F84849B2B55F3FB722B227E29B35DDB    REG_SZ    \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --no-startup-window /prefetch:5",
+  "MicrosoftEdgeAutoLaunch_28CC4C91291F97998E40A29656715B1C    REG_SZ    \"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --no-startup-window --win-session-start"
+ ],
+ "after_on": [
+  "OneDrive    REG_SZ    \"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background",
+  "Microsoft.Lists    REG_SZ    C:\\Program Files\\Microsoft OneDrive\\26.218.1108.0006\\OneDrive.Sync.Service.exe",
+  "Steam    REG_SZ    \"C:\\Program Files (x86)\\Steam\\steam.exe\" -silent",
+  "Docker Desktop    REG_SZ    C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
+  "OpenVPN-GUI    REG_SZ    C:\\Program Files\\OpenVPN\\bin\\openvpn-gui.exe",
+  "TFFserver    REG_SZ    C:\\Users\\USER\\AppData\\Roaming\\Transcreen\\Hardware\\TranscreenService.exe",
+  "GoogleChromeAutoLaunch_5F84849B2B55F3FB722B227E29B35DDB    REG_SZ    \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --no-startup-window /prefetch:5",
+  "MicrosoftEdgeAutoLaunch_28CC4C91291F97998E40A29656715B1C    REG_SZ    \"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --no-startup-window --win-session-start",
+  "electron.app.Electron    REG_SZ    \"C:\\Users\\USER\\AppData\\Local\\Temp\\emem\\node_modules\\electron\\dist\\electron.exe\""
+ ],
+ "get": {
+  "launchItems": [
+   {
+    "name": "electron.app.Electron",
+    "path": "C:\\Users\\USER\\AppData\\Local\\Temp\\emem\\node_modules\\electron\\dist\\electron.exe",
+    "args": [],
+    "scope": "user",
+    "enabled": true
+   }
+  ],
+  "executableWillLaunchAtLogin": true,
+  "openAtLogin": true,
+  "wasOpenedAtLogin": false
+ },
+ "after_off": [
+  "OneDrive    REG_SZ    \"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background",
+  "Microsoft.Lists    REG_SZ    C:\\Program Files\\Microsoft OneDrive\\26.218.1108.0006\\OneDrive.Sync.Service.exe",
+  "Steam    REG_SZ    \"C:\\Program Files (x86)\\Steam\\steam.exe\" -silent",
+  "Docker Desktop    REG_SZ    C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
+  "OpenVPN-GUI    REG_SZ    C:\\Program Files\\OpenVPN\\bin\\openvpn-gui.exe",
+  "TFFserver    REG_SZ    C:\\Users\\USER\\AppData\\Roaming\\Transcreen\\Hardware\\TranscreenService.exe",
+  "GoogleChromeAutoLaunch_5F84849B2B55F3FB722B227E29B35DDB    REG_SZ    \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --no-startup-window /prefetch:5",
+  "MicrosoftEdgeAutoLaunch_28CC4C91291F97998E40A29656715B1C    REG_SZ    \"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --no-startup-window --win-session-start"
+ ]
+}

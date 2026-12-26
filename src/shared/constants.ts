@@ -1,0 +1,27 @@
+/** Names and numbers the whole app agrees on. */
+
+/** The product name shown in the window title, the tray and the installer. */
+export const APP_NAME = 'Aureon'
+
+/** Windows application id used by the installer and the taskbar grouping. */
+export const APP_ID = 'com.aureon.app'
+
+/** Default launcher hotkey (Electron accelerator syntax). */
+export const DEFAULT_HOTKEY = 'Control+Alt+K'
+
+/** Folder name under %LOCALAPPDATA% that holds the database and its backups. */
+export const DATA_FOLDER_NAME = 'Aureon'
+
+/** File name of the SQLite database inside the data folder. */
+export const DB_FILE_NAME = 'context.db'
+
+/** Sub-folders created inside the data folder at startup. */
+export const DATA_SUBFOLDERS = ['backups', 'logs'] as const
+
+/** Main window size rules. */
+export const MAIN_WINDOW = {
+  width: 1200,
+  height: 800,
+  minWidth: 960,
+  minHeight: 640
+} as const

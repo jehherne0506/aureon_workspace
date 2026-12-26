@@ -1,0 +1,15 @@
+# Round 2 decisions: the data folder, the Session row, the Note fields, the Command flag, the first slice
+
+Decided in round 2 (the owner answered "yes for all" to all five questions).
+
+**1. Data folder — `%LOCALAPPDATA%\Context`.** Before the database is opened, the main process points Electron at that folder with `app.setPath('userData', path.join(process.env.LOCALAPPDATA, 'Context'))`, matching plan section 15. The database is `%LOCALAPPDATA%\Context\context.db`, with `backups\`, `logs\` and `cache\` beside it as the plan's diagram has. Electron's default — `%APPDATA%\Context` after `app.setName('Context')` — is rejected so the database and its WAL do not sit in the roaming-profile path that also holds Chromium's caches. Measured: `%LOCALAPPDATA%\Context` does not exist yet; `app.setName('Context')` alone resolves `userData` to `%APPDATA%\Context`.
+
+**2. A Session is one row.** The `sessions` table holds `id, workspace_id, name, description, note, snapshot_json, created_at, pinned`; `snapshot_json` is the item list as it was at save time. No `session_items` table. Measured: 12 items = 3929 bytes of snapshot JSON (≈3.9 KB per Session, ≈380 KB for 100). No v0.1 screen queries a Session per item, which is the only thing that would need the second table.
+
+**3. The Note has three fields** — `current_objective`, `next_action`, `content`, which are the plan's own table columns (ADR 0010). Plan 4.7's "Current progress" is not a column: it is prose and lives in `content`. The Note renders as plain text/basic Markdown, autosaves debounced (measured: one `node:sqlite` write ≈2.8 ms; 100 writes one per transaction 707 ms vs 2 ms inside one transaction), and shows a last-modified timestamp.
+
+**4. A Command carries a `keepRunning` flag.** The Command record is `{shell, script, workingDirectory, autoRun, keepRunning}`. Whether the process survives Context is fixed at spawn (ADR 0012: detached + unref'd survives `app.exit`, a plain child does not): `keepRunning: true` → detached and unref'd, listed in a "Running" view with a Stop that runs `taskkill /PID <pid> /T /F`; `keepRunning: false` → a plain child that dies with Context. Default: on for a long-running command (dev server, VM), off for a short one (test, build). Stop targets an owned process only.
+
+**5. The first build is a vertical slice** — day one: create a Workspace with one Application item, press Launch, see the Launch result. Then widen: more item types, more screens, the Session, tray/hotkey. Phases recomputed with Actions and Activity gone: 0 foundation, 1 workspace CRUD + items, 2 launch engine, 3 sessions, 4 tray/hotkey, 5 stabilise. Tray/hotkey is not first because it is already measured working (global shortcut and tray both registered here) and adds nothing to the risky path.
+
+Consequences: the v0.1 schema is settled — six tables (`workspaces`, `workspace_items`, `workspace_notes`, `sessions`, `preferences`, `schema_migrations`) — and the data folder with it. ADR 0007's "6 of the plan's 10 tables" stands; this ADR fixes the columns inside them.
