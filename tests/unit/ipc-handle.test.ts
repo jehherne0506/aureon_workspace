@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from 'node:fs'
+import { EventEmitter } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
@@ -17,6 +18,11 @@ import { IPC_CHANNELS, type IpcEnvelope } from '@shared/ipc-contract'
 import type { LaunchProgressEvent, LaunchResult } from '@shared/types'
 import { closeDatabase, openDatabase } from '../../src/main/db/database'
 import { runMigrations } from '../../src/main/db/migrations'
+import {
+  OwnedProcesses,
+  type CommandChild,
+  type CommandSpawn
+} from '../../src/main/engine/processes'
 import type { IpcEventSink } from '../../src/main/ipc/deps'
 import type { PathKind } from '../../src/main/security/itemPaths'
 import {
@@ -28,6 +34,35 @@ import {
 import { registerAllHandlers } from '../../src/main/ipc'
 
 type FakeListener = (event: unknown, raw: unknown) => Promise<IpcEnvelope<unknown>>
+
+/** Spins until a progress event matching `predicate` has been collected. */
+async function waitForProgress(
+  progress: LaunchProgressEvent[],
+  predicate: (event: LaunchProgressEvent) => boolean
+): Promise<LaunchProgressEvent> {
+  const started = Date.now()
+  for (;;) {
+    const found = progress.find(predicate)
+    if (found !== undefined) return found
+    if (Date.now() - started > 2000) throw new Error('The expected progress event never arrived.')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
+/** A fake cmd.exe/powershell.exe child: the test decides when it exits. */
+class FakeCommandChild extends EventEmitter {
+  pid?: number
+  unrefed = false
+
+  constructor(pid = 6001) {
+    super()
+    this.pid = pid
+  }
+
+  unref(): void {
+    this.unrefed = true
+  }
+}
 
 function fakeRegistrar(): {
   registrar: HandlerRegistrar
@@ -150,6 +185,12 @@ describe('registered handlers', () => {
   let openPathCalls: string[]
   let openExternalCalls: string[]
   let diskKinds: Record<string, PathKind>
+  // Fakes behind commands:testLaunch, launch:start and commands:*, so no test
+  // ever starts a real shell or kills a real process.
+  let commandChild: FakeCommandChild
+  let commandSpawn: ReturnType<typeof vi.fn<CommandSpawn>>
+  let commandKill: ReturnType<typeof vi.fn<(pid: number) => Promise<void>>>
+  let commandRegistry: OwnedProcesses
 
   beforeEach(() => {
     dataDir = mkdtempSync(join(tmpdir(), 'aureon-ipc-'))
@@ -164,6 +205,10 @@ describe('registered handlers', () => {
     openPathCalls = []
     openExternalCalls = []
     diskKinds = {}
+    commandChild = new FakeCommandChild()
+    commandSpawn = vi.fn<CommandSpawn>(() => commandChild as unknown as CommandChild)
+    commandKill = vi.fn(async (_pid: number) => {})
+    commandRegistry = new OwnedProcesses()
     const statKind = async (path: string): Promise<PathKind> => diskKinds[path] ?? 'directory'
     registerAllHandlers(fake.registrar, {
       db,
@@ -180,6 +225,12 @@ describe('registered handlers', () => {
           openExternalCalls.push(url)
         },
         findBrowser: async () => null
+      },
+      commandRuntime: {
+        spawn: commandSpawn,
+        registry: commandRegistry,
+        killTree: commandKill,
+        settleMs: 15
       },
       itemPathDeps: {
         statKind,
@@ -409,9 +460,10 @@ describe('registered handlers', () => {
     for (const [channel, input] of [
       ['launch:restore', { sessionId: 's-1' }],
       ['launch:cancel', { launchId: 'l-1' }],
+      ['launch:retry', { launchId: 'l-1', stepIndex: 0 }],
+      ['launch:skip', { launchId: 'l-1', stepIndex: 0 }],
       ['sessions:restorePreview', { id: 's-1' }],
-      ['app:info', {}],
-      ['commands:running', {}]
+      ['app:info', {}]
     ] as const) {
       const result = await fake.invoke(channel, input)
       expect(result.ok).toBe(false)
@@ -606,5 +658,226 @@ describe('registered handlers', () => {
       configuration: { path: 'C:/Windows' }
     })
     expect(presentFolder).toEqual({ ok: true, data: { valid: true, problems: [] } })
+  })
+
+  it('asks before an unapproved command runs, stores "Always allow", and asks again after a script edit', async () => {
+    const created = await fake.invoke('workspaces:create', { name: 'Dev test' })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const workspaceId = (created.data as { id: string }).id
+
+    const configuration = {
+      shell: 'cmd',
+      script: 'npm --version',
+      workingDirectory: 'C:/Windows',
+      autoRun: false,
+      keepRunning: false,
+      timeoutMs: null
+    }
+    const made = await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'command',
+      name: 'Node version',
+      configuration
+    })
+    expect(made.ok).toBe(true)
+    if (!made.ok) return
+    const item = made.data as { id: string; configuration: Record<string, unknown> }
+    expect(item.configuration).toEqual(configuration)
+
+    const autoRunOf = async (): Promise<unknown> => {
+      const detail = await fake.invoke('workspaces:get', { id: workspaceId })
+      if (!detail.ok) return undefined
+      const items = (detail.data as { items: Array<{ configuration: Record<string, unknown> }> })
+        .items
+      return items[0]?.configuration.autoRun
+    }
+
+    // Without an answer the test launch is the question, not the run.
+    const asked = await fake.invoke('items:testLaunch', { id: item.id })
+    expect(asked.ok).toBe(true)
+    if (asked.ok) expect(asked.data).toMatchObject({ itemType: 'command', state: 'awaiting' })
+    expect(commandSpawn).not.toHaveBeenCalled()
+
+    // "Run once": approved for this run only; the item stays unapproved.
+    const once = fake.invoke('items:testLaunch', { id: item.id, approved: true })
+    setTimeout(() => commandChild.emit('exit', 0, null), 0)
+    const ran = await once
+    expect(ran.ok).toBe(true)
+    if (ran.ok) expect(ran.data).toMatchObject({ state: 'opened', pid: 6001 })
+    expect(commandSpawn).toHaveBeenCalledTimes(1)
+    expect(commandSpawn).toHaveBeenCalledWith('cmd.exe', ['/d', '/s', '/c', 'npm --version'], {
+      cwd: 'C:/Windows',
+      windowsHide: true,
+      detached: false,
+      stdio: ['ignore', 'pipe', 'pipe']
+    })
+    expect(await autoRunOf()).toBe(false)
+
+    // "Always allow": autoRun is stored, so the next test launch is silent.
+    const allowed = await fake.invoke('items:update', {
+      id: item.id,
+      patch: { configuration: { ...configuration, autoRun: true } }
+    })
+    expect(allowed.ok).toBe(true)
+    if (allowed.ok) expect((allowed.data as { configuration: Record<string, unknown> }).configuration.autoRun).toBe(true)
+
+    const silent = fake.invoke('items:testLaunch', { id: item.id })
+    setTimeout(() => commandChild.emit('exit', 0, null), 0)
+    const silentResult = await silent
+    expect(silentResult.ok).toBe(true)
+    if (silentResult.ok) expect(silentResult.data).toMatchObject({ state: 'opened' })
+    expect(commandSpawn).toHaveBeenCalledTimes(2)
+
+    // Renaming keeps the approval; editing the script clears it even when the
+    // form sends autoRun: true (ADR 0008).
+    const renamed = await fake.invoke('items:update', { id: item.id, patch: { name: 'npm version' } })
+    expect(renamed.ok).toBe(true)
+    expect(await autoRunOf()).toBe(true)
+
+    const edited = await fake.invoke('items:update', {
+      id: item.id,
+      patch: {
+        configuration: { ...configuration, script: 'node --version', autoRun: true }
+      }
+    })
+    expect(edited.ok).toBe(true)
+    if (edited.ok) {
+      const saved = edited.data as { configuration: { script: string; autoRun: boolean } }
+      expect(saved.configuration.script).toBe('node --version')
+      expect(saved.configuration.autoRun).toBe(false)
+    }
+    expect(await autoRunOf()).toBe(false)
+
+    const askedAgain = await fake.invoke('items:testLaunch', { id: item.id })
+    expect(askedAgain.ok).toBe(true)
+    if (askedAgain.ok) expect(askedAgain.data).toMatchObject({ state: 'awaiting' })
+    expect(commandSpawn).toHaveBeenCalledTimes(2)
+  })
+
+  it('announces an unapproved command in a Launch, runs it on launch:respond, and lists and stops the owned process', async () => {
+    const created = await fake.invoke('workspaces:create', { name: 'Dev test' })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const workspaceId = (created.data as { id: string }).id
+
+    await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'command',
+      name: 'Ping',
+      configuration: {
+        shell: 'cmd',
+        script: 'ping -n 60 127.0.0.1',
+        workingDirectory: '',
+        autoRun: false,
+        keepRunning: true,
+        timeoutMs: null
+      }
+    })
+
+    const started = await fake.invoke('launch:start', { workspaceId })
+    expect(started.ok).toBe(true)
+    if (!started.ok) return
+    const { launchId } = started.data as { launchId: string }
+
+    const awaiting = await waitForProgress(events.progress, (event) => event.state === 'awaiting')
+    expect(awaiting).toMatchObject({
+      launchId,
+      stepIndex: 0,
+      approval: {
+        name: 'Ping',
+        shell: 'cmd',
+        script: 'ping -n 60 127.0.0.1',
+        workingDirectory: ''
+      }
+    })
+    expect(commandSpawn).not.toHaveBeenCalled()
+
+    const answered = await fake.invoke('launch:respond', {
+      launchId,
+      stepIndex: 0,
+      allow: true,
+      always: true
+    })
+    expect(answered).toEqual({ ok: true, data: null })
+
+    const result = await events.waitForResult()
+    expect(result.steps[0]).toMatchObject({ itemType: 'command', state: 'stillRunning', pid: 6001 })
+    expect(result.counts).toEqual({ opened: 0, failed: 0, skipped: 0, stillRunning: 1 })
+    expect(commandSpawn).toHaveBeenCalledWith(
+      'cmd.exe',
+      ['/d', '/s', '/c', 'ping -n 60 127.0.0.1'],
+      { cwd: undefined, windowsHide: true, detached: true, stdio: 'ignore' }
+    )
+
+    // "Always allow" stored the approval on the item.
+    const detail = await fake.invoke('workspaces:get', { id: workspaceId })
+    expect(detail.ok).toBe(true)
+    if (detail.ok) {
+      const items = (detail.data as { items: Array<{ configuration: { autoRun: boolean } }> }).items
+      expect(items[0]?.configuration.autoRun).toBe(true)
+    }
+
+    // A second answer for the same step has nothing waiting.
+    const again = await fake.invoke('launch:respond', { launchId, stepIndex: 0, allow: true })
+    expect(again.ok).toBe(false)
+    if (!again.ok) expect(again.error.code).toBe('NOT_FOUND')
+
+    // The owned process is listed, and Stop kills exactly that tree.
+    const running = await fake.invoke('commands:running', {})
+    expect(running.ok).toBe(true)
+    if (running.ok) {
+      expect(running.data).toMatchObject([
+        { pid: 6001, name: 'Ping', cwd: '', keepRunning: true }
+      ])
+    }
+
+    const stopped = await fake.invoke('commands:stop', { pid: 6001 })
+    expect(stopped).toEqual({ ok: true, data: null })
+    expect(commandKill).toHaveBeenCalledWith(6001)
+    const afterStop = await fake.invoke('commands:running', {})
+    if (afterStop.ok) expect(afterStop.data).toEqual([])
+
+    // A pid Aureon did not start is refused and never killed.
+    const foreign = await fake.invoke('commands:stop', { pid: 4242 })
+    expect(foreign.ok).toBe(false)
+    if (!foreign.ok) expect(foreign.error.code).toBe('NOT_FOUND')
+    expect(commandKill).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips a denied command in a Launch and reports it as skipped, not completed', async () => {
+    const created = await fake.invoke('workspaces:create', { name: 'Dev test' })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const workspaceId = (created.data as { id: string }).id
+
+    await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'command',
+      name: 'Deny me',
+      configuration: {
+        shell: 'powershell',
+        script: 'Write-Output hi',
+        workingDirectory: '',
+        autoRun: false,
+        keepRunning: false,
+        timeoutMs: null
+      }
+    })
+
+    const started = await fake.invoke('launch:start', { workspaceId })
+    expect(started.ok).toBe(true)
+    if (!started.ok) return
+    const { launchId } = started.data as { launchId: string }
+
+    await waitForProgress(events.progress, (event) => event.state === 'awaiting')
+    await fake.invoke('launch:respond', { launchId, stepIndex: 0, allow: false })
+
+    const result = await events.waitForResult()
+    expect(commandSpawn).not.toHaveBeenCalled()
+    expect(result.steps[0]?.state).toBe('skipped')
+    expect(result.counts).toEqual({ opened: 0, failed: 0, skipped: 1, stillRunning: 0 })
+    expect(result.status).toBe('failed')
+    expect(events.progress.map((event) => event.state)).toEqual(['awaiting', 'skipped'])
   })
 })

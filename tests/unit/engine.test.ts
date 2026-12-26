@@ -1,7 +1,9 @@
 import { EventEmitter } from 'node:events'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { LaunchProgressEvent, WorkspaceItem } from '@shared/types'
+import { ApprovalBroker } from '../../src/main/engine/approval'
 import { buildLaunchResult, runLaunch, summarizeSteps } from '../../src/main/engine/engine'
+import { OwnedProcesses, type CommandChild, type CommandSpawn } from '../../src/main/engine/processes'
 import { LaunchRecords } from '../../src/main/engine/records'
 import type {
   ApplicationSpawn,
@@ -154,5 +156,182 @@ describe('runLaunch', () => {
     expect(records.list()).toHaveLength(1)
     expect(records.remove('l1')).toBe(true)
     expect(records.get('l1')).toBeNull()
+  })
+})
+
+class FakeCommandChild extends EventEmitter {
+  pid?: number = 4321
+  unref(): void {}
+}
+
+function commandItem(overrides: Partial<WorkspaceItem> = {}): WorkspaceItem {
+  return {
+    id: overrides.id ?? 'cmd-1',
+    workspaceId: 'ws-1',
+    itemType: 'command',
+    name: overrides.name ?? 'Dev server',
+    configuration: overrides.configuration ?? {
+      shell: 'cmd',
+      script: 'npm run dev',
+      workingDirectory: 'C:/proj',
+      autoRun: false,
+      keepRunning: true,
+      timeoutMs: null
+    },
+    sortOrder: overrides.sortOrder ?? 0,
+    enabled: overrides.enabled ?? true,
+    createdAt: '2026-12-26T00:00:00.000Z',
+    updatedAt: '2026-12-26T00:00:00.000Z'
+  }
+}
+
+/** Spins until `check` is true, so a test can answer an awaiting step. */
+async function until(check: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    if (check()) return
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
+  throw new Error('The Launch never reached the expected state.')
+}
+
+function commandRuntime() {
+  const child = new FakeCommandChild()
+  const spawn = vi.fn<CommandSpawn>(() => child as unknown as CommandChild)
+  return { child, spawn, registry: new OwnedProcesses(), settleMs: 10 }
+}
+
+describe('commands in a Launch (P6)', () => {
+  it('announces an unapproved command with its exact text and skips it when denied', async () => {
+    const broker = new ApprovalBroker()
+    const fake = commandRuntime()
+    const progress: LaunchProgressEvent[] = []
+
+    const running = runLaunch({
+      launchId: 'cmd-launch-1',
+      items: [commandItem()],
+      approval: broker,
+      command: { spawn: fake.spawn, registry: fake.registry, settleMs: fake.settleMs },
+      onProgress: (event) => progress.push(event)
+    })
+
+    await until(() => broker.size() === 1)
+    expect(progress).toEqual([
+      {
+        launchId: 'cmd-launch-1',
+        stepIndex: 0,
+        state: 'awaiting',
+        itemId: 'cmd-1',
+        approval: {
+          itemId: 'cmd-1',
+          name: 'Dev server',
+          shell: 'cmd',
+          script: 'npm run dev',
+          workingDirectory: 'C:/proj'
+        }
+      }
+    ])
+
+    expect(broker.respond('cmd-launch-1', 0, 'deny')).toBe(true)
+    const result = await running
+
+    expect(fake.spawn).not.toHaveBeenCalled()
+    expect(result.steps[0]?.state).toBe('skipped')
+    expect(result.steps[0]?.message).toBe('Not approved — the command was not run.')
+    expect(result.counts).toEqual({ opened: 0, failed: 0, skipped: 1, stillRunning: 0 })
+    expect(result.status).toBe('failed')
+  })
+
+  it('runs the command after "allow" and reports "always" through onApproved', async () => {
+    const broker = new ApprovalBroker()
+    const fake = commandRuntime()
+    const approved: WorkspaceItem[] = []
+    const progress: LaunchProgressEvent[] = []
+
+    const running = runLaunch({
+      launchId: 'cmd-launch-2',
+      items: [commandItem()],
+      approval: broker,
+      command: { spawn: fake.spawn, registry: fake.registry, settleMs: fake.settleMs },
+      onApproved: (item) => approved.push(item),
+      onProgress: (event) => progress.push(event)
+    })
+
+    await until(() => broker.size() === 1)
+    expect(broker.respond('cmd-launch-2', 0, 'always')).toBe(true)
+    const result = await running
+
+    expect(fake.spawn).toHaveBeenCalledTimes(1)
+    expect(approved.map((item) => item.id)).toEqual(['cmd-1'])
+    expect(result.steps[0]?.state).toBe('stillRunning')
+    expect(result.steps[0]?.pid).toBe(4321)
+    expect(result.counts).toEqual({ opened: 0, failed: 0, skipped: 0, stillRunning: 1 })
+    expect(result.status).toBe('completed')
+    expect(progress.map((event) => event.state)).toEqual(['awaiting', 'running', 'stillRunning'])
+    expect(fake.registry.has(4321)).toBe(true)
+  })
+
+  it('does not ask for a command the user already allowed and does not call onApproved', async () => {
+    const broker = new ApprovalBroker()
+    const fake = commandRuntime()
+    const approved: WorkspaceItem[] = []
+    const progress: LaunchProgressEvent[] = []
+
+    const result = await runLaunch({
+      launchId: 'cmd-launch-3',
+      items: [
+        commandItem({
+          configuration: {
+            shell: 'powershell',
+            script: 'Get-Date',
+            workingDirectory: '',
+            autoRun: true,
+            keepRunning: true,
+            timeoutMs: null
+          }
+        })
+      ],
+      approval: broker,
+      command: { spawn: fake.spawn, registry: fake.registry, settleMs: fake.settleMs },
+      onApproved: (item) => approved.push(item),
+      onProgress: (event) => progress.push(event)
+    })
+
+    expect(progress.map((event) => event.state)).toEqual(['running', 'stillRunning'])
+    expect(approved).toEqual([])
+    expect(fake.spawn).toHaveBeenCalledWith('powershell.exe', [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      'Get-Date'
+    ], expect.objectContaining({ detached: true, stdio: 'ignore' }))
+    expect(result.status).toBe('completed')
+  })
+
+  it('skips an unapproved command when the Launch has no approval broker', async () => {
+    const fake = commandRuntime()
+    const result = await runLaunch({
+      launchId: 'cmd-launch-4',
+      items: [commandItem()],
+      command: { spawn: fake.spawn, registry: fake.registry, settleMs: fake.settleMs }
+    })
+    expect(fake.spawn).not.toHaveBeenCalled()
+    expect(result.steps[0]?.state).toBe('skipped')
+  })
+
+  it('answers a second respond for the same step with false', async () => {
+    const broker = new ApprovalBroker()
+    const fake = commandRuntime()
+    const running = runLaunch({
+      launchId: 'cmd-launch-5',
+      items: [commandItem()],
+      approval: broker,
+      command: { spawn: fake.spawn, registry: fake.registry, settleMs: fake.settleMs }
+    })
+    await until(() => broker.size() === 1)
+    expect(broker.respond('cmd-launch-5', 0, 'allow')).toBe(true)
+    expect(broker.respond('cmd-launch-5', 0, 'allow')).toBe(false)
+    expect(broker.respond('cmd-launch-5', 9, 'allow')).toBe(false)
+    await running
   })
 })

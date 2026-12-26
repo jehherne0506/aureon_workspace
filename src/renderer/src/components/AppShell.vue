@@ -9,6 +9,7 @@ import { useRoute } from 'vue-router'
 import { APP_NAME } from '@shared/constants'
 import { usePreferencesStore } from '../stores/preferences'
 import AppIcon from './AppIcon.vue'
+import LaunchApprovalWatcher from './LaunchApprovalWatcher.vue'
 
 const prefs = usePreferencesStore()
 const route = useRoute()
@@ -106,5 +107,8 @@ onMounted(() => {
         <router-view />
       </div>
     </main>
+
+    <!-- Any Launch, from any screen, asks before an unapproved Command runs. -->
+    <LaunchApprovalWatcher />
   </div>
 </template>

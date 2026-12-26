@@ -198,11 +198,29 @@ export interface LaunchResult {
   durationMs: number
 }
 
+/**
+ * A Command that is about to run and needs the user's answer first
+ * (ADR 0008). It carries the exact text that will run, straight from the
+ * item the main process is stepping, so the dialog never shows renderer
+ * state that could differ from what the shell receives.
+ */
+export interface CommandApprovalRequest {
+  itemId: string
+  name: string
+  shell: CommandShell
+  script: string
+  workingDirectory: string
+}
+
 export interface LaunchProgressEvent {
   launchId: string
   stepIndex: number
   state: StepState
   message?: string
+  /** The item this step is about, so a view can find it without guessing. */
+  itemId?: string
+  /** Set when state is 'awaiting': the command the user is asked to approve. */
+  approval?: CommandApprovalRequest
 }
 
 export type PreviewProblem =

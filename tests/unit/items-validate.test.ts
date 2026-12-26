@@ -189,6 +189,43 @@ describe('checkItemPaths warnings', () => {
     expect(await checkItemPaths('folder', { path: 'relative' })).toEqual([])
   })
 
+  it('warns when a command working directory is missing or is a file, and stays silent otherwise', async () => {
+    const deps = {
+      statKind: kinds({
+        'C:/Users/USER/Documents': 'directory',
+        'C:/Windows/win.ini': 'file'
+      })
+    }
+    const command = (workingDirectory: string) => ({
+      shell: 'cmd',
+      script: 'npm run dev',
+      workingDirectory,
+      autoRun: false,
+      keepRunning: true,
+      timeoutMs: null
+    })
+
+    expect(
+      await checkItemPaths('command', command('C:/Users/USER/Documents'), deps)
+    ).toEqual([])
+    // No working directory means "the folder Aureon runs in": nothing to check.
+    expect(await checkItemPaths('command', command(''), deps)).toEqual([])
+    expect(await checkItemPaths('command', command('C:/no/such/dir'), deps)).toEqual([
+      {
+        path: 'configuration.workingDirectory',
+        message: 'Working folder not found: C:/no/such/dir',
+        severity: 'warning'
+      }
+    ])
+    expect(await checkItemPaths('command', command('C:/Windows/win.ini'), deps)).toEqual([
+      {
+        path: 'configuration.workingDirectory',
+        message: 'Working directory is not a folder: C:/Windows/win.ini',
+        severity: 'warning'
+      }
+    ])
+  })
+
   it('classifies real paths on disk without throwing', async () => {
     expect(await statPathKind('C:/Windows')).toBe('directory')
     expect(await statPathKind('C:/Windows/win.ini')).toBe('file')

@@ -113,8 +113,8 @@ export const api = {
     reorder: (workspaceId: string, ids: string[]): Promise<void> =>
       invokeVoid<'items:reorder'>(bridge().items.reorder({ workspaceId, ids })),
 
-    testLaunch: (id: string): Promise<StepResult> =>
-      invoke<'items:testLaunch'>(bridge().items.testLaunch({ id })),
+    testLaunch: (id: string, approved?: boolean): Promise<StepResult> =>
+      invoke<'items:testLaunch'>(bridge().items.testLaunch({ id, approved })),
 
     pickExecutable: () =>
       invoke<'items:pickExecutable'>(bridge().items.pickExecutable({})),

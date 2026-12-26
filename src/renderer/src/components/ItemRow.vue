@@ -8,9 +8,11 @@
  * the parent owns the workspace reload and the toast.
  */
 import { computed, ref } from 'vue'
-import type { WorkspaceItem } from '@shared/types'
+import { commandConfigurationSchema } from '@shared/schemas'
+import type { CommandApprovalRequest, StepResult, WorkspaceItem } from '@shared/types'
 import { api, describeError } from '../services/api'
 import AppIcon from './AppIcon.vue'
+import CommandApprovalDialog from './CommandApprovalDialog.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -19,7 +21,7 @@ const props = withDefaults(
     canMoveDown?: boolean
     /** A path warning from items:validate; empty when everything is present. */
     warning?: string
-    /** Commands cannot be test-launched until their approval flow exists (P6). */
+    /** Commands, folders, websites and applications can all be test-launched. */
     testable?: boolean
   }>(),
   { canMoveUp: false, canMoveDown: false, warning: '', testable: true }
@@ -32,6 +34,7 @@ const emit = defineEmits<{
   (event: 'remove'): void
   (event: 'fix'): void
   (event: 'toggle', enabled: boolean): void
+  (event: 'changed'): void
   (event: 'notify', kind: 'success' | 'error', text: string): void
 }>()
 
@@ -54,6 +57,8 @@ const typeIcon = computed(() => TYPE_ICON[props.item.itemType])
 const summary = computed(() => itemSummary(props.item))
 
 const testing = ref(false)
+/** Set while an unapproved Command waits for the user's answer (ADR 0008). */
+const approval = ref<CommandApprovalRequest | null>(null)
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -79,29 +84,92 @@ function itemSummary(item: WorkspaceItem): string {
       const browser = text(configuration.browser)
       return browser === '' || browser === 'default' ? url : `${url} · ${browser}`
     }
-    case 'command':
-      return `${text(configuration.shell)}: ${text(configuration.script)}`
+    case 'command': {
+      const shell = text(configuration.shell)
+      const script = text(configuration.script)
+      const approvalLabel = configuration.autoRun === true ? 'always allowed' : 'asks first'
+      const lifeLabel = configuration.keepRunning === true ? 'keeps running' : 'ends with Aureon'
+      const timeout =
+        typeof configuration.timeoutMs === 'number' ? ` · ${configuration.timeoutMs} ms timeout` : ''
+      return `${shell}: ${script} · ${approvalLabel} · ${lifeLabel}${timeout}`
+    }
   }
 }
 
-async function testLaunch(): Promise<void> {
+function commandConfiguration(item: WorkspaceItem): Record<string, unknown> | null {
+  const parsed = commandConfigurationSchema.safeParse(item.configuration)
+  return parsed.success ? { ...parsed.data } : null
+}
+
+function notifyResult(result: StepResult): void {
+  const detail = result.message ?? result.error?.message ?? 'unknown error'
+  if (result.state === 'opened' || result.state === 'stillRunning') {
+    emit('notify', 'success', `${result.name} — ${detail}`)
+  } else if (result.state === 'failed') {
+    emit('notify', 'error', `${result.name} failed — ${detail}`)
+  } else {
+    emit('notify', 'success', `${result.name}: ${result.state}`)
+  }
+}
+
+async function runTest(approved: boolean): Promise<void> {
   if (testing.value) return
   testing.value = true
   try {
-    const result = await api.items.testLaunch(props.item.id)
-    if (result.state === 'opened') {
-      emit('notify', 'success', `${result.name} opened.`)
-    } else if (result.state === 'failed') {
-      const reason = result.message ?? result.error?.message ?? 'unknown error'
-      emit('notify', 'error', `${result.name} failed — ${reason}`)
-    } else {
-      emit('notify', 'success', `${result.name}: ${result.state}`)
-    }
+    // item.configuration is reactive state; Electron's structured clone
+    // rejects a Proxy, so only ids and plain flags cross the bridge here.
+    const result = await api.items.testLaunch(props.item.id, approved)
+    notifyResult(result)
   } catch (error) {
     emit('notify', 'error', describeError(error))
   } finally {
     testing.value = false
   }
+}
+
+async function testLaunch(): Promise<void> {
+  if (testing.value) return
+  if (props.item.itemType === 'command') {
+    const configuration = commandConfiguration(props.item)
+    if (configuration === null) {
+      emit('notify', 'error', `${props.item.name}: the command settings are invalid.`)
+      return
+    }
+    if (configuration.autoRun !== true) {
+      // The first-run dialog shows the exact script; nothing runs until answered.
+      approval.value = {
+        itemId: props.item.id,
+        name: props.item.name,
+        shell: configuration.shell === 'powershell' ? 'powershell' : 'cmd',
+        script: text(configuration.script),
+        workingDirectory: text(configuration.workingDirectory)
+      }
+      return
+    }
+  }
+  await runTest(false)
+}
+
+async function runOnce(): Promise<void> {
+  approval.value = null
+  await runTest(true)
+}
+
+async function alwaysAllow(): Promise<void> {
+  approval.value = null
+  const configuration = commandConfiguration(props.item)
+  if (configuration === null) return
+  try {
+    // "Always allow" is stored on the item, then the command runs silently.
+    await api.items.update(props.item.id, {
+      configuration: { ...configuration, autoRun: true }
+    })
+    emit('changed')
+  } catch (error) {
+    emit('notify', 'error', describeError(error))
+    return
+  }
+  await runTest(false)
 }
 </script>
 
@@ -239,4 +307,13 @@ async function testLaunch(): Promise<void> {
       </div>
     </div>
   </li>
+
+  <!-- First-run approval for a Command; the dialog is part of this row. -->
+  <CommandApprovalDialog
+    v-if="approval !== null"
+    :request="approval"
+    @run-once="runOnce"
+    @always-allow="alwaysAllow"
+    @cancel="approval = null"
+  />
 </template>

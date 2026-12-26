@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { InstalledApp, LaunchProgressEvent, LaunchResult } from '@shared/types'
+import type { CommandRuntime } from '../engine/processes'
 import type { StepDeps } from '../engine/steps'
 import type { ItemPathDeps } from '../security/itemPaths'
 
@@ -24,6 +25,8 @@ export interface IpcDeps {
    * unit tests never open a real window or browser.
    */
   stepDeps?: Partial<StepDeps>
+  /** Overrides the command spawn, taskkill, settle window and registry. */
+  commandRuntime?: Partial<CommandRuntime>
   /** Overrides the disk checks behind items:validate in tests. */
   itemPathDeps?: ItemPathDeps
 }

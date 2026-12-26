@@ -2,33 +2,35 @@
 /**
  * Workspace detail: one header and five tabs.
  *
- *   Overview      description, Launch button + result, item counts, the Notes
- *                 and last-sessions placeholders
+ *   Overview      description, Launch button + result, the Running panel, item
+ *                 counts, the Notes and last-sessions placeholders
  *   Applications  Application items with their editor
  *   Resources     Folder and Website items with their editors
- *   Commands      placeholder until P6
+ *   Commands      Command items with their editor
  *   Sessions      placeholder until P10
  *
  * Every item row comes from ItemRow. A path that is not on disk is a warning
  * from items:validate: the row shows a badge and a "Fix path" button that
- * reopens the item's editor. The Launch button still runs the P3 engine,
- * which starts enabled Application items only; folders and websites are
+ * reopens the item's editor. The Launch button runs the P6 engine, which
+ * steps enabled Application and Command items; folders and websites are
  * test-launched through their rows until P7.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { LaunchResult, LaunchStatus, WorkspaceDetail, WorkspaceItem } from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ApplicationEditor from '../components/ApplicationEditor.vue'
+import CommandEditor from '../components/CommandEditor.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import FolderEditor from '../components/FolderEditor.vue'
 import ItemRow from '../components/ItemRow.vue'
+import RunningPanel from '../components/RunningPanel.vue'
 import WebsiteEditor from '../components/WebsiteEditor.vue'
 import { api, describeError } from '../services/api'
 import { itemCountLabel, lastOpenedLabel } from '../services/format'
 import { chipStyle } from '../ui/workspaceStyle'
 
 type TabKey = 'overview' | 'applications' | 'resources' | 'commands' | 'sessions'
-type EditorKind = 'application' | 'folder' | 'website'
+type EditorKind = 'application' | 'folder' | 'website' | 'command'
 
 const props = defineProps<{ id: string }>()
 
@@ -84,7 +86,6 @@ async function loadWarnings(): Promise<void> {
   const list = workspace.value?.items ?? []
   await Promise.all(
     list.map(async (item) => {
-      if (item.itemType === 'command') return
       try {
         // item.configuration is reactive state; Electron's structured clone
         // rejects a Proxy, so send a plain JSON copy.
@@ -128,7 +129,10 @@ async function onSaved(): Promise<void> {
 }
 
 function onFix(item: WorkspaceItem): void {
-  if (item.itemType === 'command') return
+  if (item.itemType === 'command') {
+    openEditor('command', item)
+    return
+  }
   openEditor(item.itemType, item)
 }
 
@@ -356,8 +360,9 @@ function statusLabel(status: LaunchStatus): string {
               </button>
             </div>
             <p class="text-xs text-slate-500">
-              Starts the enabled applications in order. Folders, websites and commands join the
-              Launch in P7; until then, use the Test button on a row.
+              Starts the enabled applications and runs the enabled commands, in order, through
+              their shells. A command that has not been approved yet asks first. Folders and
+              websites join the Launch in P7; until then, use the Test button on a row.
             </p>
             <p v-if="launchError" data-testid="launch-error" class="text-sm text-red-400">
               {{ launchError }}
@@ -370,7 +375,8 @@ function statusLabel(status: LaunchStatus): string {
             >
               <h4 class="text-sm font-medium text-slate-200">Launch result</h4>
               <p data-testid="launch-summary" class="text-sm text-slate-300">
-                {{ result.counts.opened }} opened, {{ result.counts.failed }} failed —
+                {{ result.counts.opened }} opened, {{ result.counts.failed }} failed,
+                {{ result.counts.stillRunning }} still running —
                 {{ statusLabel(result.status) }}
               </p>
               <ul class="space-y-1">
@@ -388,6 +394,9 @@ function statusLabel(status: LaunchStatus): string {
               </ul>
             </div>
           </section>
+
+          <!-- Owned processes: the commands Aureon started and may stop. -->
+          <RunningPanel title="Running" />
         </div>
 
         <div class="space-y-4">
@@ -570,12 +579,32 @@ function statusLabel(status: LaunchStatus): string {
 
       <!-- Commands -->
       <section v-else-if="activeTab === 'commands'" data-testid="tab-commands" class="space-y-4">
-        <div>
-          <h3 class="text-sm font-medium text-slate-200">Commands</h3>
-          <p class="text-xs text-slate-500">Shell scripts that run with the workspace.</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-medium text-slate-200">Commands</h3>
+            <p class="text-xs text-slate-500">
+              Shell scripts that run with the workspace. The first run asks; editing the script asks
+              again.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="add-command-button"
+            class="rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
+            @click="openEditor('command')"
+          >
+            Add command
+          </button>
         </div>
 
-        <ul v-if="commands.length > 0" data-testid="commands-list" class="space-y-2">
+        <p
+          v-if="commands.length === 0"
+          data-testid="commands-empty"
+          class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
+        >
+          No commands yet. Add one to run a shell script with the workspace.
+        </p>
+        <ul v-else data-testid="commands-list" class="space-y-2">
           <ItemRow
             v-for="(item, index) in commands"
             :key="item.id"
@@ -583,22 +612,16 @@ function statusLabel(status: LaunchStatus): string {
             :warning="warnings[item.id] ?? ''"
             :can-move-up="index > 0"
             :can-move-down="index < commands.length - 1"
-            :testable="false"
             @move-up="moveItem(item, -1)"
             @move-down="moveItem(item, 1)"
             @toggle="(enabled) => toggleItem(item, enabled)"
+            @edit="openEditor('command', item)"
             @remove="askRemove(item)"
+            @fix="onFix(item)"
+            @changed="load"
             @notify="notify"
           />
         </ul>
-
-        <p
-          data-testid="commands-placeholder"
-          class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
-        >
-          Commands — shell scripts run through cmd.exe or PowerShell, with approval before the
-          first run — arrive in P6.
-        </p>
       </section>
 
       <!-- Sessions -->
@@ -633,6 +656,13 @@ function statusLabel(status: LaunchStatus): string {
       />
       <WebsiteEditor
         v-if="editor !== null && editor.kind === 'website'"
+        :workspace-id="workspace.id"
+        :item="editor.item"
+        @saved="onSaved"
+        @close="closeEditor"
+      />
+      <CommandEditor
+        v-if="editor !== null && editor.kind === 'command'"
         :workspace-id="workspace.id"
         :item="editor.item"
         @saved="onSaved"
