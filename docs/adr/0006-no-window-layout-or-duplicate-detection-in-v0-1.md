@@ -1,0 +1,9 @@
+# v0.1 has no window layout restore and no duplicate detection
+
+Decided in round 1. Window-position capture and restore (plan section 4.5 rows "Window positions" and "Restore supported window positions") are moved out of v0.1. Duplicate application detection (section 4.4 "Detect already-running applications where possible" with skip / launch another / default) is also not in v0.1: a Launch starts every enabled item and reports what it started; it does not ask whether an item is already open. Apps that already reuse their own window — VS Code, Obsidian, Chrome — will do so on their own.
+
+Why: both promises rest on things Windows does not give. A spawned process is often not the process that owns the window (Notepad: spawned PID 11104 owned no window; the 7 visible Notepad windows belonged to PID 8412; Chrome: 45 processes, 4 windows on 2 PIDs; Explorer: one PID for every folder window). Window rectangles are per-monitor and per-DPI, and an app can silently refuse or adjust a requested rectangle (Notepad asked 1100×700 returned 1475×995; a DPI-unaware caller's 900×640 request became 1125×800). Separately, Microsoft's free PowerToys Workspaces already does layout capture and restore, and per Microsoft's docs also hits the elevated-app limit.
+
+Considered options: (a) none in v0.1 (chosen); (b) an opt-in "is it open?" check by executable path, added only for apps that turn out to duplicate; (c) full per-app duplicate detection and window restore now, per the original plan.
+
+Consequences: the v0.1 headline is "v0.1 restores everything except where your windows sat". If a real workspace turns out to duplicate an app, (b) comes back as a single opt-in check, not a per-app framework. The Session's saved item list is still frozen (see 0007) so restoring positions later needs no migration.

@@ -1,0 +1,900 @@
+AUREON — FULL BUILD PLAN (v1.0)
+26 December 2026 · Daedalus · for the user, one session per part
+===============================================================================
+
+What this file is. The whole v0.1 of Aureon, cut into 15 parts (P0–P14).
+Each part is ONE session of work with its own acceptance checks. A session
+does its part, runs the checks, commits, ticks the box in PROGRESS, and stops.
+
+Sources this plan stands on (read them before P0):
+  Documents/Web Dev/aureon/GLOSSARY.md         — the words: Workspace, Item,
+                                                  Command, Launch, Launch result,
+                                                  Note, Session, Restore, Approved
+                                                  command, Owned process
+  Documents/Web Dev/aureon/docs/adr/0001–0014  — every settled decision
+  Documents/Web Dev/aureon/docs/plan-source.txt— the original Google Doc (173
+                                                  bullets); only the parts that
+                                                  survived are in this file
+  Documents/Web Dev/aureon/docs/measurements/  — probe scripts + JSON results
+
+The rules that changed the original plan (so nobody re-litigates them):
+  - Electron 45 + Vue 3 + TypeScript + Vite + Tailwind 4 (not Tauri/Rust).
+    ADR 0005. No Rust toolchain is installed on this machine.
+  - No window-position restore, no duplicate-app detection in v0.1. ADR 0006.
+  - No Action manager, no Activity page, no Settings-in-full, no import/export
+    in v0.1. ADR 0007.
+  - Commands run through an explicit shell; first run asks; edits clear
+    approval. ADR 0008.
+  - A Session is one row with snapshot JSON and the Note. ADR 0013.
+  - The app is called Aureon; hotkey Ctrl+Alt+K. ADR 0014.
+  - v0.1 ships: Workspaces, items, launch engine, Notes, Sessions (save,
+    preview, restore), tray + launcher, minimal Settings. 114 of 173 original
+    bullets (66%).
+
+
+-------------------------------------------------------------------------------
+0. HOW TO RUN ONE SESSION  (read this every time)
+-------------------------------------------------------------------------------
+1. `cd "C:/Users/USER/Documents/Web Dev/aureon"` — never work from the home
+   directory. (The home directory is an unrelated git repo; do not add to it.)
+2. Read GLOSSARY.md and the ADR numbers listed in the part's READS line.
+3. Do only the BUILD of your part. "NOT IN THIS PART" is a hard boundary.
+4. Run the part's ACCEPTANCE commands and paste their real output.
+5. `git add -A` inside aureon, commit with a Conventional Commit message,
+   e.g. `feat(p4): workspace list with search and favourites`.
+6. Tick the part's box in PROGRESS below (only after acceptance passes).
+
+The app must never be "half a part": if time runs out, the last commit must
+still build and pass `npm test`. Smaller and green beats bigger and broken.
+
+Shell facts on this machine (Windows 11, git-bash/MSYS):
+  - ls, cd, grep work; native programs (node, git, npm, rg) want C:/... paths,
+    not /c/... paths.
+  - `npm install` must run INSIDE the project folder, never at C:/Users/USER.
+  - Plain `git push` hangs on a GUI credential prompt; if a remote is added
+    use: git -c credential.helper= -c credential.helper=wincred push
+  - node v22.13.0, npm 10.9.2, python3 3.14.9. No rustc/cargo, no Visual
+    Studio Build Tools. Electron installs and runs here (measured).
+
+
+-------------------------------------------------------------------------------
+1. WHAT AUREON IS
+-------------------------------------------------------------------------------
+A Windows desktop app that keeps a working environment persistent. A Workspace
+is an activity ("Development", "Cybersecurity", "University") that holds the
+applications, folders, websites and commands it opens, plus a Note about
+where you left off. One action launches the whole Workspace. A Session is a
+named snapshot of that Workspace's items and Note, so you can come back to it
+later. Kembali is the name the product briefly carried during design; Aureon is
+the app. The hotkey stays Ctrl+Alt+K.
+
+The problem (unchanged from the original plan): a computer is organised by
+application; people work by activity. Every switch means re-opening the same
+windows by hand.
+
+The promise of v0.1: "Aureon restores everything about a Session except where
+your windows sat." (Window layout belongs to PowerToys Workspaces — ADR 0009.)
+
+Product principles: desktop-first, local-first (no account, no cloud), fast,
+persistent, predictable (nothing runs that you did not configure), light,
+extensible.
+
+What v0.1 is NOT: task manager, AI chat, browser, computer monitor, cloud
+sync, visual automation canvas, replacement for Obsidian/Notion/VS Code.
+
+
+-------------------------------------------------------------------------------
+2. MEASURED FACTS THIS PLAN BUILDS ON
+-------------------------------------------------------------------------------
+All measured on this machine on 25–26 Dec 2026 with Electron 45.8.2
+(docs/measurements/). Re-run measure.js to refresh them.
+
+  Machine      ASUS Vivobook X1605VA, i7-1355U, 15.6 GB RAM (3–4 GB free with
+               Chrome running 45 processes), 144 GB free of 475 GB on C:.
+               Windows 11 Home (build 26200), 2 displays: 1536x960 @125% and
+               1920x1080 @100% at x = -1920.
+  Runtime      Electron 45.8.2 = Node 24.24.0 + Chromium 156. node:sqlite is
+               built in (SQLite 3.54.1) — no native module to compile.
+  Footprint    188–198 MB RAM in 3 processes tray-only; 305–321 MB in 4 with a
+               window; ready in 0.37–0.44 s warm (4.1 s first-ever launch).
+               The original "under 100 MB idle / 250 MB active" targets are
+               retired (ADR 0005); these numbers are the baseline to keep.
+  Startup      ~66 ms to require koffi, 1 ms to load user32 — koffi is NOT
+               needed in v0.1 (no window API work left after ADR 0006).
+  DB           First fill (3 tables, 1 workspace, 12 items, 1 session of
+               3.9 KB) = 65 ms. One note write ~2.8 ms (so autosave needs a
+               ~500 ms debounce, or one transaction — a write per keystroke is
+               700 ms/100 writes).
+  Shells       powershell.exe 5.1 present; pwsh absent; wt.exe present but its
+               alias cannot be stat-ed (fs.existsSync -> false; `where.exe
+               wt.exe` -> ok; spawn works). ADR 0011.
+  Command      spawn('npm') -> ENOENT; spawn('npm.cmd') -> EINVAL; only
+               cmd.exe /d /s /c "npm --version" works (prints 10.9.2). ADR 0003.
+  Exit         detached+unref child survives app.exit; plain child dies with
+               the parent; taskkill /PID x /T /F kills the tree. ADR 0012.
+  Shortcut     globalShortcut.register('Control+Alt+K') = true here. Tray
+               creation works. app.setLoginItemSettings writes the HKCU Run
+               entry (keyed by the app name when packaged).
+  Data path    app.setName('Aureon') + setPath(userData) -> we use
+               %LOCALAPPDATA%\Aureon\ (ADR 0013); Electron's default would be
+               %APPDATA%\Aureon.
+  Name         context.ai ships "Context Desktop" (Windows) on Ctrl+Alt+Space;
+               npm has context@4.0.18. npm aureon is free (404); no product
+               named Aureon found. ADR 0014.
+
+Package versions checked on the npm registry on 26 Dec 2026:
+  electron 45.8.2 · electron-vite 6.0.0 (peer vite ^8) · vite 8.4.6 ·
+  @vitejs/plugin-vue 6.1.2 · vue 3.5.48 · vue-tsc 3.4.4 · typescript 5.9.3
+  (use 5.9.3, NOT latest 7.1.2 — vue-tsc 3.4.4 was built against TS 5/6) ·
+  tailwindcss 4.3.5 + @tailwindcss/vite 4.3.5 · pinia 4.1.1 · vue-router 5.7.7
+  · zod 4.6.7 · vitest 5.1.2 · @playwright/test 1.66.1 ·
+  electron-builder 26.18.0 · marked 18.4.4 · dompurify 3.5.2.
+If a version has moved, take the newest that satisfies the same major line.
+
+
+-------------------------------------------------------------------------------
+3. ARCHITECTURE  (one process tree, three layers)
+-------------------------------------------------------------------------------
+  Renderer (Vue 3 + TS + Tailwind, sandboxed, no Node)
+     views: Home, Workspaces, Workspace detail (tabs), Sessions, Session
+            detail, Launcher (small window), Settings
+     stores: Pinia (only for shared state: workspaces list, active launch)
+     services/  thin typed wrappers over window.aureon (the preload bridge)
+
+  Preload (contextBridge only; no logic)
+     window.aureon.<area>.<fn>(...args) -> ipcRenderer.invoke
+
+  Main (Node 24 inside Electron; all power lives here)
+     ipc/        channel registry: zod-validate input, call a service, wrap
+                 the reply as { ok: true, data } | { ok: false, error }
+     db/         node:sqlite DatabaseSync, migrations, repositories
+     engine/     launch planning + stepping + process ownership (one engine
+                 for Workspace Launch and Session Restore)
+     windows/    main window, launcher window, positioning, close behaviour
+     services/   tray, shortcuts, startup (login item), notes, sessions
+     security/   path checks, URL checks, shell allow-list
+
+Rules that are not negotiable:
+  - contextIsolation true, sandbox true, nodeIntegration false. A CSP meta tag
+    in index.html: default-src 'self'; script-src 'self'; style-src 'self'
+    'unsafe-inline'; img-src 'self' data:.
+  - The renderer never builds a shell string, never touches fs or child_process.
+  - Every ipcMain.handle re-validates its input with zod (the renderer is
+    untrusted input).
+  - One engine: Workspace Launch and Session Restore both go through
+    engine/launchEngine.ts. No second process manager anywhere.
+  - A command is { shell, script, workingDirectory, autoRun, keepRunning }.
+    cmd:  cmd.exe /d /s /c "<script>"    powershell: powershell.exe -NoProfile
+          -ExecutionPolicy Bypass -Command "<script>"   (cwd = workingDirectory)
+  - Aureon only ever stops processes it started (Owned process). A foreign
+    process is never touched.
+  - Nothing runs elevated. runAsAdmin is not a feature.
+
+File layout (electron-vite conventions):
+  aureon/
+    electron.vite.config.ts  package.json  tsconfig.json  tsconfig.node.json
+    tsconfig.web.json  playwright.config.ts  .gitignore  README.md
+    docs/ (adr/, measurements/, plan-source.txt, plan.txt [this file])
+    src/
+      shared/     types.ts, schemas.ts (zod), constants.ts, ipc-contract.ts
+      preload/    index.ts, index.d.ts
+      main/
+        index.ts                 app lifecycle, single instance, userData path
+        db/database.ts  db/migrations.ts  db/migrations/001_init.ts
+        db/repositories/{workspaces,items,notes,sessions,preferences}.ts
+        ipc/index.ts  ipc/{workspaces,items,notes,launch,sessions,prefs,app}.ts
+        engine/{plan,engine,steps,processes}.ts
+        windows/{mainWindow,launcherWindow}.ts
+        services/{tray,shortcuts,startup,notesAutosave}.ts
+        security/{paths,urls}.ts
+      renderer/
+        index.html
+        src/{main.ts, App.vue, router.ts, env.d.ts}
+        src/{stores,views,components,services,styles}/...
+    tests/
+      unit/*.test.ts             (vitest — main-process logic, schemas, db)
+      e2e/*.spec.ts              (playwright _electron — the real app)
+
+
+-------------------------------------------------------------------------------
+4. DATA MODEL  (migration 001 — the only tables in v0.1)
+-------------------------------------------------------------------------------
+Data folder: %LOCALAPPDATA%\Aureon\
+  context.db  context.db-wal  context.db-shm  backups\  logs\  cache\
+
+Pragmas on open: journal_mode=WAL, foreign_keys=ON, timeout (busy) 5000 ms.
+All timestamps: ISO-8601 UTC strings ("2026-12-26T06:00:00.000Z"); the
+renderer formats them in local time. All ids: crypto.randomUUID().
+
+  workspaces
+    id TEXT PRIMARY KEY
+    name TEXT NOT NULL
+    description TEXT NOT NULL DEFAULT ''
+    icon TEXT NOT NULL DEFAULT 'folder'       -- a key, not a path
+    accent TEXT NOT NULL DEFAULT 'slate'      -- a key, not a colour value
+    favourite INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0
+    archived_at TEXT                          -- NULL = active
+    last_opened_at TEXT
+    created_at TEXT NOT NULL
+    updated_at TEXT NOT NULL
+
+  workspace_items
+    id TEXT PRIMARY KEY
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE
+    item_type TEXT NOT NULL CHECK (item_type IN
+        ('application','folder','website','command'))
+    name TEXT NOT NULL
+    configuration_json TEXT NOT NULL          -- per-type JSON, see below
+    sort_order INTEGER NOT NULL DEFAULT 0
+    enabled INTEGER NOT NULL DEFAULT 1
+    created_at TEXT NOT NULL
+    updated_at TEXT NOT NULL
+    INDEX (workspace_id, sort_order)
+
+  workspace_notes                                -- one row per workspace
+    workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE
+    current_objective TEXT NOT NULL DEFAULT ''
+    next_action TEXT NOT NULL DEFAULT ''
+    content TEXT NOT NULL DEFAULT ''             -- markdown body
+    updated_at TEXT NOT NULL
+
+  sessions                                       -- one row = one Session
+    id TEXT PRIMARY KEY
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE
+    name TEXT NOT NULL
+    description TEXT NOT NULL DEFAULT ''
+    note_json TEXT NOT NULL      -- {"current_objective","next_action","content"}
+    snapshot_json TEXT NOT NULL  -- {"v":1,"items":[...]} see below
+    pinned INTEGER NOT NULL DEFAULT 0
+    created_at TEXT NOT NULL
+    INDEX (workspace_id, created_at DESC)
+
+  preferences
+    key TEXT PRIMARY KEY
+    value_json TEXT NOT NULL
+    updated_at TEXT NOT NULL
+
+  schema_migrations
+    version INTEGER PRIMARY KEY
+    applied_at TEXT NOT NULL
+
+That is 6 tables (5 content + schema_migrations). No session_items, no actions,
+no action_steps, no activity_events (ADR 0007, ADR 0013).
+
+configuration_json per item type (validated by zod in schemas.ts):
+  application  { "exePath": "C:/.../Code.exe", "args": ["C:/proj"],
+                 "workingDir": "C:/proj", "delayMs": 0 }
+  folder       { "path": "C:/Users/USER/Documents/Web Dev/personal-portfolio",
+                 "description": "" }
+  website      { "url": "https://github.com", "browser": "default" }
+  command      { "shell": "cmd" | "powershell", "script": "npm run dev",
+                 "workingDirectory": "C:/.../personal-portfolio",
+                 "autoRun": false, "keepRunning": true,
+                 "timeoutMs": null }          -- null = no timeout
+  (name, enabled, sort_order live in columns, not in the JSON.)
+
+snapshot_json (what a Session froze):
+  { "v": 1,
+    "items": [ { "itemId": "...", "itemType": "application", "name": "VS Code",
+                 "sortOrder": 0, "enabled": true,
+                 "configuration": { ...same shape as above... } } ] }
+  A saved Session is self-contained: later edits to the Workspace (or item
+  deletion) never change it. snapshot_json captured on save; note_json is a
+  copy of workspace_notes at save time (missing row -> three empty strings).
+
+preferences keys and defaults (all in the preferences table):
+  theme               "system" | "dark" | "light"        default "system"
+  accent              string                             default "slate"
+  density             "comfortable" | "compact"          default "comfortable"
+  sidebarCollapsed    boolean                            default false
+  landingScreen       "home" | "workspaces"              default "home"
+  closeToTray         boolean                            default true
+  confirmOnExit       boolean                            default false
+  defaultLaunchMode   "sequential" | "parallel"          default "sequential"
+  globalShortcut      string                             default "Control+Alt+K"
+  startWithWindows    boolean                            default false
+
+
+-------------------------------------------------------------------------------
+5. IPC CONTRACT  (names are fixed; renderer uses them through services/)
+-------------------------------------------------------------------------------
+Every channel: invoke → { ok: true, data } | { ok: false, error: { code,
+message, details? } }. Errors never throw across the bridge.
+
+  workspaces:list        { includeArchived?: boolean } -> Workspace[]
+  workspaces:get         { id } -> Workspace & { items, note }
+  workspaces:create      { name, description?, icon?, accent? } -> Workspace
+  workspaces:update      { id, patch } -> Workspace
+  workspaces:delete      { id } -> void            (cascades items/notes/sessions)
+  workspaces:duplicate   { id } -> Workspace       (copies items as new rows)
+  workspaces:archive     { id, archived: boolean } -> Workspace
+  workspaces:favourite   { id, favourite: boolean } -> Workspace
+  workspaces:reorder     { ids: string[] } -> void
+
+  items:create           { workspaceId, itemType, name, configuration } -> Item
+  items:update           { id, patch: { name?, configuration?, enabled? } }
+  items:delete           { id } -> void
+  items:reorder          { workspaceId, ids: string[] } -> void
+  items:testLaunch       { id } -> StepResult     (single step, no plan)
+  items:pickExecutable   {} -> { path } | null     (dialog.showOpenDialog)
+  items:pickFolder       {} -> { path } | null
+  items:validate         { itemType, configuration } -> { valid, problems[] }
+
+  notes:get              { workspaceId } -> Note | null
+  notes:save             { workspaceId, current_objective, next_action,
+                           content } -> Note   (upsert, single write)
+
+  launch:start           { workspaceId, mode? } -> { launchId }
+  launch:restore         { sessionId } -> { launchId }
+  launch:cancel          { launchId } -> void
+  launch:retry           { launchId, stepIndex } -> void
+  launch:skip            { launchId, stepIndex } -> void
+  launch:respond         { launchId, stepIndex, allow: boolean,
+                           always?: boolean } -> void   (command approval)
+  events (main→renderer, webContents.send):
+    launch:progress  { launchId, stepIndex, state, message? }
+    launch:result    { launchId, status, steps[], counts, durationMs }
+    launcher:toggle  {}                              (hotkey pressed)
+    shortcut:conflict{ ok: boolean, accelerator }
+
+  commands:running       {} -> OwnedProcess[]      { pid, itemId, name, cwd,
+                                                   startedAt, keepRunning }
+  commands:stop          { pid } -> void           (taskkill /PID pid /T /F,
+                                                   only if pid is owned)
+
+  sessions:list          { workspaceId?, query? } -> SessionSummary[]
+  sessions:create        { workspaceId, name, description? } -> Session
+  sessions:rename        { id, name } -> Session
+  sessions:delete        { id } -> void
+  sessions:pin           { id, pinned: boolean } -> Session
+  sessions:get           { id } -> Session & { items, note }
+  sessions:restorePreview{ id } -> { session, steps: PreviewStep[] }
+                           PreviewStep = { index, kind, name, willRun,
+                                           problem? : 'missing-exe'|'missing-folder'|
+                                           'unapproved-command'|'empty-command' }
+  prefs:getAll           {} -> Record<string, unknown>
+  prefs:set              { key, value } -> void    (validated per key)
+
+  app:info               {} -> { version, electron, chrome, node, sqlite,
+                           dataDir, dbPath, shortcutOk }
+  app:openDataFolder     {} -> void
+  app:backup             {} -> { path }
+  app:setShortcut        { accelerator } -> { ok: boolean, conflict: boolean }
+  app:quit               {} -> void
+
+
+-------------------------------------------------------------------------------
+6. THE 15 PARTS  (one session each; order is fixed)
+-------------------------------------------------------------------------------
+
+PART P0 — SCAFFOLD AND RUN                                    (est. 1 session)
+READS: ADR 0005, 0013, 0014.
+BUILD:
+  - git init in Documents/Web Dev/aureon (its own repo; NOT the home repo).
+  - .gitignore: node_modules/, out/, dist/, .env, *.log, .vite/, test-results/
+  - package.json scripts:
+      dev        electron-vite dev
+      build      electron-vite build
+      start      electron-vite preview
+      typecheck  vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json
+      test       vitest run
+      e2e        playwright test
+      dist       npm run build && electron-builder
+  - electron.vite.config.ts with @vitejs/plugin-vue and @tailwindcss/vite
+    (Tailwind v4 is a Vite plugin — do NOT create tailwind.config.js; put
+    `@import "tailwindcss";` in styles/main.css).
+  - tsconfig.json (references node+web), tsconfig.node.json (main+preload,
+    module NodeNext, strict), tsconfig.web.json (renderer, extends
+    @vue/tsconfig, strict). Alias `@shared` -> src/shared in both.
+  - src/main/index.ts: app.setName('Aureon');
+    app.setPath('userData', path.join(process.env.LOCALAPPDATA, 'Aureon'));
+    mkdirSync recursive of the data dir and its backups/, logs/ subfolders;
+    app.requestSingleInstanceLock() — second instance focuses the window and
+    quits; create the main BrowserWindow 1200x800 (min 960x640) with
+    webPreferences { contextIsolation: true, sandbox: true, nodeIntegration:
+    false } and preload; platform win32 only (if not win32, log and continue).
+  - src/preload/index.ts: contextBridge.exposeInMainWorld('aureon', {}) for
+    now; src/preload/index.d.ts declaring `window.aureon: AureonApi`.
+  - renderer: index.html (with the CSP meta), main.ts (createApp + Pinia +
+    router), App.vue with a heading "Aureon" and a router-view, router with
+    one route "/" -> HomeView placeholder.
+  - tests/unit/smoke.test.ts asserting shared constants (e.g. APP_NAME).
+ACCEPTANCE:
+  - `npm run build` exits 0.
+  - `npm run dev` opens a window titled Aureon showing the heading.
+  - `npm test` -> 1 passed. `npm run typecheck` clean.
+  - The data folder now exists at C:\Users\USER\AppData\Local\Aureon
+    (and no new folder appears under AppData\Roaming).
+  - Launching a second instance while the first runs does not open a second
+    window (single-instance lock).
+TESTS: smoke only.
+NOT IN THIS PART: database, IPC handlers, any real screen, packaging.
+
+PART P1 — DATABASE, MIGRATIONS, REPOSITORIES                    (est. 1 session)
+READS: ADR 0013 (section 2-3), plan section 4 of this file.
+BUILD:
+  - src/main/db/database.ts: openDatabase(dbPath) -> DatabaseSync with
+    { timeout: 5000 }; exec PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+    a close() helper; dbPath = <dataDir>/context.db; ensure dir exists.
+  - src/main/db/migrations.ts: MIGRATIONS = [ { version: 1, name: 'init',
+    up(db) } ]. runMigrations(db): reads schema_migrations; if the DB has any
+    migration applied and more are pending, first copy context.db to
+    <dataDir>/backups/context-<yyyyMMdd-HHmmss>.db; then for each pending
+    migration: BEGIN; up(db); INSERT INTO schema_migrations; COMMIT (rollback
+    on throw).
+  - src/main/db/migrations/001_init.ts: the exact DDL from section 4.
+  - src/main/db/repositories/workspaces.ts: list({includeArchived}), get(id),
+    create(input), update(id, patch), remove(id), duplicate(id), setArchived,
+    setFavourite, reorder(ids), touchLastOpened(id). Every write sets
+    updated_at; create sets id + created_at + updated_at.
+  - ...items.ts: listByWorkspace, get, create, update, remove, reorder,
+    setEnabled. ...notes.ts: get, upsert. ...sessions.ts: list({workspaceId?,
+    query?}), get, create, rename, remove, setPinned. ...preferences.ts:
+    getAll, get(key, fallback), set(key, valueJson).
+  - A tiny db/index.ts that opens the DB at startup and runs migrations.
+ACCEPTANCE:
+  - `npm test -- db` runs tests/unit/db.test.ts against a temp file DB:
+    tables created (query sqlite_master), version 1 recorded, re-running
+    migrations is a no-op, deleting a workspace cascades items/notes/sessions,
+    WAL is on, 12 items + 1 session insert < 200 ms.
+  - Start the app (dev) once: context.db exists at %LOCALAPPDATA%\Aureon.
+TESTS: db.test.ts, repositories.test.ts (create/get/update/duplicate/reorder).
+NOT IN THIS PART: IPC, UI; repositories are plain functions called by tests.
+
+PART P2 — IPC BRIDGE, ZOD SCHEMAS, RENDERER SERVICES            (est. 1 session)
+READS: plan sections 3 and 5.
+BUILD:
+  - src/shared/schemas.ts: zod schemas for Workspace, ItemConfiguration
+    (discriminated union on itemType), Note, SessionCreate, PrefsKey/values,
+    launch inputs. URL rule: z.string().url() AND protocol http:/https: only.
+    Path rule: absolute Windows path (drive letter or UNC), no ".." escapes
+    after path.resolve.
+  - src/shared/ipc-contract.ts: channel name list as const + TypeScript types
+    of every request/response.
+  - src/main/ipc/index.ts: `handle(channel, schema, fn)` helper that parses
+    input with zod, calls fn, catches everything and returns the envelope
+    { ok, data | error: { code, message } }; registerAllHandlers(ipcMain).
+  - src/main/ipc/*.ts: register the workspaces/items/notes/sessions/prefs/app
+    channels (implementations may return "not implemented" until their part
+    — but the ones for workspaces and items must be REAL in this part).
+  - src/preload/index.ts: expose window.aureon = { workspaces: {...}, items:
+    {...}, ... } — each method one ipcRenderer.invoke. No logic in preload.
+  - src/renderer/src/services/api.ts: wraps window.aureon, unwraps the
+    envelope, throws AureonError(code, message) on failure.
+ACCEPTANCE:
+  - `npm run typecheck` clean.
+  - tests/unit/schemas.test.ts: javascript: and file: URLs rejected; relative
+    exe path rejected; empty command script rejected; valid shapes accepted.
+  - a unit test of `handle` proves a bad input returns ok:false, not a throw.
+TESTS: schemas.test.ts, ipc-handle.test.ts.
+NOT IN THIS PART: UI beyond what exists.
+
+PART P3 — THE VERTICAL SLICE: workspace -> application -> Launch  (est. 1-2 sess)
+READS: ADR 0006, 0008, 0012; glossary Launch / Launch result.
+BUILD:
+  - Renderer: a bare, unstyled-but-usable page: HomeView with a "New
+    workspace" form (name, description) → creates via workspaces:create and
+    opens WorkspaceView; WorkspaceView lists items, has "Add application"
+    (name, exe path with a Browse button wired to items:pickExecutable,
+    arguments as a space-separated list kept simple in v0.1, working dir),
+    and a Launch button; below it a Launch result panel.
+  - Main engine (first form): steps.ts with launchApplication(item):
+    validate exe exists (paths.ts: stat; if missing and basename is in
+    WindowsApps try `where.exe <basename>` — ADR 0011); spawn(exePath, args,
+    { cwd: workingDir || undefined, detached: true, stdio: 'ignore' }) then
+    unref(); wait 1500 ms — if 'error' fired -> failed with the error code
+    (e.g. ENOENT); if the process exited within 1500 ms with a non-zero code
+    -> failed with that code; else opened { pid }.
+    A tiny in-memory LaunchRecord { launchId, steps[] } — one step for now.
+  - ipc launch:start handles exactly the application items; returns launchId;
+    sends launch:result. items:testLaunch reuses launchApplication.
+  - workspaces:touchLastOpened called on launch.
+ACCEPTANCE:
+  - Create workspace "Dev test", add application Notepad
+    (C:\Windows\System32\notepad.exe) -> Launch -> the Notepad window opens
+    and the result panel says 1 opened.
+  - Add an application with path C:\no\such\app.exe -> Launch -> result says
+    failed (ENOENT) and the app keeps running.
+  - `npm test` still green.
+TESTS: steps.test.ts for launchApplication using an injected fake spawn.
+NOT IN THIS PART: folders, websites, commands, sessions, notes, parallel mode.
+
+PART P4 — APP SHELL: NAVIGATION, HOME, WORKSPACES LIST          (est. 1 session)
+READS: ADR 0007 (what Home keeps), original plan 4.1 A/B/E, 4.2, 5.1, 5.2.
+BUILD:
+  - AppShell.vue: sidebar (logo + "Aureon", nav: Home, Workspaces, Sessions,
+    Settings; collapsible via preferences.sidebarCollapsed), main region with
+    router-view. Routes: / (Home), /workspaces, /workspaces/:id, /sessions,
+    /sessions/:id, /settings. Dark theme by default (theme pref system).
+  - HomeView: (a) Continue working card — the most recent Session by
+    created_at desc (name, workspace, saved time, item count, last note
+    excerpt, Restore button); (b) Workspace shortcuts — favourite workspaces
+    as cards (name, icon, description, last opened, Launch button);
+    (c) empty state when zero workspaces: "Create your first workspace" +
+    a short explanation of what a workspace does. No statistics, no activity
+    list, no quick actions (ADR 0007).
+  - WorkspacesView: grid/list toggle (pref-free, local state ok), search
+    box (name/description), sort by name | last opened, favourite filter,
+    Create workspace button, card context menu (Open, Launch, Edit, Duplicate,
+    Favourite, Archive, Delete with confirm). Cards show name, description,
+    last opened, item count.
+  - Workspace edit dialog: name, description, icon key, accent key.
+  - Archive hides a workspace from the default list (toggle "show archived").
+ACCEPTANCE:
+  - e2e (tests/e2e/workspaces.spec.ts, Playwright _electron.launch):
+    create a workspace -> it appears in the list; restart the app -> still
+    there; duplicate -> two rows; delete -> gone; favourite -> shows on Home.
+  - `npm run dev` walk: empty state appears on first run with a fresh DB.
+TESTS: e2e/workspaces.spec.ts.
+NOT IN THIS PART: item editors beyond the application one from P3; sessions UI.
+
+PART P5 — WORKSPACE DETAIL: ITEM EDITORS (application, folder, website)
+                                                                (est. 1 session)
+READS: original plan 4.3 A/B/C, 5.3; ADR 0011.
+BUILD:
+  - WorkspaceView with tabs: Overview (description, notes panel placeholder,
+    Launch button, last sessions), Applications, Resources (folders +
+    websites), Commands, Sessions. One consistent layout.
+  - Reusable ItemRow: name, enabled switch, order (move up/down), edit,
+    remove, test launch (items:testLaunch) with toast result.
+  - ApplicationEditor: name, exe path + Browse, args (one per line), working
+    directory + Browse, delayMs (0-10000). Validation via items:validate.
+  - FolderEditor: display name, absolute path + Browse, description.
+  - WebsiteEditor: name, URL (must be http/https — zod), browser (default |
+    chrome | edge — "default" uses shell.openExternal; a named browser opens
+    that browser's exe if found under its standard path, else default).
+  - Duplicate workspace copies all items (repository already does).
+ACCEPTANCE:
+  - Add a folder (Documents\Web Dev\personal-portfolio) and a website
+    (https://tryhackme.com): Launch opens Explorer at the folder and the
+    default browser at the URL (these two step types land in P7's engine;
+    in this part items:testLaunch covers them via shell.openPath /
+    shell.openExternal with URL validation).
+  - A folder path that does not exist shows a warning badge and a "Fix path"
+    action; a bad URL is rejected by the form.
+  - e2e: add an item, reload the app, item persists with its order.
+TESTS: unit for items:validate (paths, URL); e2e items.spec.ts.
+NOT IN THIS PART: commands (P6), sessions tab content (P10).
+
+PART P6 — COMMANDS: SHELL EXECUTION, APPROVAL, OWNED PROCESSES   (est. 1-2 sess)
+READS: ADR 0003, 0008, 0012; glossary Command, Approved command, Owned process.
+BUILD:
+  - CommandEditor: name, shell (cmd | powershell), script (textarea),
+    working directory + Browse, autoRun checkbox, keepRunning checkbox,
+    timeoutMs (blank = none). Editing the script sets autoRun=false and
+    updated_at.
+  - First-run dialog: shows shell, exact script text, working directory;
+    buttons Cancel / Run once / Always allow (sets autoRun=true). Shown
+    whenever a command with autoRun=false is about to run outside a Session
+    Restore too.
+  - processes.ts: startCommand(item) → spawn('cmd.exe', ['/d','/s','/c',
+    script], { cwd, windowsHide: true, detached: keepRunning, stdio: 'ignore'
+    }) or spawn('powershell.exe', ['-NoProfile','-ExecutionPolicy','Bypass',
+    '-Command', script], same). If keepRunning → child.unref(); record an
+    OwnedProcess { pid, itemId, name, cwd, startedAt, keepRunning } in an
+    in-memory registry. Track exit to drop short commands from the registry.
+    Timeout: if timeoutMs set and still running → taskkill /PID pid /T /F,
+    mark timed out.
+  - commands:running / commands:stop handlers; Stop calls taskkill /PID <pid>
+    /T /F and only accepts a pid present in the registry.
+  - Running panel (visible from Workspace Overview and the launcher footer):
+    each owned process with a Stop button.
+ACCEPTANCE:
+  - A command `npm --version` in the personal-portfolio dir returns 10.9.2
+    (proves the cmd.exe path; capture stdout for short commands or just
+    check the exit code 0).
+  - First run shows the dialog; "Always allow" makes the second run silent;
+    editing the script makes it ask again.
+  - A command `ping -n 60 127.0.0.1` with keepRunning=true: it stays in the
+    Running panel, survives Aureon Exit (check with tasklist), and Stop
+    kills it (tasklist shows it gone).
+  - A command with keepRunning=false dies when Aureon exits.
+TESTS: unit processes.test.ts with a fake spawn; e2e command approval dialog.
+NOT IN THIS PART: sequential/parallel ordering, cancel of a whole launch (P7).
+
+PART P7 — LAUNCH ENGINE: SEQUENTIAL / PARALLEL, PROGRESS, CANCEL  (est. 1-2 sess)
+READS: original plan 4.4 and 8.5; this file section 5 events.
+BUILD:
+  - engine/plan.ts: buildPlan(workspace) = enabled items sorted by sort_order
+    → Step[] { index, item, kind }. Launch mode from argument or prefer
+    defaultLaunchMode.
+  - engine/engine.ts: runLaunch(launchId, steps, { mode }) → for sequential: for
+    each step: honour item.delayMs (applications), emit progress(state:
+    'running'), execute via steps.ts (application → launchApplication, folder
+    → shell.openPath, website → shell.openExternal, command → startCommand
+    with the approval flow), emit progress('opened'|'failed'|'awaiting') and
+    continue on failure (record it). For parallel: start independent steps
+    together; commands always last in sequential order (they may be
+    long-running). Step states: pending, running, awaiting, opened, failed,
+    skipped, cancelled, stillRunning.
+  - buildResult(): counts { opened, failed, skipped, stillRunning }; status
+    'completed' only if failed==0 && skipped==0 && cancelled==0; else
+    'partially-completed'; 'failed' if nothing opened; 'cancelled' if the
+    user cancelled.
+  - launch:cancel: stop scheduling further steps; kill short (keepRunning=
+    false) owned processes started by this launch; leave long ones and report
+    them stillRunning; report any process that remains.
+  - launch:retry(stepIndex) / launch:skip(stepIndex) after a failed step.
+  - Persist nothing per launch (no activity table in v0.1).
+ACCEPTANCE:
+  - A workspace with 3 items (Notepad, the portfolio folder, the website)
+    launches sequentially in configured order (progress list shows each).
+  - One missing exe among 3 → result status partially-completed, the other
+    two opened, failed step has an expandable error.
+  - Launch with mode parallel: the three start within ~1 s of each other.
+  - Cancel mid-launch stops remaining steps; a keepRunning command started
+    earlier is still listed as stillRunning.
+TESTS: engine.test.ts (fake executor), plan.test.ts (ordering).
+NOT IN THIS PART: any new screen; the UI panel is P8.
+
+PART P8 — LAUNCH UX: PROGRESS PANEL, RESULT, LAST-OPENED         (est. 1 session)
+READS: original plan 4.4 "Launch results"; this file P7 events.
+BUILD:
+  - LaunchPanel.vue: appears in WorkspaceView and on Restore; shows each step
+    with state icon, message, error expander; buttons Cancel while running;
+    Retry / Skip per failed step; summary line "X opened, Y failed, Z still
+    running, in N s" plus the status word (Completed / Partially completed /
+    Failed / Cancelled). A part-done launch is never labelled Completed.
+  - Mode selector next to the Launch button (Sequential / Parallel; default
+    from preferences.defaultLaunchMode, remembered per launch only).
+  - Commands that are still running appear with a Stop button (from P6).
+  - On launch start, workspaces:touchLastOpened(id) updates last_opened_at;
+    Home's favourite cards re-render.
+  - Toast/notification when a launch finishes while Aureon is hidden? Not
+    required; skip (no notifications library).
+ACCEPTANCE:
+  - `npm run dev` walk of P7's acceptance inside the UI; a missing path shows
+    a red row with the ENOENT message.
+  - The last-opened time on the workspace card updated.
+TESTS: e2e launch.spec.ts (one sequential launch of notepad through the UI).
+NOT IN THIS PART: sessions.
+
+PART P9 — NOTES: AUTOSAVE, MARKDOWN PREVIEW                       (est. 1 session)
+READS: ADR 0013 item 3; original plan 4.7; glossary Note.
+BUILD:
+  - NotesPanel.vue on Workspace Overview and in Home's Continue working
+    card (read-only there): three fields — Current objective (one line input),
+    Next action (one line input), Notes (textarea, markdown).
+  - Autosave: on input, debounce 500 ms then notes:save (one write per pause;
+    never per keystroke); show "Saved HH:MM" from notes.updated_at; flush the
+    pending save on blur and before navigating away.
+  - Preview toggle renders the markdown with marked@18 + DOMPurify@3
+    (sanitize; no raw HTML from the textarea is trusted). Plain text is the
+    default view.
+  - A workspace with no note row shows empty fields and creates the row on
+    first save.
+ACCEPTANCE:
+  - Type in Notes, wait 1 s, restart the app → text is back, updated_at shown.
+  - A markdown test (unit): "**bold**" renders <strong>, "<script>" is
+    stripped by DOMPurify.
+  - e2e: notes persist across relaunch.
+TESTS: markdown.test.ts, e2e notes.spec.ts.
+NOT IN THIS PART: sessions store their own copy (P10).
+
+PART P10 — SESSIONS: SAVE, LIST, DETAIL                           (est. 1 session)
+READS: ADR 0006, 0013 items 2-3; glossary Session; original plan 4.5, 5.4.
+BUILD:
+  - "Save session" action in WorkspaceView header → dialog: name (suggested:
+    "<Workspace> — <d MMM>"), description optional; main builds snapshot_json
+    from current items + note_json from workspace_notes; sessions:create.
+  - SessionsView (/sessions): list grouped by workspace, search box (name /
+    description), pin (pinned first), rename, delete, open detail. Show
+    saved time, item count, pinned star.
+  - SessionView (/sessions/:id): name, workspace, saved date, item count,
+    the Session's Note (three fields, read-only), the item list with each
+    item's kind and a capability line ("reopens" / "command — approved, will
+    run" / "command — will ask"), Restore button, More menu (Rename, Delete,
+    Pin).
+  - Sessions tab in WorkspaceView lists that workspace's sessions.
+  - Editing the workspace afterwards must not change any Session (test).
+ACCEPTANCE:
+  - Save a session after adding Notepad; change the workspace (delete the
+    item); open the Session -> it still lists Notepad with the old path.
+  - e2e sessions.spec.ts: save, list shows it, rename works, delete removes.
+TESTS: unit sessions.test.ts (snapshot isolation), e2e.
+NOT IN THIS PART: Restore (P11).
+
+PART P11 — RESTORE: PREVIEW, RUN, REPORT                          (est. 1-2 sess)
+READS: glossary Restore; ADR 0008, 0012; original plan 4.5 B/F.
+BUILD:
+  - RestoreDialog.vue (opened from Continue working, SessionView, and the
+    launcher): calls sessions:restorePreview and renders each PreviewStep
+    grouped: will open (apps/folders/websites), will run (autoRun commands),
+    will ask (unapproved commands, shown separately and never pre-checked),
+    missing (red, with reason). Confirm runs launch:restore { sessionId } on
+    the saved snapshot (never the current workspace).
+  - Restore execution reuses the P7 engine with the snapshot's steps: autoRun
+    commands start without asking; unapproved commands are prompted one at a
+    time (launch:respond allow/always); a missing exe/folder is skipped as
+    failed with the reason; nothing is written back to the Workspace or the
+    Session.
+  - Final screen: the Session's Note at the top, then the result counts
+    (opened / failed / skipped / still running) and per-step reasons.
+  - "Restore" must never edit or re-enable anything in the workspace.
+ACCEPTANCE:
+  - Save a Session with 2 apps + 1 approved command + 1 unapproved command;
+    delete one app's exe on disk; Restore → preview marks that app missing;
+    run → report: one failed (missing), one opened, approved command ran,
+    unapproved command prompted.
+  - After Restore, workspace_items unchanged (unit test).
+  - e2e restore.spec.ts against notepad.
+TESTS: restore.test.ts, e2e restore.spec.ts.
+NOT IN THIS PART: tray launcher (P12).
+
+PART P12 — TRAY, GLOBAL SHORTCUT, LAUNCHER WINDOW, STARTUP         (est. 1 session)
+READS: ADR 0014 (hotkey), ADR 0006 (no window positions); original plan 4.9.
+BUILD:
+  - services/tray.ts: 16/32 px icon (resources/icon.png), menu: Open Aureon,
+    Favourite workspaces ▸ (click → launch:start), Recent sessions ▸ (click →
+    open SessionView), Exit. Tooltip "Aureon".
+  - services/shortcuts.ts: register preferences.globalShortcut (default
+    Control+Alt+K) → send launcher:toggle to main window. If register returns
+    false: store shortcutOk=false and send shortcut:conflict so Settings
+    shows it. Re-register on change (app:setShortcut).
+  - windows/launcherWindow.ts: frameless 520x360, alwaysOnTop, skipTaskbar,
+    centered on the cursor's display; shown by hotkey; hides on blur or Esc.
+    Content: search box (filters workspaces by name), list with Enter to
+    launch, a divider, 3 recent Sessions with Restore (opens the main window
+    on the RestoreDialog), a footer with the Running list.
+  - windows/mainWindow.ts: close button → hide to tray when
+    preferences.closeToTray; real quit only via tray Exit / app:quit; confirm
+    dialog when preferences.confirmOnExit.
+  - services/startup.ts: preference startWithWindows →
+    app.setLoginItemSettings({ openAtLogin: true/false }); read back with
+    getLoginItemSettings to keep the toggle honest.
+  - Second instance: focus the existing main window (already in P0).
+ACCEPTANCE:
+  - Ctrl+Alt+K from any app shows the launcher; typing "cy" selects
+    Cybersecurity; Enter launches it (or opens the workspace if the launcher
+    is search-only: the launcher's Enter runs launch:start).
+  - Close button hides to tray (tray icon stays, process stays); Exit quits.
+  - Turning startWithWindows on writes an HKCU\...\Run entry (verify with
+    `reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run"`), off
+    removes it.
+TESTS: e2e launcher.spec.ts (hotkey can be simulated by sending the
+    launcher:toggle event; a real global key press is a manual check).
+NOT IN THIS PART: Settings screen (P13).
+
+PART P13 — SETTINGS                                                (est. 1 session)
+READS: this file section 4 preferences; original plan 5.6 (the groups that
+    survived).
+BUILD:
+  - SettingsView with groups and controls bound to prefs:getAll/prefs:set:
+      General: startWithWindows, closeToTray, confirmOnExit, landingScreen
+      Appearance: theme (system/dark/light), accent, density, sidebar
+      Shortcuts: show current shortcut, "Change" (record a new chord via a
+      key-capture input → app:setShortcut), conflict warning when
+      shortcutOk=false
+      Launch behaviour: defaultLaunchMode, command approval default (always
+      ask — shown read-only in v0.1)
+      Storage: show data folder path (%LOCALAPPDATA%\Aureon), "Open data
+      folder", "Back up database now" (app:backup → copies context.db to
+      backups/), sessions count
+      About: version (app:info), Electron/Chrome/Node/SQLite, data path
+  - Theme applied at the root: class on <html> (dark/light) or "system" from
+    prefers-color-scheme; accent sets a CSS variable; density switches a root
+    class.
+ACCEPTANCE:
+  - Change theme to dark, restart → still dark.
+  - Toggle startWithWindows → HKCU Run entry follows; turn off → gone.
+  - "Open data folder" opens Explorer at %LOCALAPPDATA%\Aureon.
+  - Conflict: pre-register something else on the chord (or set an invalid
+    one) → Settings shows the warning line.
+TESTS: e2e settings.spec.ts (theme persists).
+NOT IN THIS PART: import/export; activity history (does not exist).
+
+PART P14 — STABILISE, PACKAGE, ACCEPTANCE WALK                      (est. 1-2 sess)
+READS: ADR 0009 (the acceptance walk), ADR 0007 (definition of done).
+BUILD:
+  - tests/e2e/acceptance.spec.ts: the three-workspace walk below, driven
+    through the UI against a temp data dir (env AUREON_DATA_DIR override in
+    main for tests — add it if missing).
+  - electron-builder config (in package.json or electron-builder.yml):
+    appId com.aureon.app, productName Aureon, win target nsis, oneClick
+    false, perMachine false (per-user install), shortcut name Aureon,
+    icon resources/icon.ico (generate from icon.png), files: out/**, extra:
+    none. `npm run dist` produces an NSIS .exe in dist/.
+  - Uninstaller must leave %LOCALAPPDATA%\Aureon untouched; the installer
+    must NOT write the database inside Program Files.
+  - README.md: what it is, requirements (Windows 11), how to run from source
+    (npm ci, npm run dev), how to build the installer, where data lives,
+    the shortcut, known limits (no window layout, no duplicate detection).
+  - Update docs/adr with anything discovered; check off PROGRESS.
+  - Measure the packaged app: tray-only RAM, window RAM, startup time —
+    write the numbers into ADR 0004's table as a new "packaged v0.1" row.
+ACCEPTANCE (the definition of done for v0.1, ADR 0009):
+  1. Install the NSIS build on this machine (per-user).
+  2. From a cold start, with nothing open, create the three workspaces:
+     Development  : VS Code (C:/Users/USER/AppData/Local/Programs/Microsoft
+                    VS Code/Code.exe) + folder Documents/Web Dev/personal-
+                    portfolio + command `cmd`, script `npm run dev`, cwd the
+                    portfolio folder, autoRun off, keepRunning on + website
+                    https://github.com
+     Cybersecurity: Obsidian (C:/Users/USER/AppData/Local/Programs/Obsidian/
+                    Obsidian.exe) + folder Documents/Cybersecurity CPTS July
+                    6, 2026 + folder Documents/Cybersecurity + command
+                    powershell, script:
+                      & "C:\Program Files (x86)\VMware\VMware Workstation\
+                      vmrun.exe" -T ws start "C:\Users\USER\Documents\
+                      kali-linux-2026.3-vmware-amd64.vmwarevm\
+                      kali-linux-2026.3-vmware-amd64.vmx" nogui
+                    (autoRun off, keepRunning on) + website
+                    https://tryhackme.com
+     University   : folder Documents/APU STUDY + website
+                    https://lms.apu.edu.my (or any course site)
+     (All these paths were verified to exist on 26 Dec 2026.)
+  3. Press Ctrl+Alt+K, type "de", Enter: Development launches; the launch
+     result names every failure; npm run dev is reported still running and
+     the site answers on its local port.
+  4. Save a Session of Development with a Note ("Next: portfolio copy").
+     Quit Aureon (tray Exit). Reopen. Home shows Continue working with the
+     Note. Restore reopens the items and shows the Note again.
+  5. Exit leaves `npm run dev` and the VM alone (owned long-running
+     processes stay) and starts no error dialog.
+  6. `git status` clean in Documents/Web Dev/aureon; `npm test` and
+     `npm run e2e` green; the plan file's PROGRESS is fully ticked.
+TESTS: all suites green on the packaged build (Playwright runs against
+    `out/` via _electron.launch; the installer itself is a manual check).
+NOT IN THIS PART: nothing new. v0.2 items are section 8.
+
+
+-------------------------------------------------------------------------------
+7. AFTER v0.1 (v0.2+, NOT NOW — listed so nobody adds them early)
+-------------------------------------------------------------------------------
+  - Action manager (named reusable plans; the original plan 4.6): tables
+    actions, action_steps; UI tab; same engine.
+  - Activity history (4.8): table activity_events, the events list.
+  - Import / export of workspace configurations (review-before-enable).
+  - Duplicate-app detection by exe path (ADR 0006 option b) if a real
+    workspace duplicates an app.
+  - Window layout capture/restore — only if PowerToys Workspaces proves
+    insufficient (ADR 0009); needs DPI + monitor identity per ADR 0002.
+  - Auto-update; code signing; per-workspace hotkeys; browser tab restore.
+
+
+-------------------------------------------------------------------------------
+8. PROGRESS  (tick in the same commit as the part)
+-------------------------------------------------------------------------------
+[x] P0  scaffold and run
+[ ] P1  database, migrations, repositories
+[ ] P2  IPC bridge, zod schemas, renderer services
+[ ] P3  vertical slice: workspace -> application -> Launch
+[ ] P4  app shell: navigation, Home, Workspaces list
+[ ] P5  workspace detail: item editors (application, folder, website)
+[ ] P6  commands: shell execution, approval, owned processes
+[ ] P7  launch engine: sequential/parallel, progress, cancel
+[ ] P8  launch UX: progress panel, result, last-opened
+[ ] P9  notes: autosave, markdown preview
+[ ] P10 sessions: save, list, detail
+[ ] P11 restore: preview, run, report
+[ ] P12 tray, global shortcut, launcher window, startup
+[ ] P13 settings
+[ ] P14 stabilise, package, acceptance walk
+
+
+-------------------------------------------------------------------------------
+9. CONVENTIONS AND PITFALLS  (carry these into every session)
+-------------------------------------------------------------------------------
+  - Work inside Documents/Web Dev/aureon only. `git add -A` is safe THERE;
+    never in C:/Users/USER.
+  - Conventional Commits, lowercase imperative: `feat(p6): command approval
+    dialog`, `fix(db): close statement on migration error`.
+  - TypeScript strict in both tsconfigs; no `any` in shared/ or main/ (use
+    `unknown` + zod).
+  - One new dependency per part at most; justify it in the commit message.
+    Planned additions: marked + dompurify (P9) only. Everything else (db,
+    IPC, spawn, tray, shortcuts, dialogs) is Electron/Node built-in.
+  - Do not add koffi, get-windows, better-sqlite3, or any native module in
+    v0.1: nothing in v0.1 needs Win32 window calls (ADR 0006).
+  - Timestamps: store UTC ISO strings, display local.
+  - Never run a shell through a string built from user input; the Command's
+    script is the only free text and it is shown before it runs.
+  - Kill only what the process registry owns (taskkill /PID <pid> /T /F).
+  - Test data lives in %TEMP% or a temp dir via the AUREON_DATA_DIR env
+    override; never point tests at the real %LOCALAPPDATA%\Aureon.
+  - PowerShell 5.1 only (pwsh is not installed here); don't write pwsh-only
+    syntax into scripts you test.
+  - The known fixture paths in the acceptance walk exist on this machine
+    today; if one is missing at P14 time, pick a real path and say so in the
+    commit — do not create fake folders to make it pass.

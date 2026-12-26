@@ -1,0 +1,1887 @@
+﻿Context is a persistent workspace manager that lets you organise, launch and resume your working environments.
+It should help you switch between software development, cybersecurity, university and personal activities without manually reopening the same applications, folders, websites and commands every time.
+
+
+1. Product definition
+1.1 The problem
+A computer is generally organised around individual applications. However, people work around projects and activities.
+For example, starting a cybersecurity study session might require opening:
+* Obsidian.
+* A browser with several learning websites.
+* Windows Terminal.
+* A Kali virtual machine.
+* Relevant lab folders.
+Switching to software development requires a different set of applications, project directories and commands.
+The user has to manually reconstruct these environments every time.
+Context solves this by making the working environment itself persistent.
+
+
+1.2 Product objectives
+The MVP must accomplish five things:
+1. Let users create independent workspaces.
+2. Configure applications, folders, websites and commands inside each workspace.
+3. Launch an entire workspace through one action.
+4. Save and restore supported working sessions.
+5. Remember workspace-specific information between uses.
+1.3 Product principles
+* Desktop-first: Native Windows integration is fundamental.
+* Local-first: User data stays on the computer.
+* Fast: Common actions should require minimal interaction.
+* Persistent: Workspace configurations survive restarts.
+* Predictable: Users control what launches and what executes.
+* Lightweight: No unnecessary background processing.
+* Extensible: Future features should fit without rewriting the foundation.
+1.4 What the MVP is not
+Do not turn Context into:
+* A general task-management application.
+* An AI chatbot.
+* A browser.
+* A complete computer monitoring tool.
+* A cloud synchronization service.
+* A complex visual automation platform.
+* A replacement for Obsidian, Notion or VS Code.
+The focus is workspace management and restoration.
+
+
+2. Target platform and technology 
+Platform
+Windows 11 first
+Context Desktop
+Installed desktop application · No browser-based dependency
+Layer
+	Technology
+	Desktop framework
+	Tauri 2
+	Frontend
+	Vue 3
+	Language
+	TypeScript
+	Build tool
+	Vite
+	Styling
+	Tailwind CSS
+	Native backend
+	Rust
+	Database
+	SQLite
+	Frontend validation
+	Zod
+	Frontend testing
+	Vitest
+	E2E testing
+	Playwright
+	Rust testing
+	Cargo test
+	Installer
+	Tauri bundler
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+3. Application layout and navigation 
+
+
+Navigation
+	Purpose
+	Home
+	Overview and quick access
+	Workspaces
+	Create and manage environments
+	Sessions
+	Saved and restorable sessions
+	Actions
+	Manage reusable launch sequences
+	Activity
+	Recent workspace events
+	Settings
+	Application preferences
+	Global interface elements
+Every main screen should have:
+* Collapsible sidebar.
+* Application logo and name.
+* Global search / command palette.
+* Quick workspace switcher.
+* Current workspace indicator where relevant.
+* Settings access.
+* Window controls.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4. Complete MVP feature specification
+4.1 Home dashboard
+A. Continue working
+Display the most recently saved session.
+Information:
+* Workspace name.
+* Last saved time.
+* Applications included.
+* Relevant project.
+* User's last note.
+* Restore button.
+The user should be able to resume work without navigating to the Sessions page.
+B. Workspace shortcuts
+Show favourite workspaces with:
+* Name.
+* Icon.
+* Description.
+* Colour or accent.
+* Last opened time.
+* Launch button.
+C. Quick actions
+Display frequently used actions.
+Examples:
+* Start Portfolio.
+* Open Cybersecurity Notes.
+* Start Nuxt Server.
+* Open University Folder.
+D. Recent activity
+Show a small list of recent events:
+* Workspace launched.
+* Session saved.
+* Session restored.
+* Action executed.
+E. Empty state
+For a new installation, show a useful onboarding experience rather than an empty dashboard.
+Offer:
+* Create your first workspace.
+* Import an example workspace.
+* Learn how workspace launching works.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.2 Workspace management 
+Users must be able to:
+* Create workspace.
+* Edit workspace.
+* Duplicate workspace.
+* Delete workspace.
+* Archive workspace.
+* Mark workspace as favourite.
+* Change workspace icon.
+* Change workspace accent.
+* Reorder workspaces.
+Workspace information
+Each workspace contains:
+Field
+	Description
+	Name
+	Workspace name
+	Description
+	What the workspace is for
+	Icon
+	Visual identifier
+	Accent colour
+	Workspace-specific accent
+	Favourite
+	Whether it appears on Home
+	Created date
+	Creation timestamp
+	Last opened
+	Last launch timestamp
+	Last session
+	Most recent saved session
+	Notes
+	Workspace-specific notes
+	
+
+Workspace detail screen
+When selecting a workspace, display:
+1. Workspace header.
+2. Description.
+3. Main Launch button.
+4. Application list.
+5. Folder list.
+6. Website list.
+7. Custom actions.
+8. Workspace notes.
+9. Recent sessions.
+Workspace categories
+Categories should not be hardcoded.
+Users can create any workspace they want.
+Example starter workspaces:
+* Development.
+* Cybersecurity.
+* University.
+* Personal.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.3 Workspace items
+Required
+Every workspace can contain four types of items.
+A. Applications
+Users can add Windows applications.
+Information stored:
+* Application name.
+* Executable path.
+* Launch arguments.
+* Working directory.
+* Icon.
+* Launch order.
+* Delay.
+* Enabled/disabled status.
+* Duplicate handling preference.
+Required interactions:
+* Add application.
+* Browse for executable.
+* Edit application.
+* Remove application.
+* Test launch.
+* Reorder application.
+Example:
+Name: Visual Studio Code
+Path: C:\Users\USER\AppData\Local\Programs\Microsoft VS Code\Code.exe
+Arguments: [project directory]
+Working directory: [project directory]
+Do not assume all applications use the same executable paths. Allow users to browse for the actual executable.
+B. Folders
+Users can add local directories.
+Information:
+* Display name.
+* Absolute directory path.
+* Optional description.
+* Enabled status.
+* Launch order.
+Behaviour:
+* Open using Windows Explorer.
+* Validate path existence.
+* Warn if a directory no longer exists.
+* Allow the user to update the path.
+C. Websites
+Users can add website shortcuts.
+Information:
+* Website name.
+* URL.
+* Optional description.
+* Preferred browser (optional).
+* Enabled status.
+* Launch order.
+Validation:
+* Require HTTP or HTTPS.
+* Reject invalid URL formats.
+* Never silently launch arbitrary executable schemes.
+D. Commands
+Users can add shell commands.
+Information:
+* Name.
+* Command.
+* Shell type.
+* Working directory.
+* Arguments where applicable.
+* Environment variable configuration.
+* Execution timeout.
+* Whether confirmation is required.
+* Enabled status.
+* Launch order.
+Initial shell support:
+* PowerShell.
+* Windows Command Prompt.
+* Windows Terminal integration where appropriate.
+Example:
+npm run dev -- --host 0.0.0.0
+Working directory:
+C:\Users\USER\Documents\Personal Portfolio
+Important: Use structured process arguments where possible. Do not construct shell commands by concatenating untrusted strings.
+Commands must be individually testable and removable.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.4 Workspace launch engine
+Required
+This is the feature that makes Context useful.
+capterra.com.au
+When a user clicks Launch Workspace, Context executes its configured launch plan.
+Launch behaviour
+1. Load workspace configuration.
+2. Validate enabled items.
+3. Check missing paths and invalid entries.
+4. Detect already-running applications where possible.
+5. Present any required command confirmations.
+6. Execute launch sequence.
+7. Report progress.
+8. Record failures.
+9. Mark the launch as completed or partially completed.
+Launch modes
+Support two modes:
+Sequential
+Execute items in their configured order.
+Useful when one application depends on another.
+Parallel
+Launch independent applications concurrently.
+Useful when opening a browser, notes application and editor together.
+Launch controls
+* Launch.
+* Pause where meaningful.
+* Cancel remaining steps.
+* Retry failed step.
+* Skip failed step.
+* View error details.
+Pausing does not need to suspend already-running processes.
+Duplicate handling
+If an application is already open, the user should be able to choose:
+* Skip.
+* Launch another instance.
+* Always use the configured default.
+Do not terminate existing processes automatically.
+Launch results
+Display:
+* Successfully opened items.
+* Skipped items.
+* Failed items.
+* Commands still running.
+* Time taken.
+* Error messages.
+A partial launch must never be reported as a complete success.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.5 Session management and restoration
+Required — core differentiator
+Geek Lite (@QingQ77) on X
+x.com
+A session represents a saved snapshot of a workspace at a particular point in time.
+It is separate from the workspace configuration.
+For example:
+* Workspace: Development
+* Session: Portfolio redesign — 25 December
+* Session: Portfolio API integration — 27 December
+This allows the user to save different working states without changing the underlying workspace.
+A. Save a session
+Users can save a session manually.
+Context records:
+Information
+	Example
+	Session name
+	Portfolio redesign
+	Workspace
+	Development
+	Timestamp
+	25 December, 11 PM
+	Opened applications
+	VS Code, Chrome, Terminal
+	Application paths
+	Executable locations
+	Window positions
+	Coordinates and dimensions, where available
+	Project directories
+	Portfolio repository
+	Websites
+	Relevant URLs
+	Running commands
+	Commands started by Context
+	Notes
+	Current task and next steps
+	The user should be able to rename a session and add a description.
+B. Restore a session
+When the user clicks Restore:
+1. Validate the saved session.
+2. Check whether required applications still exist.
+3. Check whether directories are accessible.
+4. Identify already-running applications.
+5. Display a restoration preview.
+6. Launch supported resources.
+7. Restore supported window positions.
+8. Report successful, skipped and failed restoration steps.
+C. Restoration support levels
+Do not promise that every application can be restored perfectly.
+Restoration capability
+	MVP support
+	Reopen applications
+	Yes
+	Reopen folders
+	Yes
+	Reopen websites
+	Yes
+	Reopen configured commands
+	Yes, with confirmation rules
+	Restore supported window positions
+	Yes, best effort
+	Restore VS Code project
+	Through application arguments
+	Restore exact VS Code tabs
+	Not guaranteed
+	Restore browser tabs
+	Browser-dependent; not guaranteed
+	Restore terminal scrollback
+	Not guaranteed
+	Restore unsaved documents
+	No
+	D. Session management
+Users should be able to:
+* Save current session.
+* Restore session.
+* Rename session.
+* Delete session.
+* Duplicate session metadata.
+* Browse sessions by workspace.
+* Search sessions.
+* Pin important sessions.
+* View restoration results.
+E. Session naming
+Provide automatic suggested names, but allow manual editing.
+Examples:
+* Development — Portfolio UI
+* Cybersecurity — PortSwigger
+* University — Assignment work
+Do not use AI to generate session names in the MVP. Simple user-provided names and timestamps are sufficient.
+F. Session safety
+A session should not automatically execute arbitrary commands simply because it is restored.
+The restoration preview must identify command execution separately from application launching.
+For the first release, only commands explicitly marked as eligible for session restoration may run, and commands requiring confirmation must always request it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.6 Custom action manager
+Required
+AI Agent Workflows for Cursor | Supercode
+supercode.sh
+Actions are reusable operations that users can trigger independently of launching a workspace.
+For example:
+* Start Portfolio Server.
+* Open Cybersecurity Notes.
+* Run Project Tests.
+* Open GitHub Repository.
+* Back Up Obsidian Vault.
+Action structure
+An action contains:
+* Name.
+* Description.
+* Icon.
+* Optional workspace association.
+* Ordered steps.
+* Confirmation policy.
+* Last executed timestamp.
+Supported step types
+Step
+	Behaviour
+	Open application
+	Launch configured application
+	Open folder
+	Open a directory
+	Open URL
+	Open a website
+	Run command
+	Execute configured command
+	Wait
+	Wait for a defined duration
+	Notification
+	Display a completion or information message
+	Action execution
+Each action should have:
+* Run button.
+* Execution progress.
+* Cancel remaining steps.
+* Error details.
+* Execution history.
+Actions should use the same execution engine as workspace launch sequences. Do not create two separate process-management systems.
+Action templates
+Include a small set of built-in examples:
+1. Open a project.
+2. Start a development server.
+3. Open study resources.
+4. Run project tests.
+These should be editable and removable.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.7 Workspace notes and next steps
+Required — lightweight
+Each workspace should have a simple persistent notes section.
+Plan Generation — PRDs that aren't a blank page | Kasava
+kasava.dev
+Fields:
+* Current objective.
+* Current progress.
+* Next action.
+* Additional notes.
+Example:
+Development workspace
+Current objective: Improve portfolio projects section.
+Next action: Fix mobile project card spacing.
+Additional notes: Review the latest Daedalus design proposal.
+Notes should:
+* Save automatically.
+* Persist between sessions.
+* Support plain text and basic Markdown.
+* Have a last-modified timestamp.
+* Be accessible from the workspace detail screen and Home.
+Do not build a full Markdown editor or knowledge-management system. The purpose is to help users remember where they left off.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.8 Activity history
+Required — basic implementation
+Web UI — Sidecar Docs
+usesidecar.dev
+Record meaningful events, not everything the user does on the computer.
+Events to record
+* Workspace created.
+* Workspace edited.
+* Workspace launched.
+* Workspace launch failed.
+* Session saved.
+* Session restored.
+* Session restoration failed.
+* Action executed.
+* Action failed.
+Activity interface
+Each event should display:
+* Event type.
+* Workspace.
+* Description.
+* Timestamp.
+* Result.
+Filtering
+Allow filtering by:
+* Workspace.
+* Event type.
+* Date range.
+Provide an option to clear history.
+Privacy
+Activity tracking must be local and configurable.
+Do not record:
+* Keystrokes.
+* Screenshots.
+* Browser history outside Context-managed resources.
+* Contents of arbitrary files.
+* Every process running on Windows.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.9 Global quick access and system tray
+Required for MVP release, after core functionality
+Ueli Launcher: Fast Keyboard First Cross Platform Windows App Launcher | Windows Forum
+windowsforum.com
+Context should be accessible without keeping its main window open.
+System tray
+Provide:
+* Context icon.
+* Open Context.
+* Favourite workspaces.
+* Recent sessions.
+* Quick actions.
+* Exit Context.
+Global shortcut
+Default shortcut:
+Ctrl + Alt + Space
+It should open a compact Context launcher.
+The user can:
+* Search workspaces.
+* Switch workspace.
+* Launch a workspace.
+* Run a quick action.
+* Restore a recent session.
+The shortcut must be configurable, and Context should report when a shortcut conflicts with another application.
+Closing the window
+The user should be able to choose between:
+* Minimise to tray.
+* Exit application.
+The application must make it clear when it remains running in the background.
+Provide a proper Exit command that terminates Context's background operations and child processes where appropriate.
+Do not terminate applications the user already had running before Context launched them.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+5. Detailed screen requirements
+This section defines what Daedalus should actually implement in the frontend.
+5.1 Home screen
+Features — Menu Bar Productivity App for Mac
+prenct.com
+Recommended structure:
+* Header with greeting and global search.
+* Continue Working section.
+* Favourite Workspaces.
+* Quick Actions.
+* Recent Activity.
+The Continue Working section should be the visual priority.
+Do not fill the screen with statistics such as total workspaces, total launches or time spent.
+5.2 Workspace list
+WorkspaceX Alternatives - Explore Similar Software | AlternativeTo
+alternativeto.net
+Features:
+* Grid/list toggle.
+* Search.
+* Sort by name or last opened.
+* Favourite filter.
+* Create workspace button.
+* Workspace context menu.
+Workspace cards should show the name, description, last opened time and launch shortcut.
+5.3 Workspace detail
+TabMigo — Visual bookmarks & custom new-tab dashboard
+tabmigo.com
+Suggested tabs:
+Tab
+	Contents
+	Overview
+	Description, notes and launch button
+	Applications
+	Configured applications
+	Resources
+	Folders and websites
+	Commands
+	Configured commands
+	Actions
+	Associated reusable actions
+	Sessions
+	Saved sessions
+	Use a single consistent workspace detail layout rather than separate disconnected pages for every item type.
+5.4 Session screen
+Snapback | Mac Workspace Manager: Save & Restore Layouts
+snapbackapp.com
+Display:
+* Session name.
+* Associated workspace.
+* Last saved date.
+* Number of resources.
+* Restoration capability indicators.
+* Restore button.
+* More menu.
+A restoration preview should show exactly what Context intends to open.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+5.6 Settings
+Dark theme Design Examples — 123+ SaaS UI Patterns | Nicelydone
+nicelydone.club
+Settings should contain:
+General
+* Start Context with Windows.
+* Minimise to tray on close.
+* Confirm before exiting.
+* Default landing screen.
+Appearance
+* Dark/light/system theme.
+* Accent colour.
+* Sidebar preference.
+* Compact or comfortable density.
+Shortcuts
+* Global launcher shortcut.
+* Open Context shortcut.
+* Workspace-specific shortcuts, if configured.
+Launch behaviour
+* Default launch mode.
+* Duplicate application behaviour.
+* Default delay.
+* Command confirmation behaviour.
+Storage
+* Database location.
+* Export configuration.
+* Import configuration.
+* Backup and restore.
+Privacy
+* Activity history toggle.
+* Clear activity history.
+* Session retention.
+* Data location.
+About
+* Application version.
+* Build information.
+* Open-source licences and acknowledgements.
+6. User journeys
+The following journeys define how the application should behave end to end.
+Journey A — First installation
+1. User installs Context.
+2. User opens Context.
+3. Context displays a short introduction.
+4. User chooses to create a workspace.
+5. User enters a workspace name.
+6. User adds an application.
+7. User adds a project folder.
+8. User adds a website.
+9. User saves the workspace.
+10. User launches it.
+Expected result: the user can create and launch a useful workspace without reading lengthy documentation.
+Journey B — Daily development
+1. User opens Context from the system tray.
+2. User selects Development.
+3. Context checks configured resources.
+4. User confirms any commands requiring approval.
+5. Context launches VS Code, terminal and browser.
+6. The user works normally.
+7. User saves a session.
+8. User adds a note about the next task.
+Expected result: the user's development environment is prepared with minimal manual work.
+Journey C — Switch to cybersecurity
+1. User opens the quick launcher.
+2. Searches for Cybersecurity.
+3. Selects the workspace.
+4. Context launches the configured resources.
+5. The user continues working on cybersecurity labs.
+Expected result: switching between activities becomes convenient.
+Journey D — Resume yesterday's work
+1. User opens Context.
+2. Home shows the last saved session.
+3. User selects Continue.
+4. Context validates the saved resources.
+5. Context displays a restoration preview.
+6. User confirms.
+7. Context restores supported applications and resources.
+8. Context displays a restoration report.
+Expected result: the user can resume without manually reconstructing the previous environment.
+Journey E — Missing application
+1. User launches a workspace.
+2. Context discovers that a configured executable no longer exists.
+3. Context marks the item as unavailable.
+4. Other valid items continue launching.
+5. Context displays an error with an option to update the executable path.
+Expected result: one missing application does not crash the entire workspace.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+7. Data model and database specification
+The database must be designed before implementing business logic.
+Use SQLite with migrations.
+Main tables
+Table
+	Important fields
+	workspaces
+	id, name, description, icon, accent, favourite, archived_at, created_at, updated_at, last_opened_at
+	workspace_items
+	id, workspace_id, item_type, name, configuration_json, sort_order, enabled
+	actions
+	id, name, description, workspace_id, created_at, updated_at
+	action_steps
+	id, action_id, step_type, configuration_json, sort_order
+	sessions
+	id, workspace_id, name, description, snapshot_json, created_at, pinned
+	session_items
+	id, session_id, item_type, snapshot_json
+	workspace_notes
+	workspace_id, current_objective, next_action, content, updated_at
+	activity_events
+	id, workspace_id, event_type, description, result, metadata_json, created_at
+	preferences
+	key, value_json, updated_at
+	schema_migrations
+	version, applied_at
+	Data relationships
+* A workspace has many items.
+* A workspace has many sessions.
+* A workspace has many actions.
+* An action has many steps.
+* A workspace has one notes record.
+* A workspace has many activity events.
+* A session has many session items.
+Database rules
+1. Use UUIDs or similarly stable unique identifiers.
+2. Use foreign keys.
+3. Add indexes for workspace lookups and chronological history.
+4. Store timestamps in a consistent UTC representation.
+5. Use JSON only for flexible configuration and snapshots, not as a substitute for relational structure.
+6. Validate JSON configuration before saving.
+7. Use database transactions for multi-step changes.
+8. Implement schema migrations from the first version.
+9. Back up the database before potentially destructive migrations.
+10. Do not store credentials or sensitive tokens in plain text.
+Important distinction
+workspace_items represents the current configuration.
+sessions and session_items represent historical snapshots.
+Changing an application path in a workspace must not modify an older saved session.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+8. Technical architecture and module responsibilities
+8.1 Overall architecture
+Vue 3 frontend
+Home · Workspaces · Sessions · Actions · Activity · Settings
+Typed commands and events
+Tauri application layer
+Window lifecycle · Tray · Global shortcut · Permissions
+Workspace engine
+Configuration · Validation · Launch planning
+Session engine
+Snapshots · Restoration · Comparison
+Process manager
+Launching · Tracking · Cancellation
+Action engine
+Step execution · Results · History
+SQLite
+Persistent local data
+Windows integration
+Processes · Files · Windows · Shells
+8.2 Frontend modules
+Module
+	Responsibility
+	dashboard
+	Home screen and summaries
+	workspaces
+	Workspace CRUD and configuration
+	workspace-items
+	Application, folder, URL and command editors
+	sessions
+	Session management and restoration preview
+	actions
+	Action creation and execution UI
+	activity
+	Event timeline and filtering
+	settings
+	Preferences and data management
+	launcher
+	Compact global launcher
+	shared
+	Reusable UI and validation components
+	Use Pinia for application state where shared state is genuinely needed.
+Do not put all application logic in Vue components. Components should call typed services, which communicate with Tauri commands.
+8.3 Rust modules
+Module
+	Responsibility
+	commands
+	Frontend-exposed Tauri commands
+	workspace
+	Workspace operations
+	items
+	Workspace item validation
+	launcher
+	Launch orchestration
+	process
+	Child process lifecycle
+	sessions
+	Snapshot and restoration logic
+	actions
+	Reusable action execution
+	windows
+	Window information and positioning
+	database
+	SQLite access and migrations
+	tray
+	System tray
+	shortcuts
+	Global keyboard shortcut
+	security
+	Command validation and permission checks
+	events
+	Structured activity events
+	Keep modules small and responsibilities distinct. Do not create a large Rust file containing every native operation.
+8.4 Process lifecycle
+This is especially important.
+Context should distinguish between:
+1. An application that was already running.
+2. An application launched by Context.
+3. A command or service launched by Context.
+4. An application launched by Context but subsequently closed.
+Only processes started by Context should be managed as its child processes.
+For example, if VS Code was already open before launching a workspace, Context must not assume ownership of that process or terminate it when exiting.
+Process tracking should use operating-system process identifiers and retain enough information to detect stale records. Process identifiers can be reused, so do not rely on PID alone indefinitely.
+8.5 Launch execution engine
+Use one shared execution engine for workspace launches and custom actions.
+Suggested internal flow:
+LaunchRequest
+    |
+    v
+Load configuration
+    |
+    v
+Validate all steps
+    |
+    v
+Build execution plan
+    |
+    v
+Request required confirmations
+    |
+    v
+Execute steps
+    |
+    +----> Progress events
+    |
+    +----> Error events
+    |
+    v
+Persist execution result
+    |
+    v
+Return final report
+Execution states
+* Pending.
+* Validating.
+* Awaiting confirmation.
+* Running.
+* Completed.
+* Partially completed.
+* Failed.
+* Cancelled.
+The frontend should display these states consistently.
+Cancellation behaviour
+When a user cancels:
+* Stop scheduling new steps.
+* Cancel steps that have not started.
+* Stop Context-owned processes only where cancellation semantics explicitly require it.
+* Do not kill unrelated applications.
+* Report any processes that remain running.
+For long-running development servers, cancellation should be explicit rather than automatically tied to the end of a launch sequence.
+9. Windows integration requirements
+Windows integration is the most important technical investigation before implementing the application.
+Requirement
+	Implementation direction
+	Open applications
+	Rust process creation
+	Open directories
+	Windows shell integration
+	Open websites
+	Tauri/OS URL opening
+	PowerShell commands
+	Explicit PowerShell process
+	CMD commands
+	Explicit command interpreter
+	Process tracking
+	Child process handles and process metadata
+	Window enumeration
+	Windows APIs
+	Window positioning
+	Windows APIs
+	System tray
+	Tauri tray support
+	Global shortcut
+	Tauri global shortcut support
+	Startup integration
+	Windows startup mechanism
+	Important implementation constraints
+Window restoration
+Windows can provide window handles, positions and dimensions, but restoring windows is not universally reliable.
+Some applications open multiple windows, some reuse existing processes and some manage their own window state.
+The MVP should implement best-effort window positioning only after basic application restoration works reliably.
+Terminal restoration
+Context can reopen a configured terminal in the correct working directory and restart an approved command. It should not claim to restore the previous terminal's complete internal state.
+Browser restoration
+Opening a URL is straightforward. Reconstructing the exact tab state depends on browser behaviour, settings and profile configuration. Keep full tab restoration outside the first release.
+Application paths
+Support manual executable selection and a basic Windows file picker. Do not rely on a hardcoded list of installed applications.
+10. Security specification
+Context has permission to launch local applications and execute commands. This creates real security responsibilities.
+Mandatory requirements
+10.1 Command execution
+* Commands must be explicitly configured.
+* Commands imported from files are untrusted.
+* Require confirmation for commands that have not been approved.
+* Display the command and working directory before execution.
+* Use argument arrays where possible.
+* Avoid constructing commands through unsafe string concatenation.
+* Never silently elevate privileges.
+* Never run commands as administrator by default.
+10.2 Imported configurations
+Importing a workspace must not immediately execute it.
+The import process should:
+1. Validate the file format.
+2. Check the schema version.
+3. Validate every item.
+4. Identify commands and scripts.
+5. Display executable actions for review.
+6. Require explicit user approval before enabling them.
+10.3 Filesystem permissions
+* Only access locations selected or configured by the user.
+* Do not recursively scan the entire computer.
+* Do not index arbitrary personal documents.
+* Do not access browser profile databases without an explicit feature and permission.
+* Do not store sensitive content unnecessarily.
+10.4 Tauri security
+* Restrict frontend-to-Rust commands.
+* Configure narrowly scoped Tauri capabilities.
+* Do not expose arbitrary shell execution as a generic frontend command.
+* Validate inputs again inside Rust.
+* Keep secrets out of logs.
+* Review dependencies and plugin permissions.
+10.5 Data protection
+The local database may contain project paths and activity information.
+The application should:
+* Store data in an appropriate per-user application data directory.
+* Allow users to export and delete their data.
+* Avoid storing passwords or authentication tokens.
+* Support database backup and recovery.
+* Never upload information without an explicit future user-controlled integration.
+11. Performance and resource requirements
+The target machine is an ASUS VivoBook X1605VA with 16 GB RAM and approximately 25 GB free storage.
+Context should be lightweight enough to remain available while running development tools and cybersecurity environments.
+These are targets to measure, not guarantees.
+Metric
+	MVP target
+	Idle RAM
+	Under 100 MB where practical
+	Active application RAM
+	Under 250 MB
+	Idle CPU
+	Near 0%
+	Startup time
+	Under 3 seconds after initial setup
+	Local database
+	Under 100 MB initially
+	Idle disk activity
+	Minimal
+	Background polling
+	Avoid unnecessary polling
+	Performance rules
+1. No continuous screen recording.
+2. No continuous screenshot capture.
+3. No local AI model.
+4. No constant filesystem indexing.
+5. No unnecessary process enumeration.
+6. No unnecessary network requests.
+7. Use event-driven updates where possible.
+8. Load activity history on demand.
+9. Keep the background process lightweight.
+10. Provide a complete exit operation.
+The application should also measure its own resource usage during testing.
+12. MVP exclusions and boundaries
+To avoid scope creep, the following are explicitly excluded from version 0.1.
+Feature
+	Decision
+	Reason
+	AI assistant
+	Excluded
+	Not needed for core functionality
+	Cloud accounts
+	Excluded
+	Local-first product
+	Cloud sync
+	Excluded
+	Adds complexity
+	Multi-device sync
+	Excluded
+	Future feature
+	Plugin marketplace
+	Excluded
+	Premature
+	Full browser tab restoration
+	Excluded
+	Browser-specific complexity
+	Full terminal restoration
+	Excluded
+	Application-specific complexity
+	Automatic screen monitoring
+	Excluded
+	Privacy and performance
+	Cross-platform support
+	Excluded
+	Windows-first development
+	Advanced workflow canvas
+	Excluded
+	Unnecessary complexity
+	Enterprise administration
+	Excluded
+	Not the target audience
+	Task management
+	Excluded
+	Outside product purpose
+	The MVP must not expand just because a feature sounds impressive.
+13. Complete development roadmap
+Build the application in independently testable phases.
+Do not allow Daedalus to implement all features simultaneously.
+Development milestones
+Estimated 20–30 focused development days, with additional time for Windows debugging and testing.
+1. Phase 0 — Architecture and foundation
+1–2 days
+Deliverables:
+   * Tauri project setup.
+   * Vue + Vite configuration.
+   * Rust backend.
+   * SQLite connection.
+   * Database migrations.
+   * Typed frontend/backend interfaces.
+   * Testing framework.
+   * Initial application shell.
+   2. Acceptance criteria:
+   * Application runs on Windows.
+   * Database persists across restarts.
+   * Frontend can communicate with Rust.
+   * Installer can be generated.
+   3. Phase 1 — UI and workspace management
+3–4 days
+Deliverables:
+      * Sidebar and navigation.
+      * Home screen.
+      * Workspace list.
+      * Workspace creation and editing.
+      * Workspace detail page.
+      * Application, folder and website management.
+      * Workspace notes.
+      * SQLite persistence.
+      4. Acceptance criteria:
+      * User can create multiple workspaces.
+      * Items can be added, edited, reordered and deleted.
+      * All configuration survives restarting Context.
+      5. Phase 2 — Launch engine
+4–5 days
+Deliverables:
+         * Application launching.
+         * Folder opening.
+         * URL launching.
+         * Command execution.
+         * Sequential and parallel launch modes.
+         * Progress display.
+         * Cancellation.
+         * Failure handling.
+         * Duplicate handling.
+         * Process tracking.
+         6. Acceptance criteria:
+         * A workspace launches successfully.
+         * Invalid paths produce useful errors.
+         * Failed steps don't crash the application.
+         * Existing applications are not accidentally terminated.
+         7. Phase 3 — Session management
+4–6 days
+Deliverables:
+            * Session snapshots.
+            * Session naming.
+            * Session list.
+            * Session detail.
+            * Restoration preview.
+            * Application and resource restoration.
+            * Basic window positioning.
+            * Restoration reports.
+            8. Acceptance criteria:
+            * User can save and restore a session.
+            * Missing resources are handled gracefully.
+            * Old sessions remain independent of edited workspaces.
+            * Restoration limitations are clearly communicated.
+            9. Phase 4 — Actions and persistent experience
+3–4 days
+Deliverables:
+               * Action editor.
+               * Reusable launch steps.
+               * Action execution.
+               * Activity history.
+               * System tray.
+               * Global shortcut.
+               * Quick launcher.
+               10. Acceptance criteria:
+               * Users can create and run reusable actions.
+               * Context remains accessible from the system tray.
+               * Global shortcut opens the quick launcher.
+               * Activity events persist.
+               11. Phase 5 — Stabilisation and release
+4–6 days
+Deliverables:
+                  * Performance profiling.
+                  * Security review.
+                  * Database backup and recovery.
+                  * Configuration import/export.
+                  * Settings.
+                  * Error handling.
+                  * Installer and uninstaller.
+                  * Documentation.
+                  * End-to-end testing.
+                  12. Acceptance criteria:
+                  * Clean installation works.
+                  * Data survives application restarts.
+                  * No critical launch or restoration failures remain.
+                  * Application resource usage meets reasonable targets.
+                  * User can uninstall without unintentionally deleting personal workspace data.
+14. Testing and quality assurance
+Every phase must have its own tests.
+Functional test matrix
+Test
+	Expected outcome
+	Create workspace
+	Workspace persists
+	Edit workspace
+	Changes persist
+	Duplicate workspace
+	Independent copy created
+	Delete workspace
+	Correct records removed
+	Add invalid executable
+	Validation error
+	Open missing folder
+	Clear error
+	Add invalid URL
+	Rejected
+	Launch application
+	Application opens
+	Run approved command
+	Correct execution
+	Cancel launch
+	Remaining steps stop
+	Launch duplicate application
+	Configured duplicate behaviour
+	Save session
+	Snapshot persists
+	Restore session
+	Supported resources reopen
+	Missing application during restore
+	Partial restoration reported
+	Delete session
+	Correct snapshot removed
+	Run action
+	Steps execute in order
+	Import configuration
+	Untrusted commands require approval
+	Close main window
+	Configured close behaviour
+	Exit Context
+	Background service exits
+	Restart Windows
+	Data remains available
+	Performance testing
+Measure:
+                  * Initial startup time.
+                  * Idle RAM.
+                  * Active RAM.
+                  * Idle CPU.
+                  * Launch latency.
+                  * Database size.
+                  * Background process count.
+Test both with Context open and minimised to the tray.
+Reliability testing
+Test:
+                  * Unexpected application termination.
+                  * Interrupted session restoration.
+                  * Invalid database records.
+                  * Missing executable paths.
+                  * Unavailable network connections.
+                  * Low disk space.
+                  * Windows restart during normal use.
+                  * Multiple rapid launch attempts.
+Do not mark a phase complete simply because the interface looks correct.
+15. Packaging and installation
+Context should be distributed as a normal Windows desktop application.
+Installation requirements
+                  * Generate a Windows installer.
+                  * Create a Start Menu shortcut.
+                  * Allow installation for the current user.
+                  * Store application data separately from program files.
+                  * Support uninstalling.
+                  * Preserve or explicitly offer to remove user data during uninstall.
+                  * Include application version information.
+                  * Provide a clean application exit.
+Application data location
+Use an application-specific directory under the user's local application data, for example:
+%LOCALAPPDATA%\Context\
+    context.db
+    backups\
+    logs\
+    cache\
+Do not store the database inside the installation directory.
+Export and backup
+Users should be able to export workspace configurations into a portable file.
+The export should contain:
+                  * Workspace configuration.
+                  * Workspace items.
+                  * Action definitions.
+                  * Notes.
+                  * Optional session metadata.
+It should not include:
+                  * Passwords.
+                  * Authentication tokens.
+                  * Unnecessary absolute personal file contents.
+                  * Executable binaries.
+An imported configuration must be validated and reviewed before use.
