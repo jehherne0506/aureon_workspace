@@ -139,6 +139,13 @@ function statusLabel(status: LaunchStatus): string {
 
 <template>
   <div class="space-y-6">
+    <router-link
+      :to="{ name: 'workspaces' }"
+      class="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-200"
+    >
+      ← Workspaces
+    </router-link>
+
     <p v-if="loadError" data-testid="workspace-error" class="text-sm text-red-400">
       {{ loadError }}
     </p>
