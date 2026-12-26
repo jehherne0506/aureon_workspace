@@ -857,7 +857,7 @@ NOT IN THIS PART: nothing new. v0.2 items are section 8.
 8. PROGRESS  (tick in the same commit as the part)
 -------------------------------------------------------------------------------
 [x] P0  scaffold and run
-[ ] P1  database, migrations, repositories
+[x] P1  database, migrations, repositories
 [ ] P2  IPC bridge, zod schemas, renderer services
 [ ] P3  vertical slice: workspace -> application -> Launch
 [ ] P4  app shell: navigation, Home, Workspaces list

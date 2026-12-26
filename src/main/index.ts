@@ -9,6 +9,7 @@ import {
   DATA_SUBFOLDERS,
   MAIN_WINDOW
 } from '@shared/constants'
+import { initDatabase, type AppDatabase } from './db'
 
 const isWindows = process.platform === 'win32'
 
@@ -43,6 +44,7 @@ for (const sub of DATA_SUBFOLDERS) {
 }
 
 let mainWindow: BrowserWindow | null = null
+let appDb: AppDatabase | null = null
 
 function createMainWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -100,6 +102,9 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     if (isWindows) app.setAppUserModelId(APP_ID)
+    // Open after the single-instance check so a second copy never touches the
+    // database. Migrations run here, before any window needs data.
+    appDb = initDatabase(dataDir)
     createMainWindow()
 
     app.on('activate', () => {
@@ -109,5 +114,10 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
+  })
+
+  app.on('will-quit', () => {
+    appDb?.close()
+    appDb = null
   })
 }
