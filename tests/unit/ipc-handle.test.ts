@@ -459,15 +459,23 @@ describe('registered handlers', () => {
   it('answers channels whose part has not landed with NOT_IMPLEMENTED', async () => {
     for (const [channel, input] of [
       ['launch:restore', { sessionId: 's-1' }],
-      ['launch:cancel', { launchId: 'l-1' }],
-      ['launch:retry', { launchId: 'l-1', stepIndex: 0 }],
-      ['launch:skip', { launchId: 'l-1', stepIndex: 0 }],
       ['sessions:restorePreview', { id: 's-1' }],
       ['app:info', {}]
     ] as const) {
       const result = await fake.invoke(channel, input)
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.code).toBe('NOT_IMPLEMENTED')
+    }
+
+    // The P7 launch controls are real: an unknown launchId is NOT_FOUND.
+    for (const [channel, input] of [
+      ['launch:cancel', { launchId: 'l-1' }],
+      ['launch:retry', { launchId: 'l-1', stepIndex: 0 }],
+      ['launch:skip', { launchId: 'l-1', stepIndex: 0 }]
+    ] as const) {
+      const result = await fake.invoke(channel, input)
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.error.code).toBe('NOT_FOUND')
     }
   })
 

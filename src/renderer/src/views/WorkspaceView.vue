@@ -11,9 +11,8 @@
  *
  * Every item row comes from ItemRow. A path that is not on disk is a warning
  * from items:validate: the row shows a badge and a "Fix path" button that
- * reopens the item's editor. The Launch button runs the P6 engine, which
- * steps enabled Application and Command items; folders and websites are
- * test-launched through their rows until P7.
+ * reopens the item's editor. The Launch button runs the P7 engine over the
+ * enabled applications, folders, websites and commands (commands last).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { LaunchResult, LaunchStatus, WorkspaceDetail, WorkspaceItem } from '@shared/types'
@@ -360,9 +359,8 @@ function statusLabel(status: LaunchStatus): string {
               </button>
             </div>
             <p class="text-xs text-slate-500">
-              Starts the enabled applications and runs the enabled commands, in order, through
-              their shells. A command that has not been approved yet asks first. Folders and
-              websites join the Launch in P7; until then, use the Test button on a row.
+              Opens the enabled applications, folders and websites and runs the enabled commands,
+              in order. A command that has not been approved yet asks first.
             </p>
             <p v-if="launchError" data-testid="launch-error" class="text-sm text-red-400">
               {{ launchError }}

@@ -36,6 +36,12 @@ export const COMMAND_FINISH_MS = 10_000
 /** The most output kept in one step message. */
 const OUTPUT_LIMIT = 300
 
+/** Step message of a long Command that is left to run on its own. */
+export const STILL_RUNNING_MESSAGE = 'Still running — it keeps running after Aureon exits.'
+
+/** Step message of a short Command that was stopped because the Launch was cancelled. */
+export const CANCELLED_COMMAND_MESSAGE = 'Stopped when the Launch was cancelled.'
+
 export interface CommandChild {
   readonly pid?: number
   readonly stdout?: NodeJS.EventEmitter | null
@@ -157,6 +163,13 @@ export interface CommandOptions {
   stepIndex?: number
   /** Overrides of the real spawn, taskkill, settle window and registry. */
   runtime?: Partial<CommandRuntime>
+  /**
+   * Aborted when the user cancels the Launch (P7). A Command that is still
+   * being waited for settles at once: a long one (keepRunning true) is left
+   * alone and reported stillRunning, a short one is killed with its tree and
+   * reported cancelled. A Launch with no signal never reports cancelled.
+   */
+  signal?: AbortSignal
 }
 
 function errorCode(error: unknown): string {
@@ -278,12 +291,40 @@ export async function startCommand(
       return step
     }
 
+    const detachAbort = (): void => {
+      options.signal?.removeEventListener('abort', onAbort)
+    }
+
     const finish = (step: StepResult): void => {
       if (settled) return
       settled = true
+      detachAbort()
       if (settleTimer !== null) clearTimeout(settleTimer)
       if (timeoutTimer !== null) clearTimeout(timeoutTimer)
       resolve(step)
+    }
+
+    /**
+     * The Launch was cancelled while this Command was being waited for
+     * (P7). A long Command (keepRunning true) is left to run and reported
+     * stillRunning; a short one is killed with its tree and reported
+     * cancelled. The step settles at once either way, so a cancel never
+     * waits out the finish window.
+     */
+    function onAbort(): void {
+      if (settled) return
+      settled = true
+      detachAbort()
+      if (settleTimer !== null) clearTimeout(settleTimer)
+      if (timeoutTimer !== null) clearTimeout(timeoutTimer)
+      if (configuration.keepRunning) {
+        resolve(result('stillRunning', STILL_RUNNING_MESSAGE))
+        return
+      }
+      dropFromRegistry()
+      const done = (): void => resolve(result('cancelled', CANCELLED_COMMAND_MESSAGE))
+      if (pid === undefined) done()
+      else void runtime.killTree(pid).catch(() => {}).then(done)
     }
 
     child.on('error', (error) => {
@@ -307,6 +348,7 @@ export async function startCommand(
         // the exit event that follows cannot report an exit code instead.
         if (settled) return
         settled = true
+        detachAbort()
         dropFromRegistry()
         const message = `Timed out after ${limit} ms.`
         const done = (): void => resolve(fail('TIMED_OUT', message))
@@ -317,10 +359,20 @@ export async function startCommand(
       const windowMs = configuration.keepRunning ? runtime.settleMs : runtime.finishMs
       settleTimer = setTimeout(() => {
         const message = configuration.keepRunning
-          ? 'Still running — it keeps running after Aureon exits.'
+          ? STILL_RUNNING_MESSAGE
           : 'Still running — it stops when Aureon exits.'
         finish(result('stillRunning', message))
       }, windowMs)
+    }
+
+    // Wired last so a signal that is already aborted still finds the timers
+    // and listeners above in place.
+    if (options.signal !== undefined) {
+      if (options.signal.aborted) {
+        onAbort()
+      } else {
+        options.signal.addEventListener('abort', onAbort, { once: true })
+      }
     }
   })
 }
