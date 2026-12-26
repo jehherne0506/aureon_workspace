@@ -4,15 +4,20 @@
  * region that shows the current screen. Collapsing the sidebar is saved as
  * the sidebarCollapsed preference.
  */
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { APP_NAME } from '@shared/constants'
+import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import AppIcon from './AppIcon.vue'
 import LaunchApprovalWatcher from './LaunchApprovalWatcher.vue'
 
 const prefs = usePreferencesStore()
+const launch = useLaunchStore()
 const route = useRoute()
+
+/** Stops the launch:progress / launch:result subscriptions on unmount. */
+let stopLaunchEvents: (() => void) | null = null
 
 interface NavItem {
   name: 'home' | 'workspaces' | 'sessions' | 'settings'
@@ -40,6 +45,13 @@ function toggleSidebar(): void {
 
 onMounted(() => {
   void prefs.load()
+  // Every Launch, from any screen, feeds the launch store the panel reads.
+  stopLaunchEvents = launch.attach()
+})
+
+onBeforeUnmount(() => {
+  stopLaunchEvents?.()
+  stopLaunchEvents = null
 })
 </script>
 

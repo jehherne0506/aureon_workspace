@@ -14,10 +14,15 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
 import { itemCountLabel, lastOpenedLabel } from '../services/format'
+import { preferredLaunchMode } from '../services/launchView'
+import { useLaunchStore } from '../stores/launch'
+import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
 import { chipStyle } from '../ui/workspaceStyle'
 
 const store = useWorkspacesStore()
+const launchStore = useLaunchStore()
+const prefs = usePreferencesStore()
 
 const query = ref('')
 const sortBy = ref<'name' | 'lastOpened'>('name')
@@ -161,9 +166,11 @@ async function launch(workspace: Workspace): Promise<void> {
   menuFor.value = null
   actionError.value = ''
   launchNotice.value = ''
+  if (launchStore.running) return
   try {
-    await api.launch.start({ workspaceId: workspace.id })
+    await launchStore.start(workspace.id, preferredLaunchMode(prefs.values.defaultLaunchMode))
     launchNotice.value = `Launching ${workspace.name}…`
+    // last_opened_at moved with the Launch: the card follows.
     await store.reload()
   } catch (error) {
     actionError.value = describeError(error)
