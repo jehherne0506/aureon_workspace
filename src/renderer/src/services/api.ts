@@ -19,6 +19,7 @@ import type { ValidationProblem } from '@shared/schemas'
 import type {
   AppInfo,
   BackupResult,
+  InstalledApp,
   LaunchProgressEvent,
   LaunchResult,
   Note,
@@ -119,6 +120,9 @@ export const api = {
       invoke<'items:pickExecutable'>(bridge().items.pickExecutable({})),
 
     pickFolder: () => invoke<'items:pickFolder'>(bridge().items.pickFolder({})),
+
+    installedApps: (): Promise<InstalledApp[]> =>
+      invoke<'items:installedApps'>(bridge().items.installedApps({})),
 
     validate: (
       itemType: WorkspaceItem['itemType'],
@@ -234,5 +238,12 @@ export type ApiClient = typeof api
 
 /** Re-exported so views can type these without reaching into shared. */
 export type { IpcEvents }
+
+/** A message that is safe to show for any thrown value. */
+export function describeError(error: unknown): string {
+  if (error instanceof AureonError) return error.message
+  if (error instanceof Error) return error.message
+  return 'Something went wrong.'
+}
 
 export default api

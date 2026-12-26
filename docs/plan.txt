@@ -859,7 +859,7 @@ NOT IN THIS PART: nothing new. v0.2 items are section 8.
 [x] P0  scaffold and run
 [x] P1  database, migrations, repositories
 [x] P2  IPC bridge, zod schemas, renderer services
-[ ] P3  vertical slice: workspace -> application -> Launch
+[x] P3  vertical slice: workspace -> application -> Launch
 [ ] P4  app shell: navigation, Home, Workspaces list
 [ ] P5  workspace detail: item editors (application, folder, website)
 [ ] P6  commands: shell execution, approval, owned processes

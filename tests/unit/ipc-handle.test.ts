@@ -14,8 +14,10 @@ vi.mock('electron', () => ({
 }))
 
 import { IPC_CHANNELS, type IpcEnvelope } from '@shared/ipc-contract'
+import type { LaunchProgressEvent, LaunchResult } from '@shared/types'
 import { closeDatabase, openDatabase } from '../../src/main/db/database'
 import { runMigrations } from '../../src/main/db/migrations'
+import type { IpcEventSink } from '../../src/main/ipc/deps'
 import {
   createHandle,
   IpcFailure,
@@ -44,6 +46,39 @@ function fakeRegistrar(): {
       const listener = listeners.get(channel)
       if (listener === undefined) throw new Error(`No handler registered for ${channel}`)
       return listener(null, input)
+    }
+  }
+}
+
+function collectEvents(): {
+  sink: IpcEventSink
+  progress: LaunchProgressEvent[]
+  results: LaunchResult[]
+  waitForResult(): Promise<LaunchResult>
+} {
+  const progress: LaunchProgressEvent[] = []
+  const results: LaunchResult[] = []
+  const waiters: Array<(result: LaunchResult) => void> = []
+  const sink: IpcEventSink = {
+    launchProgress: (event) => {
+      progress.push(event)
+    },
+    launchResult: (result) => {
+      results.push(result)
+      for (const waiter of waiters) waiter(result)
+      waiters.length = 0
+    }
+  }
+  return {
+    sink,
+    progress,
+    results,
+    waitForResult(): Promise<LaunchResult> {
+      const last = results.at(-1)
+      if (last !== undefined) return Promise.resolve(last)
+      return new Promise((resolve) => {
+        waiters.push(resolve)
+      })
     }
   }
 }
@@ -106,13 +141,24 @@ describe('registered handlers', () => {
   let dataDir: string
   let db: DatabaseSync
   let fake: ReturnType<typeof fakeRegistrar>
+  let events: ReturnType<typeof collectEvents>
+  let installedAppsScan: ReturnType<typeof vi.fn<() => Promise<{ name: string; exePath: string }[]>>>
 
   beforeEach(() => {
     dataDir = mkdtempSync(join(tmpdir(), 'aureon-ipc-'))
     db = openDatabase(join(dataDir, 'context.db'))
     runMigrations(db, { dataDir })
     fake = fakeRegistrar()
-    registerAllHandlers(fake.registrar, { db, dataDir })
+    events = collectEvents()
+    installedAppsScan = vi.fn(async () => [
+      { name: 'Notepad', exePath: 'C:/Windows/System32/notepad.exe' }
+    ])
+    registerAllHandlers(fake.registrar, {
+      db,
+      dataDir,
+      events: events.sink,
+      installedApps: installedAppsScan
+    })
   })
 
   afterEach(() => {
@@ -334,9 +380,9 @@ describe('registered handlers', () => {
 
   it('answers channels whose part has not landed with NOT_IMPLEMENTED', async () => {
     for (const [channel, input] of [
-      ['launch:start', { workspaceId: 'ws-1' }],
+      ['launch:restore', { sessionId: 's-1' }],
+      ['launch:cancel', { launchId: 'l-1' }],
       ['sessions:restorePreview', { id: 's-1' }],
-      ['items:testLaunch', { id: 'item-1' }],
       ['app:info', {}],
       ['commands:running', {}]
     ] as const) {
@@ -344,5 +390,103 @@ describe('registered handlers', () => {
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.code).toBe('NOT_IMPLEMENTED')
     }
+  })
+
+  it('starts a Launch over the enabled application items and emits the result', async () => {
+    const created = await fake.invoke('workspaces:create', { name: 'Dev test' })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const workspaceId = (created.data as { id: string }).id
+
+    await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'application',
+      name: 'Missing app',
+      configuration: { exePath: 'C:/no/such/app.exe' }
+    })
+
+    const started = await fake.invoke('launch:start', { workspaceId })
+    expect(started.ok).toBe(true)
+    if (!started.ok) return
+    const { launchId } = started.data as { launchId: string }
+    expect(launchId).not.toBe('')
+
+    const result = await events.waitForResult()
+    expect(result.launchId).toBe(launchId)
+    expect(result.status).toBe('failed')
+    expect(result.counts).toEqual({ opened: 0, failed: 1, skipped: 0, stillRunning: 0 })
+    expect(result.steps[0]?.state).toBe('failed')
+    expect(result.steps[0]?.error?.code).toBe('ENOENT')
+    expect(events.progress.map((event) => event.state)).toEqual(['running', 'failed'])
+
+    // Launching records when the Workspace was last opened.
+    const detail = await fake.invoke('workspaces:get', { id: workspaceId })
+    expect(detail.ok).toBe(true)
+    if (detail.ok) {
+      expect((detail.data as { lastOpenedAt: string | null }).lastOpenedAt).not.toBeNull()
+    }
+
+    const unknown = await fake.invoke('launch:start', { workspaceId: 'no-such-workspace' })
+    expect(unknown.ok).toBe(false)
+    if (!unknown.ok) expect(unknown.error.code).toBe('NOT_FOUND')
+  })
+
+  it('lists installed applications once per session', async () => {
+    const first = await fake.invoke('items:installedApps', {})
+    const second = await fake.invoke('items:installedApps', {})
+
+    expect(first).toEqual({
+      ok: true,
+      data: [{ name: 'Notepad', exePath: 'C:/Windows/System32/notepad.exe' }]
+    })
+    expect(second).toEqual(first)
+    expect(installedAppsScan).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers items:testLaunch with one application step', async () => {
+    const created = await fake.invoke('workspaces:create', { name: 'Dev test' })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    const workspaceId = (created.data as { id: string }).id
+
+    const made = await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'application',
+      name: 'Missing app',
+      configuration: { exePath: 'C:/no/such/app.exe' }
+    })
+    expect(made.ok).toBe(true)
+    if (!made.ok) return
+    const itemId = (made.data as { id: string }).id
+
+    const test = await fake.invoke('items:testLaunch', { id: itemId })
+    expect(test.ok).toBe(true)
+    if (test.ok) {
+      expect(test.data).toMatchObject({
+        stepIndex: 0,
+        itemId,
+        itemType: 'application',
+        state: 'failed'
+      })
+      expect((test.data as { error?: { code: string } }).error?.code).toBe('ENOENT')
+    }
+
+    const missing = await fake.invoke('items:testLaunch', { id: 'no-such-item' })
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) expect(missing.error.code).toBe('NOT_FOUND')
+
+    const folder = await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'folder',
+      name: 'Docs',
+      configuration: { path: 'C:/Windows' }
+    })
+    expect(folder.ok).toBe(true)
+    if (!folder.ok) return
+    const folderTest = await fake.invoke('items:testLaunch', {
+      id: (folder.data as { id: string }).id
+    })
+    expect(folderTest.ok).toBe(false)
+    if (!folderTest.ok) expect(folderTest.error.code).toBe('NOT_IMPLEMENTED')
   })
 })

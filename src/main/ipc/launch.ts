@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { IPC } from '@shared/ipc-contract'
 import {
   commandsStopSchema,
@@ -9,13 +10,51 @@ import {
   launchSkipSchema,
   launchStartSchema
 } from '@shared/schemas'
-import type { IpcDeps } from './deps'
+import { listItemsByWorkspace } from '../db/repositories/items'
+import { getWorkspace, touchLastOpened } from '../db/repositories/workspaces'
+import { runLaunch } from '../engine/engine'
+import { LaunchRecords } from '../engine/records'
+import { eventSink, type IpcDeps } from './deps'
 import { IpcFailure, type Handle } from './handle'
 
-/** The Launch engine lands in P3 (applications) and P7 (full engine). */
-export function registerLaunchHandlers(handle: Handle, _deps: IpcDeps): void {
-  handle(IPC.launch.start, launchStartSchema, () => {
-    throw new IpcFailure('NOT_IMPLEMENTED', 'launch:start arrives in P3 with the launch engine.')
+/**
+ * Launch channels. P3 starts a Launch over the Workspace's enabled
+ * Application items; the Launch runs in the background and reports through
+ * the launch:progress and launch:result events.
+ *
+ * Restore, cancel, retry, skip and command channels answer NOT_IMPLEMENTED
+ * until P6-P11 land.
+ */
+export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
+  const records = new LaunchRecords()
+  const events = eventSink(deps)
+
+  handle(IPC.launch.start, launchStartSchema, async (input) => {
+    const workspace = getWorkspace(deps.db, input.workspaceId)
+    if (workspace === null) {
+      throw new IpcFailure('NOT_FOUND', 'Workspace not found.')
+    }
+
+    const items = listItemsByWorkspace(deps.db, workspace.id)
+    touchLastOpened(deps.db, workspace.id)
+
+    const launchId = randomUUID()
+    const record = records.start(launchId, workspace.id)
+
+    // The reply carries the id at once; the outcome arrives on launch:result.
+    // P3 always runs sequentially; the mode argument arrives in P7.
+    void runLaunch({
+      launchId,
+      items,
+      record,
+      onProgress: (event) => events.launchProgress(event)
+    })
+      .then((result) => events.launchResult(result))
+      .catch((error: unknown) => {
+        console.error('[aureon] launch failed unexpectedly:', error)
+      })
+
+    return { launchId }
   })
 
   handle(IPC.launch.restore, launchRestoreSchema, () => {
