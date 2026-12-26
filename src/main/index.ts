@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain } from 'electron'
@@ -48,6 +48,18 @@ for (const sub of DATA_SUBFOLDERS) {
 let mainWindow: BrowserWindow | null = null
 let appDb: AppDatabase | null = null
 
+/**
+ * The window icon: the same logo the sidebar shows, at 256 px.
+ * It ships in resources/ beside the app, so a missing file must not stop the window.
+ */
+function resolveWindowIcon(): string | undefined {
+  const candidates = [
+    join(process.resourcesPath, 'icon.png'),
+    join(__dirname, '../../resources/icon.png')
+  ]
+  return candidates.find((path) => existsSync(path))
+}
+
 function createMainWindow(): BrowserWindow {
   const window = new BrowserWindow({
     width: MAIN_WINDOW.width,
@@ -56,6 +68,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: MAIN_WINDOW.minHeight,
     show: false,
     title: APP_NAME,
+    icon: resolveWindowIcon(),
     backgroundColor: '#0b1120',
     autoHideMenuBar: true,
     webPreferences: {

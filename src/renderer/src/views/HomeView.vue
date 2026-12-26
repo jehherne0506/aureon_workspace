@@ -7,6 +7,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { SessionDetail, SessionSummary, Workspace } from '@shared/types'
+import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
@@ -103,11 +104,7 @@ onMounted(() => {
       data-testid="home-empty-state"
       class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-8 py-14 text-center"
     >
-      <span
-        class="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-sky-500/10 text-sky-400 ring-1 ring-inset ring-sky-500/30"
-      >
-        <AppIcon name="spark" class="h-6 w-6" />
-      </span>
+      <img :src="logoUrl" alt="" class="mx-auto block h-14 w-14 object-contain" />
       <h1 class="mt-5 text-xl font-semibold tracking-tight text-slate-100">
         Create your first workspace
       </h1>
