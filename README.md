@@ -11,8 +11,9 @@ windows sat.*
 
 ## Status
 
-Part **P0** of the build plan is done: the project scaffold builds, runs and is
-tested. See `docs/plan.txt` (the build plan, section 8 is the progress list) and
+Parts **P0–P3** of the build plan are done: the scaffold builds, runs and is tested,
+and the vertical slice works — create a workspace, add an application item and
+launch it. See `docs/plan.txt` (the build plan, section 8 is the progress list) and
 `GLOSSARY.md` (the words the product uses).
 
 ## Requirements

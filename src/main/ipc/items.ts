@@ -20,6 +20,7 @@ import {
   updateItem
 } from '../db/repositories/items'
 import { getWorkspace } from '../db/repositories/workspaces'
+import { launchApplication } from '../engine/steps'
 import type { IpcDeps } from './deps'
 import { IpcFailure, type Handle } from './handle'
 
@@ -77,8 +78,17 @@ export function registerItemHandlers(handle: Handle, deps: IpcDeps): void {
     return null
   })
 
-  handle(IPC.items.testLaunch, itemTestLaunchSchema, () => {
-    throw new IpcFailure('NOT_IMPLEMENTED', 'items:testLaunch arrives in P3 with the launch engine.')
+  handle(IPC.items.testLaunch, itemTestLaunchSchema, async (input) => {
+    const item = getItem(deps.db, input.id)
+    if (item === null) throw new IpcFailure('NOT_FOUND', 'Item not found.')
+    if (item.itemType !== 'application') {
+      throw new IpcFailure(
+        'NOT_IMPLEMENTED',
+        `Test launch for ${item.itemType} items arrives with its item editor.`
+      )
+    }
+    // One step, stepIndex 0, through the same step the Launch engine uses.
+    return launchApplication(item)
   })
 
   handle(IPC.items.pickExecutable, emptyInputSchema, async (): Promise<SelectionResult | null> => {

@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import HomeView from './views/HomeView.vue'
+import WorkspaceView from './views/WorkspaceView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -8,6 +9,12 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView
+    },
+    {
+      path: '/workspaces/:id',
+      name: 'workspace',
+      component: WorkspaceView,
+      props: true
     }
   ]
 })

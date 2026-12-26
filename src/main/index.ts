@@ -11,6 +11,7 @@ import {
 } from '@shared/constants'
 import { initDatabase, type AppDatabase } from './db'
 import { registerAllHandlers } from './ipc'
+import { windowEventSink } from './ipc/windowEvents'
 
 const isWindows = process.platform === 'win32'
 
@@ -108,7 +109,7 @@ if (!app.requestSingleInstanceLock()) {
     appDb = initDatabase(dataDir)
     // Every IPC channel is registered before the window loads, so the
     // renderer never calls a channel that does not exist.
-    registerAllHandlers(ipcMain, { db: appDb.db, dataDir })
+    registerAllHandlers(ipcMain, { db: appDb.db, dataDir, events: windowEventSink() })
     createMainWindow()
 
     app.on('activate', () => {
