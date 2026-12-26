@@ -39,7 +39,22 @@ export class ApprovalBroker {
     return this.pending.size
   }
 
-  /** Answers every pending question with "deny" (a Launch was cancelled). */
+  /**
+   * Answers every pending question of one Launch with "deny" (the Launch was
+   * cancelled) and leaves other Launches alone. Returns how many it answered.
+   */
+  deny(launchId: string): number {
+    let answered = 0
+    for (const [key, resolve] of [...this.pending.entries()]) {
+      if (!key.startsWith(`${launchId}:`)) continue
+      this.pending.delete(key)
+      resolve('deny')
+      answered += 1
+    }
+    return answered
+  }
+
+  /** Answers every pending question with "deny". */
   denyAll(): void {
     const waiting = [...this.pending.entries()]
     this.pending.clear()
