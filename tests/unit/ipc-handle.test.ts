@@ -18,6 +18,7 @@ import type { LaunchProgressEvent, LaunchResult } from '@shared/types'
 import { closeDatabase, openDatabase } from '../../src/main/db/database'
 import { runMigrations } from '../../src/main/db/migrations'
 import type { IpcEventSink } from '../../src/main/ipc/deps'
+import type { PathKind } from '../../src/main/security/itemPaths'
 import {
   createHandle,
   IpcFailure,
@@ -143,6 +144,12 @@ describe('registered handlers', () => {
   let fake: ReturnType<typeof fakeRegistrar>
   let events: ReturnType<typeof collectEvents>
   let installedAppsScan: ReturnType<typeof vi.fn<() => Promise<{ name: string; exePath: string }[]>>>
+  // Fakes behind items:testLaunch and items:validate, so no test opens a real
+  // Explorer window, browser or executable.
+  let openPathResult: string
+  let openPathCalls: string[]
+  let openExternalCalls: string[]
+  let diskKinds: Record<string, PathKind>
 
   beforeEach(() => {
     dataDir = mkdtempSync(join(tmpdir(), 'aureon-ipc-'))
@@ -153,11 +160,31 @@ describe('registered handlers', () => {
     installedAppsScan = vi.fn(async () => [
       { name: 'Notepad', exePath: 'C:/Windows/System32/notepad.exe' }
     ])
+    openPathResult = ''
+    openPathCalls = []
+    openExternalCalls = []
+    diskKinds = {}
+    const statKind = async (path: string): Promise<PathKind> => diskKinds[path] ?? 'directory'
     registerAllHandlers(fake.registrar, {
       db,
       dataDir,
       events: events.sink,
-      installedApps: installedAppsScan
+      installedApps: installedAppsScan,
+      stepDeps: {
+        statKind,
+        openPath: async (path) => {
+          openPathCalls.push(path)
+          return openPathResult
+        },
+        openExternal: async (url) => {
+          openExternalCalls.push(url)
+        },
+        findBrowser: async () => null
+      },
+      itemPathDeps: {
+        statKind,
+        resolveExecutable: async (exePath) => ({ ok: true, exePath, viaWhere: false })
+      }
     })
   })
 
@@ -443,7 +470,7 @@ describe('registered handlers', () => {
     expect(installedAppsScan).toHaveBeenCalledTimes(1)
   })
 
-  it('answers items:testLaunch with one application step', async () => {
+  it('answers items:testLaunch with one step for applications, folders and websites', async () => {
     const created = await fake.invoke('workspaces:create', { name: 'Dev test' })
     expect(created.ok).toBe(true)
     if (!created.ok) return
@@ -475,6 +502,7 @@ describe('registered handlers', () => {
     expect(missing.ok).toBe(false)
     if (!missing.ok) expect(missing.error.code).toBe('NOT_FOUND')
 
+    // A folder that exists is handed to shell.openPath.
     const folder = await fake.invoke('items:create', {
       workspaceId,
       itemType: 'folder',
@@ -486,7 +514,97 @@ describe('registered handlers', () => {
     const folderTest = await fake.invoke('items:testLaunch', {
       id: (folder.data as { id: string }).id
     })
-    expect(folderTest.ok).toBe(false)
-    if (!folderTest.ok) expect(folderTest.error.code).toBe('NOT_IMPLEMENTED')
+    expect(folderTest.ok).toBe(true)
+    if (folderTest.ok) {
+      expect(folderTest.data).toMatchObject({ itemType: 'folder', state: 'opened' })
+    }
+    expect(openPathCalls).toEqual(['C:/Windows'])
+
+    // A folder that is not on disk fails before anything is opened.
+    diskKinds['C:/no/such/folder'] = 'missing'
+    const missingFolder = await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'folder',
+      name: 'Gone',
+      configuration: { path: 'C:/no/such/folder' }
+    })
+    expect(missingFolder.ok).toBe(true)
+    if (!missingFolder.ok) return
+    const missingFolderTest = await fake.invoke('items:testLaunch', {
+      id: (missingFolder.data as { id: string }).id
+    })
+    expect(missingFolderTest.ok).toBe(true)
+    if (missingFolderTest.ok) {
+      expect(missingFolderTest.data).toMatchObject({ state: 'failed' })
+      expect((missingFolderTest.data as { error?: { code: string } }).error?.code).toBe('ENOENT')
+    }
+    expect(openPathCalls).toEqual(['C:/Windows'])
+
+    // A website is handed to shell.openExternal with its validated URL.
+    const site = await fake.invoke('items:create', {
+      workspaceId,
+      itemType: 'website',
+      name: 'GitHub',
+      configuration: { url: 'https://github.com' }
+    })
+    expect(site.ok).toBe(true)
+    if (!site.ok) return
+    const siteTest = await fake.invoke('items:testLaunch', {
+      id: (site.data as { id: string }).id
+    })
+    expect(siteTest.ok).toBe(true)
+    if (siteTest.ok) {
+      expect(siteTest.data).toMatchObject({ itemType: 'website', state: 'opened' })
+    }
+    expect(openExternalCalls).toEqual(['https://github.com'])
+  })
+
+  it('answers items:validate with errors for bad shapes and warnings for missing paths', async () => {
+    diskKinds['C:/no/such/folder'] = 'missing'
+
+    const badUrl = await fake.invoke('items:validate', {
+      itemType: 'website',
+      configuration: { url: 'javascript:alert(1)' }
+    })
+    expect(badUrl.ok).toBe(true)
+    if (badUrl.ok) {
+      const data = badUrl.data as { valid: boolean; problems: unknown[] }
+      expect(data.valid).toBe(false)
+      expect(data.problems.length).toBeGreaterThan(0)
+    }
+
+    const badPath = await fake.invoke('items:validate', {
+      itemType: 'folder',
+      configuration: { path: 'relative/folder' }
+    })
+    expect(badPath.ok).toBe(true)
+    if (badPath.ok) expect((badPath.data as { valid: boolean }).valid).toBe(false)
+
+    const missingFolder = await fake.invoke('items:validate', {
+      itemType: 'folder',
+      configuration: { path: 'C:/no/such/folder' }
+    })
+    expect(missingFolder.ok).toBe(true)
+    if (missingFolder.ok) {
+      const data = missingFolder.data as {
+        valid: boolean
+        problems: Array<{ path: string; message: string; severity?: string }>
+      }
+      // A shape-valid folder that is not on disk may be saved: warning only.
+      expect(data.valid).toBe(true)
+      expect(data.problems).toEqual([
+        {
+          path: 'configuration.path',
+          message: 'Folder not found: C:/no/such/folder',
+          severity: 'warning'
+        }
+      ])
+    }
+
+    const presentFolder = await fake.invoke('items:validate', {
+      itemType: 'folder',
+      configuration: { path: 'C:/Windows' }
+    })
+    expect(presentFolder).toEqual({ ok: true, data: { valid: true, problems: [] } })
   })
 })

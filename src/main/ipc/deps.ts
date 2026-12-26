@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { InstalledApp, LaunchProgressEvent, LaunchResult } from '@shared/types'
+import type { StepDeps } from '../engine/steps'
+import type { ItemPathDeps } from '../security/itemPaths'
 
 /** Events the main process pushes to the renderer windows. */
 export interface IpcEventSink {
@@ -17,6 +19,13 @@ export interface IpcDeps {
   events?: IpcEventSink
   /** Overrides the Start Menu scan behind items:installedApps in tests. */
   installedApps?: () => Promise<InstalledApp[]>
+  /**
+   * Overrides the spawn, shell and browser lookup behind items:testLaunch so
+   * unit tests never open a real window or browser.
+   */
+  stepDeps?: Partial<StepDeps>
+  /** Overrides the disk checks behind items:validate in tests. */
+  itemPathDeps?: ItemPathDeps
 }
 
 const NOOP_EVENT_SINK: IpcEventSink = {
