@@ -7,6 +7,7 @@
 import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { APP_NAME } from '@shared/constants'
+import logoUrl from '../assets/logo.webp'
 import { usePreferencesStore } from '../stores/preferences'
 import AppIcon from './AppIcon.vue'
 import LaunchApprovalWatcher from './LaunchApprovalWatcher.vue'
@@ -52,11 +53,12 @@ onMounted(() => {
       :class="prefs.sidebarCollapsed ? 'w-14' : 'w-56'"
     >
       <div class="flex items-center gap-2.5 px-2.5 py-4">
-        <span
-          class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-400 ring-1 ring-inset ring-sky-500/40"
-        >
-          <AppIcon name="spark" class="h-4.5 w-4.5" />
-        </span>
+        <img
+          data-testid="brand-logo"
+          :src="logoUrl"
+          alt=""
+          class="h-9 w-9 shrink-0 object-contain"
+        />
         <span
           v-if="!prefs.sidebarCollapsed"
           class="truncate text-base font-semibold tracking-tight text-slate-100"
