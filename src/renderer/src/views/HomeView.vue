@@ -11,11 +11,16 @@ import AppIcon from '../components/AppIcon.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
 import { excerpt, formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
+import { preferredLaunchMode } from '../services/launchView'
+import { useLaunchStore } from '../stores/launch'
+import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
 import { chipStyle } from '../ui/workspaceStyle'
 
 const router = useRouter()
 const store = useWorkspacesStore()
+const launchStore = useLaunchStore()
+const prefs = usePreferencesStore()
 
 const loading = ref(true)
 const error = ref('')
@@ -68,11 +73,13 @@ function openSession(id: string): void {
 }
 
 async function launch(workspace: Workspace): Promise<void> {
-  if (launchingId.value !== null) return
+  if (launchingId.value !== null || launchStore.running) return
   error.value = ''
   launchingId.value = workspace.id
   try {
-    await api.launch.start({ workspaceId: workspace.id })
+    // The launch store keeps the Launch, so the workspace view's panel shows
+    // it as soon as the screen opens. The default mode comes from preferences.
+    await launchStore.start(workspace.id, preferredLaunchMode(prefs.values.defaultLaunchMode))
     await store.reload()
     await router.push({ name: 'workspace', params: { id: workspace.id } })
   } catch (launchError) {

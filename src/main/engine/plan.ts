@@ -4,13 +4,16 @@
  * Only enabled items are planned. Applications, folders and websites keep
  * their configured order (sort_order). Commands always come last, in the
  * order they were configured: a Command can be long-running and must not
- * hold up the windows and pages that open before it.
+ * hold up the windows and pages that open before it. The order rule itself
+ * lives in `shared/plan.ts` so the renderer's Launch panel lists the same
+ * steps in the same order.
  *
  * The same plan feeds both Launch modes. Sequential runs it top to bottom;
  * parallel starts everything that is not a Command together and then runs
  * the Commands in order.
  */
 
+import { orderPlan } from '@shared/plan'
 import type { ItemType, LaunchMode, WorkspaceItem } from '@shared/types'
 
 /** What the planner needs to know about an item to place it. */
@@ -43,20 +46,9 @@ export function resolveLaunchMode(
 }
 
 /**
- * Builds the steps of one Launch: enabled items only, sorted by sort_order
- * (ties keep the order the repository gave them), Commands last.
+ * Builds the steps of one Launch: enabled items only, in plan order
+ * (Commands always last, see `orderPlan`).
  */
 export function buildPlan<T extends PlanItem>(items: T[]): PlanStep<T>[] {
-  const ordered = items
-    .map((item, position) => ({ item, position }))
-    .filter(({ item }) => item.enabled)
-    .sort((a, b) => {
-      const commandsA = a.item.itemType === 'command' ? 1 : 0
-      const commandsB = b.item.itemType === 'command' ? 1 : 0
-      if (commandsA !== commandsB) return commandsA - commandsB
-      if (a.item.sortOrder !== b.item.sortOrder) return a.item.sortOrder - b.item.sortOrder
-      return a.position - b.position
-    })
-
-  return ordered.map(({ item }, index) => ({ index, item, kind: item.itemType }))
+  return orderPlan(items).map((item, index) => ({ index, item, kind: item.itemType }))
 }
