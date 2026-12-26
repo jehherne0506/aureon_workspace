@@ -2,6 +2,7 @@ import { dialog } from 'electron'
 import { IPC } from '@shared/ipc-contract'
 import {
   ITEM_CONFIGURATION_SCHEMAS,
+  commandConfigurationSchema,
   emptyInputSchema,
   itemCreateSchema,
   itemDeleteSchema,
@@ -20,6 +21,7 @@ import {
   updateItem
 } from '../db/repositories/items'
 import { getWorkspace } from '../db/repositories/workspaces'
+import { startCommand, type CommandRuntime } from '../engine/processes'
 import { launchApplication, launchFolder, launchWebsite } from '../engine/steps'
 import { checkItemPaths } from '../security/itemPaths'
 import { listInstalledApps } from '../services/installedApps'
@@ -57,6 +59,18 @@ export function registerItemHandlers(handle: Handle, deps: IpcDeps): void {
         throw new IpcFailure('VALIDATION_ERROR', 'Invalid item configuration.', problems)
       }
       configuration = parsed.data
+      if (current.itemType === 'command') {
+        // ADR 0008: an edited script is a new command. It loses its approval
+        // here, in the main process, whatever the editor form sent.
+        const next = commandConfigurationSchema.safeParse(parsed.data)
+        const previous = commandConfigurationSchema.safeParse(current.configuration)
+        if (
+          next.success &&
+          (!previous.success || previous.data.script !== next.data.script)
+        ) {
+          configuration = { ...next.data, autoRun: false }
+        }
+      }
     }
 
     const updated = updateItem(deps.db, input.id, {
@@ -91,11 +105,25 @@ export function registerItemHandlers(handle: Handle, deps: IpcDeps): void {
         return launchFolder(item, { deps: deps.stepDeps })
       case 'website':
         return launchWebsite(item, { deps: deps.stepDeps })
-      case 'command':
-        throw new IpcFailure(
-          'NOT_IMPLEMENTED',
-          'Test launch for command items arrives with the command editor in P6.'
-        )
+      case 'command': {
+        const parsed = commandConfigurationSchema.safeParse(item.configuration)
+        // An unapproved Command never starts on the strength of a click
+        // alone: the renderer shows the first-run dialog first and answers
+        // with "Run once" (approved: true). Without it this is the question,
+        // not the run (ADR 0008).
+        if (parsed.success && !parsed.data.autoRun && input.approved !== true) {
+          return {
+            stepIndex: 0,
+            itemId: item.id,
+            itemType: 'command' as const,
+            name: item.name,
+            state: 'awaiting' as const,
+            message: 'This command has not been approved yet.'
+          }
+        }
+        const runtime: Partial<CommandRuntime> = deps.commandRuntime ?? {}
+        return startCommand(item, { runtime })
+      }
     }
   })
 

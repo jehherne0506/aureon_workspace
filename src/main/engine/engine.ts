@@ -2,11 +2,17 @@
  * The one Launch engine. Workspace Launch and Session Restore both go
  * through `runLaunch` (plan section 3).
  *
- * P3 runs Application items one after another in configured order. Folders,
- * websites, commands, parallel mode, cancel, retry and skip arrive in P5-P7.
+ * P6 runs two kinds of step, one after another in configured order: an
+ * Application (steps.ts) and a Command (processes.ts). A Command that is not
+ * approved yet (autoRun false) is announced with state 'awaiting' and the
+ * exact text the shell would receive; the Launch waits for the answer on the
+ * ApprovalBroker and skips the Command when the user says no (ADR 0008).
+ * Folders, websites, parallel mode, cancel, retry and skip arrive in P7.
  */
 
+import { commandConfigurationSchema } from '@shared/schemas'
 import type {
+  CommandApprovalRequest,
   LaunchCounts,
   LaunchProgressEvent,
   LaunchResult,
@@ -14,8 +20,13 @@ import type {
   StepResult,
   WorkspaceItem
 } from '@shared/types'
+import type { ApprovalBroker, ApprovalDecision } from './approval'
+import { startCommand, type CommandRuntime } from './processes'
 import type { LaunchRecord } from './records'
 import { launchApplication, type StepDeps } from './steps'
+
+/** The item kinds this engine steps. Folders and websites join in P7. */
+const STEPPED_TYPES: ReadonlySet<WorkspaceItem['itemType']> = new Set(['application', 'command'])
 
 export interface RunLaunchInput {
   launchId: string
@@ -24,6 +35,12 @@ export interface RunLaunchInput {
   /** Filled in as the Launch finishes, when the caller keeps one. */
   record?: LaunchRecord
   deps?: Partial<StepDeps>
+  /** Overrides of the command spawn, taskkill, settle window and registry. */
+  command?: Partial<CommandRuntime>
+  /** Where unapproved Commands wait for an answer; without one they are skipped. */
+  approval?: ApprovalBroker
+  /** Called when the user allowed a Command with "Always allow". */
+  onApproved?: (item: WorkspaceItem) => void
   onProgress?: (event: LaunchProgressEvent) => void
 }
 
@@ -86,48 +103,120 @@ export function buildLaunchResult(
   }
 }
 
+function failure(
+  item: WorkspaceItem,
+  stepIndex: number,
+  code: string,
+  message: string
+): StepResult {
+  return {
+    stepIndex,
+    itemId: item.id,
+    itemType: item.itemType,
+    name: item.name,
+    state: 'failed',
+    message,
+    error: { code, message }
+  }
+}
+
 async function runApplicationStep(
   item: WorkspaceItem,
   stepIndex: number,
-  deps: Partial<StepDeps> | undefined
+  input: RunLaunchInput
 ): Promise<StepResult> {
+  input.onProgress?.({ launchId: input.launchId, stepIndex, state: 'running', itemId: item.id })
   try {
-    return await launchApplication(item, { stepIndex, deps })
+    return await launchApplication(item, { stepIndex, deps: input.deps })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'The application could not be started.'
-    return {
-      stepIndex,
-      itemId: item.id,
-      itemType: item.itemType,
-      name: item.name,
-      state: 'failed',
-      message,
-      error: { code: 'LAUNCH_ERROR', message }
-    }
+    return failure(item, stepIndex, 'LAUNCH_ERROR', message)
   }
 }
 
 /**
- * Runs one Launch over the enabled Application items, in configured order.
- * Never rejects: a step that fails is recorded and the next one runs.
+ * One Command step. An unapproved Command is announced and the Launch waits
+ * for the user; "Always allow" persists the approval on the item.
+ */
+async function runCommandStep(
+  item: WorkspaceItem,
+  stepIndex: number,
+  input: RunLaunchInput
+): Promise<StepResult> {
+  const parsed = commandConfigurationSchema.safeParse(item.configuration)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return failure(
+      item,
+      stepIndex,
+      'INVALID_CONFIGURATION',
+      issue?.message ?? 'The command settings are invalid.'
+    )
+  }
+  const configuration = parsed.data
+
+  if (!configuration.autoRun) {
+    const approval: CommandApprovalRequest = {
+      itemId: item.id,
+      name: item.name,
+      shell: configuration.shell,
+      script: configuration.script,
+      workingDirectory: configuration.workingDirectory
+    }
+    input.onProgress?.({
+      launchId: input.launchId,
+      stepIndex,
+      state: 'awaiting',
+      itemId: item.id,
+      approval
+    })
+
+    let decision: ApprovalDecision = 'deny'
+    if (input.approval !== undefined) {
+      decision = await input.approval.request(input.launchId, stepIndex)
+    }
+    if (decision === 'deny') {
+      return {
+        stepIndex,
+        itemId: item.id,
+        itemType: 'command',
+        name: item.name,
+        state: 'skipped',
+        message: 'Not approved — the command was not run.'
+      }
+    }
+    if (decision === 'always') input.onApproved?.(item)
+  }
+
+  input.onProgress?.({ launchId: input.launchId, stepIndex, state: 'running', itemId: item.id })
+  return await startCommand(item, { stepIndex, runtime: input.command })
+}
+
+/**
+ * Runs one Launch over the enabled Application and Command items, in
+ * configured order. Never rejects: a step that fails is recorded and the
+ * next one runs.
  */
 export async function runLaunch(input: RunLaunchInput): Promise<LaunchResult> {
   const startedAt = performance.now()
-  const items = input.items.filter((item) => item.enabled && item.itemType === 'application')
+  const items = input.items.filter((item) => item.enabled && STEPPED_TYPES.has(item.itemType))
   const steps: StepResult[] = []
 
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index]
     if (item === undefined) continue
 
-    input.onProgress?.({ launchId: input.launchId, stepIndex: index, state: 'running' })
-    const result = await runApplicationStep(item, index, input.deps)
+    const result =
+      item.itemType === 'command'
+        ? await runCommandStep(item, index, input)
+        : await runApplicationStep(item, index, input)
     steps.push(result)
 
     const progress: LaunchProgressEvent = {
       launchId: input.launchId,
       stepIndex: index,
-      state: result.state
+      state: result.state,
+      itemId: item.id
     }
     if (result.message !== undefined) progress.message = result.message
     input.onProgress?.(progress)

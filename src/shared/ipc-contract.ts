@@ -184,7 +184,8 @@ export interface IpcRequests {
   'items:update': { id: string; patch: ItemUpdatePatch }
   'items:delete': { id: string }
   'items:reorder': { workspaceId: string; ids: string[] }
-  'items:testLaunch': { id: string }
+  /** `approved` is the user's "Run once" answer for an unapproved Command. */
+  'items:testLaunch': { id: string; approved?: boolean }
   'items:pickExecutable': Record<string, never>
   'items:pickFolder': Record<string, never>
   'items:installedApps': Record<string, never>

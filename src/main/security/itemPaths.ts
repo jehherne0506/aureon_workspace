@@ -12,6 +12,7 @@
 import { stat } from 'node:fs/promises'
 import {
   applicationConfigurationSchema,
+  commandConfigurationSchema,
   folderConfigurationSchema,
   type ValidationProblem
 } from '@shared/schemas'
@@ -91,6 +92,28 @@ export async function checkItemPaths(
       problems.push(warning('configuration.path', `Folder not found: ${parsed.data.path}`))
     } else if (kind === 'file') {
       problems.push(warning('configuration.path', `Path is not a folder: ${parsed.data.path}`))
+    }
+  } else if (itemType === 'command') {
+    const parsed = commandConfigurationSchema.safeParse(configuration)
+    if (!parsed.success) return problems
+
+    if (parsed.data.workingDirectory !== '') {
+      const kind = await statKind(parsed.data.workingDirectory)
+      if (kind === 'missing') {
+        problems.push(
+          warning(
+            'configuration.workingDirectory',
+            `Working folder not found: ${parsed.data.workingDirectory}`
+          )
+        )
+      } else if (kind === 'file') {
+        problems.push(
+          warning(
+            'configuration.workingDirectory',
+            `Working directory is not a folder: ${parsed.data.workingDirectory}`
+          )
+        )
+      }
     }
   }
 

@@ -289,7 +289,16 @@ export const itemUpdateSchema = z.object({
 
 export const itemDeleteSchema = z.object({ id: idSchema })
 export const itemReorderSchema = z.object({ workspaceId: idSchema, ids: z.array(idSchema).max(1000) })
-export const itemTestLaunchSchema = z.object({ id: idSchema })
+export const itemTestLaunchSchema = z.object({
+  id: idSchema,
+  /**
+   * For a Command only: the user answered the first-run dialog with
+   * "Run once". The approval is for this run and is not stored; an
+   * unapproved command without this flag answers state 'awaiting' and
+   * never starts a shell.
+   */
+  approved: z.boolean().optional()
+})
 
 export const itemValidateSchema = z.object({
   itemType: itemTypeSchema,
