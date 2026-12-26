@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { LaunchProgressEvent, LaunchResult } from '@shared/types'
+import type { InstalledApp, LaunchProgressEvent, LaunchResult } from '@shared/types'
 
 /** Events the main process pushes to the renderer windows. */
 export interface IpcEventSink {
@@ -15,6 +15,8 @@ export interface IpcDeps {
    * handlers without a window; a missing sink drops the events.
    */
   events?: IpcEventSink
+  /** Overrides the Start Menu scan behind items:installedApps in tests. */
+  installedApps?: () => Promise<InstalledApp[]>
 }
 
 const NOOP_EVENT_SINK: IpcEventSink = {

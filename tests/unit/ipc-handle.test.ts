@@ -142,6 +142,7 @@ describe('registered handlers', () => {
   let db: DatabaseSync
   let fake: ReturnType<typeof fakeRegistrar>
   let events: ReturnType<typeof collectEvents>
+  let installedAppsScan: ReturnType<typeof vi.fn<() => Promise<{ name: string; exePath: string }[]>>>
 
   beforeEach(() => {
     dataDir = mkdtempSync(join(tmpdir(), 'aureon-ipc-'))
@@ -149,7 +150,15 @@ describe('registered handlers', () => {
     runMigrations(db, { dataDir })
     fake = fakeRegistrar()
     events = collectEvents()
-    registerAllHandlers(fake.registrar, { db, dataDir, events: events.sink })
+    installedAppsScan = vi.fn(async () => [
+      { name: 'Notepad', exePath: 'C:/Windows/System32/notepad.exe' }
+    ])
+    registerAllHandlers(fake.registrar, {
+      db,
+      dataDir,
+      events: events.sink,
+      installedApps: installedAppsScan
+    })
   })
 
   afterEach(() => {
@@ -420,6 +429,18 @@ describe('registered handlers', () => {
     const unknown = await fake.invoke('launch:start', { workspaceId: 'no-such-workspace' })
     expect(unknown.ok).toBe(false)
     if (!unknown.ok) expect(unknown.error.code).toBe('NOT_FOUND')
+  })
+
+  it('lists installed applications once per session', async () => {
+    const first = await fake.invoke('items:installedApps', {})
+    const second = await fake.invoke('items:installedApps', {})
+
+    expect(first).toEqual({
+      ok: true,
+      data: [{ name: 'Notepad', exePath: 'C:/Windows/System32/notepad.exe' }]
+    })
+    expect(second).toEqual(first)
+    expect(installedAppsScan).toHaveBeenCalledTimes(1)
   })
 
   it('answers items:testLaunch with one application step', async () => {

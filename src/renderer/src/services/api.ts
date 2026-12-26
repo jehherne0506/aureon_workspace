@@ -19,6 +19,7 @@ import type { ValidationProblem } from '@shared/schemas'
 import type {
   AppInfo,
   BackupResult,
+  InstalledApp,
   LaunchProgressEvent,
   LaunchResult,
   Note,
@@ -119,6 +120,9 @@ export const api = {
       invoke<'items:pickExecutable'>(bridge().items.pickExecutable({})),
 
     pickFolder: () => invoke<'items:pickFolder'>(bridge().items.pickFolder({})),
+
+    installedApps: (): Promise<InstalledApp[]> =>
+      invoke<'items:installedApps'>(bridge().items.installedApps({})),
 
     validate: (
       itemType: WorkspaceItem['itemType'],

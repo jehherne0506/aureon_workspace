@@ -46,6 +46,7 @@ const api: AureonApi = {
     testLaunch: (input) => ipcRenderer.invoke(IPC.items.testLaunch, input),
     pickExecutable: (input) => ipcRenderer.invoke(IPC.items.pickExecutable, input),
     pickFolder: (input) => ipcRenderer.invoke(IPC.items.pickFolder, input),
+    installedApps: (input) => ipcRenderer.invoke(IPC.items.installedApps, input),
     validate: (input) => ipcRenderer.invoke(IPC.items.validate, input)
   },
 

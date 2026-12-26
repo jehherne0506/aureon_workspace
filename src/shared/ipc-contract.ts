@@ -14,6 +14,7 @@ import type {
   BackupResult,
   CommandConfiguration,
   FolderConfiguration,
+  InstalledApp,
   LaunchProgressEvent,
   LaunchResult,
   Note,
@@ -56,6 +57,7 @@ export const IPC = {
     testLaunch: 'items:testLaunch',
     pickExecutable: 'items:pickExecutable',
     pickFolder: 'items:pickFolder',
+    installedApps: 'items:installedApps',
     validate: 'items:validate'
   },
   notes: {
@@ -185,6 +187,7 @@ export interface IpcRequests {
   'items:testLaunch': { id: string }
   'items:pickExecutable': Record<string, never>
   'items:pickFolder': Record<string, never>
+  'items:installedApps': Record<string, never>
   'items:validate': { itemType: WorkspaceItem['itemType']; configuration: unknown }
 
   'notes:get': { workspaceId: string }
@@ -249,6 +252,7 @@ export interface IpcResponses {
   'items:testLaunch': StepResult
   'items:pickExecutable': SelectionResult | null
   'items:pickFolder': SelectionResult | null
+  'items:installedApps': InstalledApp[]
   'items:validate': { valid: boolean; problems: ValidationProblem[] }
 
   'notes:get': Note | null
@@ -345,6 +349,7 @@ export interface AureonApi {
     testLaunch: AureonInvoke<'items:testLaunch'>
     pickExecutable: AureonInvoke<'items:pickExecutable'>
     pickFolder: AureonInvoke<'items:pickFolder'>
+    installedApps: AureonInvoke<'items:installedApps'>
     validate: AureonInvoke<'items:validate'>
   }
   notes: {

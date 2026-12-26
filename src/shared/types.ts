@@ -259,3 +259,10 @@ export interface BackupResult {
 export interface SelectionResult {
   path: string
 }
+
+/** One installed Win32 application offered by the application picker. */
+export interface InstalledApp {
+  name: string
+  /** Absolute path of the .exe the Start Menu shortcut points at. */
+  exePath: string
+}

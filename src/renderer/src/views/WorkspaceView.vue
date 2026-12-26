@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import type { LaunchResult, LaunchStatus, WorkspaceDetail, WorkspaceItem } from '@shared/types'
+import type {
+  InstalledApp,
+  LaunchResult,
+  LaunchStatus,
+  WorkspaceDetail,
+  WorkspaceItem
+} from '@shared/types'
+import InstalledAppPicker from '../components/InstalledAppPicker.vue'
 import { api, describeError } from '../services/api'
 
 const props = defineProps<{ id: string }>()
@@ -11,6 +18,13 @@ const loadError = ref('')
 const form = reactive({ name: '', exePath: '', args: '', workingDir: '' })
 const formError = ref('')
 const saving = ref(false)
+const pickerOpen = ref(false)
+
+function chooseInstalledApp(app: InstalledApp): void {
+  form.name = app.name
+  form.exePath = app.exePath
+  pickerOpen.value = false
+}
 
 const launching = ref(false)
 const pendingLaunchId = ref<string | null>(null)
@@ -196,7 +210,17 @@ function statusLabel(status: LaunchStatus): string {
       </section>
 
       <section class="max-w-lg space-y-3 rounded border border-slate-800 p-4">
-        <h3 class="text-base font-medium text-slate-200">Add application</h3>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-medium text-slate-200">Add application</h3>
+          <button
+            type="button"
+            data-testid="pick-app-button"
+            class="rounded border border-slate-600 px-2 py-1 text-sm text-slate-200"
+            @click="pickerOpen = true"
+          >
+            Pick installed app…
+          </button>
+        </div>
         <form class="space-y-2" @submit.prevent="addApplication">
           <label class="block text-sm text-slate-300">
             Name
@@ -258,5 +282,11 @@ function statusLabel(status: LaunchStatus): string {
         </form>
       </section>
     </template>
+
+    <InstalledAppPicker
+      v-if="pickerOpen"
+      @select="chooseInstalledApp"
+      @close="pickerOpen = false"
+    />
   </div>
 </template>
