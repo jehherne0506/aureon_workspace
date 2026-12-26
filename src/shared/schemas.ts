@@ -170,6 +170,12 @@ export interface ValidationProblem {
   /** Dotted path of the field, e.g. "configuration.exePath". */
   path: string
   message: string
+  /**
+   * "error" (the default) rejects the configuration. "warning" is a
+   * shape-valid setting that points at a path not on disk right now: the
+   * item may still be saved and the list marks it until the path is fixed.
+   */
+  severity?: 'error' | 'warning'
 }
 
 /** Checks one configuration and reports every problem; never throws. */

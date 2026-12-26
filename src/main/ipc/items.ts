@@ -20,7 +20,8 @@ import {
   updateItem
 } from '../db/repositories/items'
 import { getWorkspace } from '../db/repositories/workspaces'
-import { launchApplication } from '../engine/steps'
+import { launchApplication, launchFolder, launchWebsite } from '../engine/steps'
+import { checkItemPaths } from '../security/itemPaths'
 import { listInstalledApps } from '../services/installedApps'
 import type { IpcDeps } from './deps'
 import { IpcFailure, type Handle } from './handle'
@@ -82,14 +83,20 @@ export function registerItemHandlers(handle: Handle, deps: IpcDeps): void {
   handle(IPC.items.testLaunch, itemTestLaunchSchema, async (input) => {
     const item = getItem(deps.db, input.id)
     if (item === null) throw new IpcFailure('NOT_FOUND', 'Item not found.')
-    if (item.itemType !== 'application') {
-      throw new IpcFailure(
-        'NOT_IMPLEMENTED',
-        `Test launch for ${item.itemType} items arrives with its item editor.`
-      )
-    }
     // One step, stepIndex 0, through the same step the Launch engine uses.
-    return launchApplication(item)
+    switch (item.itemType) {
+      case 'application':
+        return launchApplication(item, { deps: deps.stepDeps })
+      case 'folder':
+        return launchFolder(item, { deps: deps.stepDeps })
+      case 'website':
+        return launchWebsite(item, { deps: deps.stepDeps })
+      case 'command':
+        throw new IpcFailure(
+          'NOT_IMPLEMENTED',
+          'Test launch for command items arrives with the command editor in P6.'
+        )
+    }
   })
 
   handle(IPC.items.pickExecutable, emptyInputSchema, async (): Promise<SelectionResult | null> => {
@@ -127,7 +134,17 @@ export function registerItemHandlers(handle: Handle, deps: IpcDeps): void {
     return installedAppsCache
   })
 
-  handle(IPC.items.validate, itemValidateSchema, (input) =>
-    validateItemConfiguration(input.itemType, input.configuration)
-  )
+  handle(IPC.items.validate, itemValidateSchema, async (input) => {
+    // The shape first (absolute paths, http/https URLs): a shape problem
+    // rejects the configuration. Only a shape-valid one reaches the disk
+    // check, whose missing paths are warnings the form may still save.
+    const shape = validateItemConfiguration(input.itemType, input.configuration)
+    if (!shape.valid) return shape
+    const warnings = await checkItemPaths(
+      input.itemType,
+      input.configuration,
+      deps.itemPathDeps
+    )
+    return { valid: true, problems: warnings }
+  })
 }
