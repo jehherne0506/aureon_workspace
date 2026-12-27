@@ -17,7 +17,14 @@
  * command that is still running, and the summary line (P8).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { LaunchMode, Note, WorkspaceDetail, WorkspaceItem } from '@shared/types'
+import type {
+  LaunchMode,
+  Note,
+  Session,
+  SessionSummary,
+  WorkspaceDetail,
+  WorkspaceItem
+} from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ApplicationEditor from '../components/ApplicationEditor.vue'
 import CommandEditor from '../components/CommandEditor.vue'
@@ -27,9 +34,12 @@ import ItemRow from '../components/ItemRow.vue'
 import LaunchPanel from '../components/LaunchPanel.vue'
 import NotesPanel from '../components/NotesPanel.vue'
 import RunningPanel from '../components/RunningPanel.vue'
+import SessionCard from '../components/SessionCard.vue'
+import SessionRenameDialog from '../components/SessionRenameDialog.vue'
+import SessionSaveDialog from '../components/SessionSaveDialog.vue'
 import WebsiteEditor from '../components/WebsiteEditor.vue'
 import { api, describeError } from '../services/api'
-import { itemCountLabel, lastOpenedLabel } from '../services/format'
+import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
 import { preferredLaunchMode } from '../services/launchView'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
@@ -51,16 +61,23 @@ const warnings = ref<Record<string, string>>({})
 const editor = ref<{ kind: EditorKind; item: WorkspaceItem | null } | null>(null)
 const removeTarget = ref<WorkspaceItem | null>(null)
 
-const toast = ref<{ kind: 'success' | 'error'; text: string } | null>(null)
+const workspaceSessions = ref<SessionSummary[]>([])
+const savingSession = ref(false)
+const sessionMenuFor = ref<string | null>(null)
+const renameSessionTarget = ref<SessionSummary | null>(null)
+const deleteSessionTarget = ref<SessionSummary | null>(null)
+const notesPanelRef = ref<{ flush: () => Promise<void> } | null>(null)
+
+const toast = ref<{ kind: 'success' | 'error'; text: string; sessionId?: string } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 
-function notify(kind: 'success' | 'error', text: string): void {
-  toast.value = { kind, text }
+function notify(kind: 'success' | 'error', text: string, sessionId?: string): void {
+  toast.value = { kind, text, sessionId }
   if (toastTimer !== null) clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
     toast.value = null
     toastTimer = null
-  }, 4000)
+  }, 4500)
 }
 
 // ---------------------------------------------------------------------------
@@ -78,7 +95,7 @@ const tabs = computed<Array<{ key: TabKey; label: string; count: number | null }
   { key: 'applications', label: 'Applications', count: applications.value.length },
   { key: 'resources', label: 'Resources', count: folders.value.length + websites.value.length },
   { key: 'commands', label: 'Commands', count: commands.value.length },
-  { key: 'sessions', label: 'Sessions', count: null }
+  { key: 'sessions', label: 'Sessions', count: workspaceSessions.value.length }
 ])
 
 const typeCounts = computed(() => [
@@ -108,10 +125,19 @@ async function loadWarnings(): Promise<void> {
   warnings.value = next
 }
 
+async function loadSessions(): Promise<void> {
+  try {
+    workspaceSessions.value = await api.sessions.list({ workspaceId: props.id })
+  } catch {
+    workspaceSessions.value = []
+  }
+}
+
 async function load(): Promise<void> {
   loadError.value = ''
   try {
-    workspace.value = await api.workspaces.get(props.id)
+    const [detail] = await Promise.all([api.workspaces.get(props.id), loadSessions()])
+    workspace.value = detail
     await loadWarnings()
   } catch (error) {
     loadError.value = describeError(error)
@@ -247,11 +273,82 @@ function onNoteSaved(note: Note): void {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Sessions: flush any unsaved Note draft before opening Save Session
+// ---------------------------------------------------------------------------
+
+async function openSaveSession(): Promise<void> {
+  if (workspace.value === null) return
+  sessionMenuFor.value = null
+  await notesPanelRef.value?.flush()
+  savingSession.value = true
+}
+
+async function onSessionSaved(created: Session): Promise<void> {
+  savingSession.value = false
+  await loadSessions()
+  notify('success', `Saved session “${created.name}”.`, created.id)
+}
+
+function toggleSessionMenu(id: string): void {
+  sessionMenuFor.value = sessionMenuFor.value === id ? null : id
+}
+
+function closeSessionMenu(): void {
+  sessionMenuFor.value = null
+}
+
+function onWindowKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') sessionMenuFor.value = null
+}
+
+async function toggleSessionPin(session: SessionSummary): Promise<void> {
+  sessionMenuFor.value = null
+  try {
+    await api.sessions.pin(session.id, !session.pinned)
+    await loadSessions()
+  } catch (error) {
+    notify('error', describeError(error))
+  }
+}
+
+function openSessionRename(session: SessionSummary): void {
+  sessionMenuFor.value = null
+  renameSessionTarget.value = session
+}
+
+async function onSessionRenamed(): Promise<void> {
+  renameSessionTarget.value = null
+  await loadSessions()
+}
+
+function askSessionDelete(session: SessionSummary): void {
+  sessionMenuFor.value = null
+  deleteSessionTarget.value = session
+}
+
+async function confirmSessionDelete(): Promise<void> {
+  const target = deleteSessionTarget.value
+  deleteSessionTarget.value = null
+  if (target === null) return
+  try {
+    await api.sessions.delete(target.id)
+    await loadSessions()
+    notify('success', `Session “${target.name}” deleted.`)
+  } catch (error) {
+    notify('error', describeError(error))
+  }
+}
+
 onMounted(() => {
+  window.addEventListener('click', closeSessionMenu)
+  window.addEventListener('keydown', onWindowKeydown)
   void load()
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('click', closeSessionMenu)
+  window.removeEventListener('keydown', onWindowKeydown)
   if (toastTimer !== null) clearTimeout(toastTimer)
 })
 
@@ -260,6 +357,8 @@ watch(
   () => {
     activeTab.value = 'overview'
     launchError.value = ''
+    savingSession.value = false
+    sessionMenuFor.value = null
     void load()
   }
 )
@@ -297,6 +396,16 @@ watch(
             </p>
           </div>
         </div>
+
+        <button
+          type="button"
+          data-testid="save-session-button"
+          class="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-sm font-medium text-slate-200 transition-colors hover:border-sky-500/50 hover:bg-slate-800 hover:text-white"
+          @click="openSaveSession"
+        >
+          <AppIcon name="bookmark" class="h-4 w-4 text-sky-400" />
+          Save session
+        </button>
       </header>
 
       <!-- Tabs -->
@@ -403,6 +512,7 @@ watch(
 
           <!-- Workspace Notes: focus objective, next actions checklist and Markdown body. -->
           <NotesPanel
+            ref="notesPanelRef"
             :workspace-id="workspace.id"
             :note="workspace.note"
             @saved="onNoteSaved"
@@ -447,15 +557,58 @@ watch(
           </section>
 
           <section
-            data-testid="overview-sessions-placeholder"
-            class="rounded-xl border border-dashed border-slate-800 p-4"
+            data-testid="overview-sessions"
+            class="rounded-xl border border-slate-800 bg-slate-900/40 p-4"
           >
-            <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Last sessions
-            </h3>
-            <p class="mt-2 text-sm text-slate-500">
-              Saved sessions appear here once sessions arrive in P10.
-            </p>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">
+                Last sessions
+              </h3>
+              <button
+                v-if="workspaceSessions.length > 0"
+                type="button"
+                data-testid="overview-sessions-view-all"
+                class="text-xs text-slate-400 hover:text-slate-200"
+                @click="activeTab = 'sessions'"
+              >
+                View all →
+              </button>
+            </div>
+
+            <div v-if="workspaceSessions.length === 0" class="mt-2.5 space-y-2.5">
+              <p class="text-xs leading-relaxed text-slate-500">
+                No sessions saved for this workspace yet. Save a snapshot to freeze your current
+                items and note.
+              </p>
+              <button
+                type="button"
+                data-testid="overview-save-session"
+                class="rounded-md border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                @click="openSaveSession"
+              >
+                Save session
+              </button>
+            </div>
+
+            <ul v-else data-testid="overview-sessions-list" class="mt-3 space-y-1.5">
+              <li v-for="session in workspaceSessions.slice(0, 3)" :key="session.id">
+                <router-link
+                  :to="{ name: 'session', params: { id: session.id } }"
+                  data-testid="overview-session-link"
+                  class="block rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2 transition-colors hover:border-slate-700"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="truncate text-sm font-medium text-slate-200">
+                      {{ session.name }}
+                    </span>
+                    <span v-if="session.pinned" class="shrink-0 text-xs text-amber-400">★</span>
+                  </div>
+                  <p class="mt-0.5 text-[11px] text-slate-500">
+                    {{ formatWhen(session.createdAt) }} · {{ itemCountLabel(session.itemCount) }}
+                  </p>
+                </router-link>
+              </li>
+            </ul>
           </section>
         </div>
       </section>
@@ -643,17 +796,46 @@ watch(
 
       <!-- Sessions -->
       <section v-else data-testid="tab-sessions" class="space-y-4">
-        <div>
-          <h3 class="text-sm font-medium text-slate-200">Sessions</h3>
-          <p class="text-xs text-slate-500">Saved snapshots of this workspace.</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-medium text-slate-200">Sessions</h3>
+            <p class="text-xs text-slate-500">
+              Saved snapshots of this workspace's items and note. Editing the workspace never
+              changes a saved session.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="tab-save-session-button"
+            class="rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
+            @click="openSaveSession"
+          >
+            Save session
+          </button>
         </div>
+
         <p
-          data-testid="sessions-placeholder"
+          v-if="workspaceSessions.length === 0"
+          data-testid="workspace-sessions-empty"
           class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
         >
-          Sessions — save a snapshot of the items and the Note, then restore it later — arrive in
-          P10.
+          No sessions saved for {{ workspace.name }} yet. Click “Save session” to freeze the
+          current items and note.
         </p>
+
+        <div v-else data-testid="workspace-sessions-list" class="space-y-2">
+          <SessionCard
+            v-for="session in workspaceSessions"
+            :key="session.id"
+            :session="session"
+            :menu-open="sessionMenuFor === session.id"
+            @toggle-menu="toggleSessionMenu(session.id)"
+            @close-menu="closeSessionMenu"
+            @toggle-pin="toggleSessionPin(session)"
+            @rename="openSessionRename(session)"
+            @delete="askSessionDelete(session)"
+          />
+        </div>
       </section>
 
       <!-- Item editors -->
@@ -694,22 +876,55 @@ watch(
         @confirm="confirmRemove"
         @cancel="removeTarget = null"
       />
+
+      <SessionSaveDialog
+        v-if="savingSession"
+        :workspace="workspace"
+        @saved="onSessionSaved"
+        @close="savingSession = false"
+      />
+
+      <SessionRenameDialog
+        v-if="renameSessionTarget !== null"
+        :session-id="renameSessionTarget.id"
+        :current-name="renameSessionTarget.name"
+        @saved="onSessionRenamed"
+        @close="renameSessionTarget = null"
+      />
+
+      <ConfirmDialog
+        v-if="deleteSessionTarget !== null"
+        title="Delete session"
+        :message="`Delete saved session “${deleteSessionTarget.name}”? Its workspace will not be changed, only this saved snapshot is removed.`"
+        confirm-label="Delete session"
+        @confirm="confirmSessionDelete"
+        @cancel="deleteSessionTarget = null"
+      />
     </template>
 
-    <!-- Toast: test launch results and item actions -->
+    <!-- Toast: test launch results, saved sessions, and item actions -->
     <div
       v-if="toast !== null"
       role="status"
       data-testid="toast"
       :data-kind="toast.kind"
-      class="fixed bottom-5 right-5 z-50 max-w-md rounded-lg border px-3.5 py-2.5 text-sm shadow-xl shadow-black/40"
+      class="fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm shadow-xl shadow-black/40"
       :class="
         toast.kind === 'success'
           ? 'border-emerald-500/40 bg-slate-900 text-emerald-200'
           : 'border-red-500/40 bg-slate-900 text-red-200'
       "
     >
-      {{ toast.text }}
+      <span>{{ toast.text }}</span>
+      <router-link
+        v-if="toast.sessionId"
+        :to="{ name: 'session', params: { id: toast.sessionId } }"
+        data-testid="toast-view-session"
+        class="shrink-0 font-medium text-sky-300 hover:underline"
+        @click="toast = null"
+      >
+        View →
+      </router-link>
     </div>
   </div>
 </template>

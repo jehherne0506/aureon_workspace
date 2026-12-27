@@ -1,15 +1,396 @@
 <script setup lang="ts">
 /**
- * Placeholder for the Sessions list. The session screens arrive in P10.
+ * Sessions list (/sessions): every saved Session grouped by Workspace, with
+ * search by name or description, workspace filter pills, a Pinned filter,
+ * one-click Pin/Unpin, Rename, Delete, and navigation to Session detail.
  */
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import type { SessionSummary } from '@shared/types'
+import AppIcon from '../components/AppIcon.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
+import SessionCard from '../components/SessionCard.vue'
+import SessionRenameDialog from '../components/SessionRenameDialog.vue'
+import { api, describeError } from '../services/api'
+import { groupSessionsByWorkspace, sessionCountLabel } from '../services/sessionView'
+import { useWorkspacesStore } from '../stores/workspaces'
+import { chipStyle } from '../ui/workspaceStyle'
+
+const workspacesStore = useWorkspacesStore()
+
+const allSessions = ref<SessionSummary[]>([])
+const loading = ref(true)
+const error = ref('')
+
+const query = ref('')
+const workspaceFilter = ref<string>('all')
+const pinnedOnly = ref(false)
+
+const menuFor = ref<string | null>(null)
+const renameTarget = ref<SessionSummary | null>(null)
+const deleteTarget = ref<SessionSummary | null>(null)
+
+const filterActive = computed(
+  () => query.value.trim() !== '' || workspaceFilter.value !== 'all' || pinnedOnly.value
+)
+
+/** Workspaces that have at least one saved Session, for quick filter chips. */
+const workspacesWithSessions = computed(() => {
+  const counts = new Map<string, number>()
+  for (const session of allSessions.value) {
+    counts.set(session.workspaceId, (counts.get(session.workspaceId) ?? 0) + 1)
+  }
+  return Array.from(counts.entries()).map(([workspaceId, count]) => {
+    const ws = workspacesStore.find(workspaceId)
+    return {
+      id: workspaceId,
+      name: ws?.name ?? 'Unknown workspace',
+      icon: ws?.icon ?? 'folder',
+      accent: ws?.accent ?? 'slate',
+      count
+    }
+  })
+})
+
+const filteredSessions = computed<SessionSummary[]>(() => {
+  const needle = query.value.trim().toLowerCase()
+  return allSessions.value.filter((session) => {
+    if (workspaceFilter.value !== 'all' && session.workspaceId !== workspaceFilter.value) {
+      return false
+    }
+    if (pinnedOnly.value && !session.pinned) return false
+    if (needle === '') return true
+    return (
+      session.name.toLowerCase().includes(needle) ||
+      session.description.toLowerCase().includes(needle)
+    )
+  })
+})
+
+const groups = computed(() =>
+  groupSessionsByWorkspace(filteredSessions.value, workspacesStore.all)
+)
+
+const summaryLine = computed(() => {
+  const total = allSessions.value.length
+  if (total === 0) return 'No saved sessions yet'
+  const pinnedCount = allSessions.value.filter((s) => s.pinned).length
+  const wsCount = workspacesWithSessions.value.length
+  const wsPart = wsCount === 1 ? '1 workspace' : `${wsCount} workspaces`
+  const base = `${sessionCountLabel(total)} across ${wsPart}`
+  return pinnedCount > 0 ? `${base} · ${pinnedCount} pinned` : base
+})
+
+async function load(): Promise<void> {
+  loading.value = true
+  error.value = ''
+  try {
+    await workspacesStore.reload()
+    allSessions.value = await api.sessions.list({})
+    if (
+      workspaceFilter.value !== 'all' &&
+      !allSessions.value.some((s) => s.workspaceId === workspaceFilter.value)
+    ) {
+      workspaceFilter.value = 'all'
+    }
+  } catch (loadError) {
+    error.value = describeError(loadError)
+  } finally {
+    loading.value = false
+  }
+}
+
+function clearFilters(): void {
+  query.value = ''
+  workspaceFilter.value = 'all'
+  pinnedOnly.value = false
+}
+
+function toggleMenu(id: string): void {
+  menuFor.value = menuFor.value === id ? null : id
+}
+
+function closeMenu(): void {
+  menuFor.value = null
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') menuFor.value = null
+}
+
+async function togglePin(session: SessionSummary): Promise<void> {
+  menuFor.value = null
+  error.value = ''
+  try {
+    await api.sessions.pin(session.id, !session.pinned)
+    allSessions.value = await api.sessions.list({})
+  } catch (pinError) {
+    error.value = describeError(pinError)
+  }
+}
+
+function openRename(session: SessionSummary): void {
+  menuFor.value = null
+  renameTarget.value = session
+}
+
+async function onRenamed(): Promise<void> {
+  renameTarget.value = null
+  await load()
+}
+
+function askDelete(session: SessionSummary): void {
+  menuFor.value = null
+  deleteTarget.value = session
+}
+
+async function confirmDelete(): Promise<void> {
+  const target = deleteTarget.value
+  deleteTarget.value = null
+  if (target === null) return
+  error.value = ''
+  try {
+    await api.sessions.delete(target.id)
+    allSessions.value = allSessions.value.filter((s) => s.id !== target.id)
+  } catch (deleteError) {
+    error.value = describeError(deleteError)
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('click', closeMenu)
+  window.addEventListener('keydown', onKeydown)
+  void load()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('click', closeMenu)
+  window.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <template>
-  <div class="space-y-3" data-testid="sessions-placeholder">
-    <h1 class="text-2xl font-semibold tracking-tight text-slate-100">Sessions</h1>
-    <p class="max-w-lg text-sm leading-relaxed text-slate-400">
-      A session is a named snapshot of a workspace's items and note, saved so you can come back to
-      it later. The session list is not built yet.
+  <div class="space-y-6" data-testid="sessions-view">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-slate-100">Sessions</h1>
+        <p data-testid="sessions-summary" class="mt-1 text-sm text-slate-400">
+          {{ summaryLine }}
+        </p>
+      </div>
+    </header>
+
+    <p
+      v-if="error"
+      data-testid="sessions-error"
+      class="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+    >
+      {{ error }}
     </p>
+
+    <!-- Zero state: no Sessions saved anywhere yet -->
+    <section
+      v-if="!loading && allSessions.length === 0"
+      data-testid="sessions-empty"
+      class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-8 py-14 text-center"
+    >
+      <span
+        class="mx-auto grid h-12 w-12 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-sky-400"
+      >
+        <AppIcon name="bookmark" class="h-6 w-6" />
+      </span>
+      <h2 class="mt-4 text-lg font-medium text-slate-100">No saved sessions yet</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-400">
+        A session freezes a workspace's items and note at a moment in time so you can come back to
+        it later, even if the workspace changes afterwards.
+      </p>
+
+      <div
+        v-if="workspacesStore.active.length > 0"
+        class="mt-6 flex flex-wrap items-center justify-center gap-2"
+      >
+        <router-link
+          v-for="ws in workspacesStore.active.slice(0, 4)"
+          :key="ws.id"
+          :to="{ name: 'workspace', params: { id: ws.id } }"
+          class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800"
+        >
+          <AppIcon :name="ws.icon" class="h-3.5 w-3.5 text-sky-400" />
+          Open {{ ws.name }}
+        </router-link>
+      </div>
+      <router-link
+        v-else
+        :to="{ name: 'workspaces' }"
+        class="mt-6 inline-block rounded-md bg-sky-500 px-3.5 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400"
+      >
+        Go to Workspaces
+      </router-link>
+    </section>
+
+    <template v-else-if="allSessions.length > 0">
+      <!-- Search and filter controls -->
+      <section class="flex flex-wrap items-center gap-2">
+        <div class="relative">
+          <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500">
+            <AppIcon name="search" class="h-4 w-4" />
+          </span>
+          <input
+            v-model="query"
+            data-testid="session-search"
+            type="search"
+            placeholder="Search sessions by name or description"
+            class="w-72 rounded-md border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="button"
+          data-testid="sessions-pinned-filter"
+          :aria-pressed="pinnedOnly ? 'true' : 'false'"
+          class="rounded-md border px-2.5 py-1.5 text-sm transition-colors"
+          :class="
+            pinnedOnly
+              ? 'border-amber-400/50 bg-amber-400/10 text-amber-300'
+              : 'border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+          "
+          @click="pinnedOnly = !pinnedOnly"
+        >
+          ★ Pinned
+        </button>
+
+        <!-- Workspace filter chips when sessions span multiple workspaces -->
+        <div
+          v-if="workspacesWithSessions.length > 1"
+          data-testid="sessions-workspace-filters"
+          class="flex flex-wrap items-center gap-1.5 pl-1"
+        >
+          <button
+            type="button"
+            data-testid="sessions-filter-all"
+            class="rounded-full border px-2.5 py-1 text-xs transition-colors"
+            :class="
+              workspaceFilter === 'all'
+                ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
+                : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+            "
+            @click="workspaceFilter = 'all'"
+          >
+            All ({{ allSessions.length }})
+          </button>
+          <button
+            v-for="ws in workspacesWithSessions"
+            :key="ws.id"
+            type="button"
+            :data-testid="`sessions-filter-workspace-${ws.id}`"
+            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors"
+            :class="
+              workspaceFilter === ws.id
+                ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
+                : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+            "
+            @click="workspaceFilter = workspaceFilter === ws.id ? 'all' : ws.id"
+          >
+            <AppIcon :name="ws.icon" class="h-3.5 w-3.5" />
+            <span>{{ ws.name }}</span>
+            <span class="text-slate-500">{{ ws.count }}</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- No sessions match current filters -->
+      <p
+        v-if="groups.length === 0"
+        data-testid="sessions-no-match"
+        class="rounded-xl border border-slate-800 bg-slate-900/30 px-5 py-8 text-center text-sm text-slate-400"
+      >
+        No session matches your filters.
+        <button
+          v-if="filterActive"
+          type="button"
+          data-testid="sessions-clear-filters"
+          class="ml-1 text-sky-400 hover:underline"
+          @click="clearFilters"
+        >
+          Clear filters
+        </button>
+      </p>
+
+      <!-- Grouped by Workspace -->
+      <div v-else data-testid="sessions-groups" class="space-y-8">
+        <section
+          v-for="group in groups"
+          :key="group.workspaceId"
+          data-testid="session-workspace-group"
+          :data-workspace-id="group.workspaceId"
+          :data-workspace-name="group.workspaceName"
+          class="space-y-3"
+        >
+          <header class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span
+                class="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
+                :style="chipStyle(group.icon, group.accent)"
+              >
+                <AppIcon :name="group.icon" class="h-4 w-4" />
+              </span>
+              <div class="flex items-center gap-2">
+                <router-link
+                  v-if="group.workspaceExists"
+                  :to="{ name: 'workspace', params: { id: group.workspaceId } }"
+                  data-testid="session-group-workspace-link"
+                  class="text-sm font-semibold text-slate-100 hover:text-sky-300"
+                >
+                  {{ group.workspaceName }}
+                </router-link>
+                <span v-else class="text-sm font-semibold text-slate-200">
+                  {{ group.workspaceName }}
+                </span>
+
+                <span
+                  v-if="group.archived"
+                  class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-400"
+                >
+                  Archived
+                </span>
+                <span class="rounded-full bg-slate-800/80 px-2 py-0.5 text-xs text-slate-400">
+                  {{ sessionCountLabel(group.sessions.length) }}
+                </span>
+              </div>
+            </div>
+          </header>
+
+          <div class="space-y-2">
+            <SessionCard
+              v-for="session in group.sessions"
+              :key="session.id"
+              :session="session"
+              :menu-open="menuFor === session.id"
+              @toggle-menu="toggleMenu(session.id)"
+              @close-menu="closeMenu"
+              @toggle-pin="togglePin(session)"
+              @rename="openRename(session)"
+              @delete="askDelete(session)"
+            />
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <SessionRenameDialog
+      v-if="renameTarget !== null"
+      :session-id="renameTarget.id"
+      :current-name="renameTarget.name"
+      @saved="onRenamed"
+      @close="renameTarget = null"
+    />
+
+    <ConfirmDialog
+      v-if="deleteTarget !== null"
+      title="Delete session"
+      :message="`Delete saved session “${deleteTarget.name}”? Its workspace will not be changed, only this saved snapshot is removed.`"
+      confirm-label="Delete session"
+      @confirm="confirmDelete"
+      @cancel="deleteTarget = null"
+    />
   </div>
 </template>

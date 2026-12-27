@@ -11,6 +11,11 @@ import { computed, ref } from 'vue'
 import { commandConfigurationSchema } from '@shared/schemas'
 import type { CommandApprovalRequest, StepResult, WorkspaceItem } from '@shared/types'
 import { api, describeError } from '../services/api'
+import {
+  formatItemConfigurationSummary,
+  ITEM_TYPE_ICON,
+  ITEM_TYPE_LABEL
+} from '../services/sessionView'
 import AppIcon from './AppIcon.vue'
 import CommandApprovalDialog from './CommandApprovalDialog.vue'
 
@@ -38,23 +43,11 @@ const emit = defineEmits<{
   (event: 'notify', kind: 'success' | 'error', text: string): void
 }>()
 
-const TYPE_LABEL: Record<WorkspaceItem['itemType'], string> = {
-  application: 'Application',
-  folder: 'Folder',
-  website: 'Website',
-  command: 'Command'
-}
-
-const TYPE_ICON: Record<WorkspaceItem['itemType'], string> = {
-  application: 'app-window',
-  folder: 'folder',
-  website: 'globe',
-  command: 'terminal'
-}
-
-const typeLabel = computed(() => TYPE_LABEL[props.item.itemType])
-const typeIcon = computed(() => TYPE_ICON[props.item.itemType])
-const summary = computed(() => itemSummary(props.item))
+const typeLabel = computed(() => ITEM_TYPE_LABEL[props.item.itemType])
+const typeIcon = computed(() => ITEM_TYPE_ICON[props.item.itemType])
+const summary = computed(() =>
+  formatItemConfigurationSummary(props.item.itemType, props.item.configuration)
+)
 
 const testing = ref(false)
 /** Set while an unapproved Command waits for the user's answer (ADR 0008). */
@@ -62,38 +55,6 @@ const approval = ref<CommandApprovalRequest | null>(null)
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : ''
-}
-
-function itemSummary(item: WorkspaceItem): string {
-  const configuration = item.configuration
-  switch (item.itemType) {
-    case 'application': {
-      const exePath = text(configuration.exePath)
-      const args = Array.isArray(configuration.args) ? configuration.args.map(String) : []
-      const delay = typeof configuration.delayMs === 'number' ? configuration.delayMs : 0
-      const line = [exePath, ...args].filter((part) => part !== '').join(' ')
-      return delay > 0 ? `${line} · ${delay} ms delay` : line
-    }
-    case 'folder': {
-      const path = text(configuration.path)
-      const description = text(configuration.description)
-      return description === '' ? path : `${path} — ${description}`
-    }
-    case 'website': {
-      const url = text(configuration.url)
-      const browser = text(configuration.browser)
-      return browser === '' || browser === 'default' ? url : `${url} · ${browser}`
-    }
-    case 'command': {
-      const shell = text(configuration.shell)
-      const script = text(configuration.script)
-      const approvalLabel = configuration.autoRun === true ? 'always allowed' : 'asks first'
-      const lifeLabel = configuration.keepRunning === true ? 'keeps running' : 'ends with Aureon'
-      const timeout =
-        typeof configuration.timeoutMs === 'number' ? ` · ${configuration.timeoutMs} ms timeout` : ''
-      return `${shell}: ${script} · ${approvalLabel} · ${lifeLabel}${timeout}`
-    }
-  }
 }
 
 function commandConfiguration(item: WorkspaceItem): Record<string, unknown> | null {

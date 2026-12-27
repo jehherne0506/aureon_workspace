@@ -179,12 +179,15 @@ async function persist(
   await run
 }
 
-/** Saves any pending edits immediately (used on blur, tab switch and navigation). */
+/** Saves any pending edits immediately (used on blur, Save session, tab switch and navigation). */
 async function flush(
   targetWorkspaceId: string | undefined = activeWorkspaceId,
   snapshot?: DraftSnapshot
 ): Promise<void> {
   if (props.readonly) return
+  if (snapshot === undefined && newActionText.value.trim() !== '') {
+    addAction()
+  }
   clearDebounce()
   if (snapshot !== undefined) {
     await persist(targetWorkspaceId, snapshot)
@@ -197,6 +200,10 @@ async function flush(
     await persist(targetWorkspaceId)
   }
 }
+
+defineExpose({
+  flush: () => flush(activeWorkspaceId)
+})
 
 function scheduleSave(): void {
   if (props.readonly) return
