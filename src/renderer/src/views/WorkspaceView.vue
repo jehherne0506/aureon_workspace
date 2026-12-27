@@ -12,20 +12,27 @@
  * Every item row comes from ItemRow. A path that is not on disk is a warning
  * from items:validate: the row shows a badge and a "Fix path" button that
  * reopens the item's editor. The Launch button runs the P7 engine over the
- * enabled applications, folders, websites and commands (commands last).
+ * enabled applications, folders, websites and commands (commands last); the
+ * Launch panel below it shows every step, Cancel, Retry/Skip, Stop for a
+ * command that is still running, and the summary line (P8).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { LaunchResult, LaunchStatus, WorkspaceDetail, WorkspaceItem } from '@shared/types'
+import type { LaunchMode, WorkspaceDetail, WorkspaceItem } from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ApplicationEditor from '../components/ApplicationEditor.vue'
 import CommandEditor from '../components/CommandEditor.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import FolderEditor from '../components/FolderEditor.vue'
 import ItemRow from '../components/ItemRow.vue'
+import LaunchPanel from '../components/LaunchPanel.vue'
 import RunningPanel from '../components/RunningPanel.vue'
 import WebsiteEditor from '../components/WebsiteEditor.vue'
 import { api, describeError } from '../services/api'
 import { itemCountLabel, lastOpenedLabel } from '../services/format'
+import { preferredLaunchMode } from '../services/launchView'
+import { useLaunchStore } from '../stores/launch'
+import { usePreferencesStore } from '../stores/preferences'
+import { useWorkspacesStore } from '../stores/workspaces'
 import { chipStyle } from '../ui/workspaceStyle'
 
 type TabKey = 'overview' | 'applications' | 'resources' | 'commands' | 'sessions'
@@ -192,45 +199,52 @@ async function confirmRemove(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Launch (P3 engine: enabled Application items only)
+// Launch: the mode selector here, the Launch panel below, the engine in main
 // ---------------------------------------------------------------------------
 
-const launching = ref(false)
-const pendingLaunchId = ref<string | null>(null)
-const launchError = ref('')
-const result = ref<LaunchResult | null>(null)
+const launchStore = useLaunchStore()
+const prefs = usePreferencesStore()
+const workspaces = useWorkspacesStore()
 
-async function launch(): Promise<void> {
-  if (workspace.value === null || launching.value) return
+/** Sequential or Parallel for the NEXT Launch; not saved (per launch only). */
+const launchMode = ref<LaunchMode>(preferredLaunchMode(prefs.values.defaultLaunchMode))
+const modeChosen = ref(false)
+const launchError = ref('')
+
+// The default comes from preferences.defaultLaunchMode once they are loaded.
+watch(
+  () => prefs.loaded,
+  (loaded) => {
+    if (loaded && !modeChosen.value) {
+      launchMode.value = preferredLaunchMode(prefs.values.defaultLaunchMode)
+    }
+  },
+  { immediate: true }
+)
+
+function setMode(mode: LaunchMode): void {
+  launchMode.value = mode
+  modeChosen.value = true
+}
+
+async function startLaunch(): Promise<void> {
+  if (workspace.value === null || launchStore.running) return
   launchError.value = ''
-  result.value = null
-  launching.value = true
   try {
-    const started = await api.launch.start({ workspaceId: workspace.value.id })
-    pendingLaunchId.value = started.launchId
+    await launchStore.start(workspace.value.id, launchMode.value)
+    // launch:start moved last_opened_at: the header and the cards follow.
+    void load()
+    void workspaces.reload()
   } catch (error) {
-    launching.value = false
     launchError.value = describeError(error)
   }
 }
 
-let stopListening: (() => void) | null = null
-
 onMounted(() => {
-  stopListening = api.events.onLaunchResult((launchResult) => {
-    if (!launching.value) return
-    if (pendingLaunchId.value !== null && launchResult.launchId !== pendingLaunchId.value) return
-    result.value = launchResult
-    launching.value = false
-    pendingLaunchId.value = null
-    void load()
-  })
   void load()
 })
 
 onBeforeUnmount(() => {
-  stopListening?.()
-  stopListening = null
   if (toastTimer !== null) clearTimeout(toastTimer)
 })
 
@@ -238,24 +252,10 @@ watch(
   () => props.id,
   () => {
     activeTab.value = 'overview'
-    result.value = null
     launchError.value = ''
     void load()
   }
 )
-
-function statusLabel(status: LaunchStatus): string {
-  switch (status) {
-    case 'completed':
-      return 'Completed'
-    case 'partially-completed':
-      return 'Partially completed'
-    case 'failed':
-      return 'Failed'
-    case 'cancelled':
-      return 'Cancelled'
-  }
-}
 </script>
 
 <template>
@@ -348,50 +348,65 @@ function statusLabel(status: LaunchStatus): string {
           <section class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Launch</h3>
-              <button
-                type="button"
-                data-testid="launch-button"
-                :disabled="launching"
-                class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
-                @click="launch"
-              >
-                {{ launching ? 'Launching…' : 'Launch' }}
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <div
+                  data-testid="launch-mode"
+                  role="group"
+                  aria-label="Launch mode"
+                  class="inline-flex rounded-md border border-slate-700 p-0.5"
+                >
+                  <button
+                    type="button"
+                    data-testid="launch-mode-sequential"
+                    :aria-pressed="launchMode === 'sequential' ? 'true' : 'false'"
+                    class="rounded px-2 py-1 text-xs transition-colors"
+                    :class="
+                      launchMode === 'sequential'
+                        ? 'bg-slate-700 text-slate-100'
+                        : 'text-slate-400 hover:text-slate-200'
+                    "
+                    @click="setMode('sequential')"
+                  >
+                    Sequential
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="launch-mode-parallel"
+                    :aria-pressed="launchMode === 'parallel' ? 'true' : 'false'"
+                    class="rounded px-2 py-1 text-xs transition-colors"
+                    :class="
+                      launchMode === 'parallel'
+                        ? 'bg-slate-700 text-slate-100'
+                        : 'text-slate-400 hover:text-slate-200'
+                    "
+                    @click="setMode('parallel')"
+                  >
+                    Parallel
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  data-testid="launch-button"
+                  :disabled="launchStore.running"
+                  class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                  @click="startLaunch"
+                >
+                  {{ launchStore.running ? 'Launching…' : 'Launch' }}
+                </button>
+              </div>
             </div>
             <p class="text-xs text-slate-500">
-              Opens the enabled applications, folders and websites and runs the enabled commands,
-              in order. A command that has not been approved yet asks first.
+              Sequential opens the enabled items one after another; Parallel starts the
+              applications, folders and websites together and runs the commands last. A command
+              that has not been approved yet asks first.
             </p>
             <p v-if="launchError" data-testid="launch-error" class="text-sm text-red-400">
               {{ launchError }}
             </p>
-
-            <div
-              v-if="result !== null"
-              data-testid="launch-result"
-              class="space-y-2 rounded-lg border border-slate-800 p-3"
-            >
-              <h4 class="text-sm font-medium text-slate-200">Launch result</h4>
-              <p data-testid="launch-summary" class="text-sm text-slate-300">
-                {{ result.counts.opened }} opened, {{ result.counts.failed }} failed,
-                {{ result.counts.stillRunning }} still running —
-                {{ statusLabel(result.status) }}
-              </p>
-              <ul class="space-y-1">
-                <li
-                  v-for="step in result.steps"
-                  :key="step.stepIndex"
-                  :data-step-state="step.state"
-                  class="text-sm"
-                  :class="step.state === 'failed' ? 'text-red-400' : 'text-slate-300'"
-                >
-                  {{ step.name }} — {{ step.state }}
-                  <span v-if="step.message"> — {{ step.message }}</span>
-                  <span v-if="step.error" class="text-xs"> [{{ step.error.code }}]</span>
-                </li>
-              </ul>
-            </div>
           </section>
+
+          <!-- The Launch in progress or just finished: steps, Cancel, Retry/Skip, Stop. -->
+          <LaunchPanel :workspace-id="workspace.id" title="Launch result" />
 
           <!-- Owned processes: the commands Aureon started and may stop. -->
           <RunningPanel title="Running" />
