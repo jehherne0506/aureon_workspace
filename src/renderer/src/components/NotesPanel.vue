@@ -1,21 +1,27 @@
 <script setup lang="ts">
 /**
- * The Workspace Note: Current objective, Next action, and a Markdown body.
+ * The Workspace Note: Current objective (focus callout), Next actions
+ * (interactive checklist stored in `next_action`), and a Markdown body.
  *
  * Editable on Workspace Overview: typing debounces 500 ms before calling
- * `notes:save` (one write per pause, never per keystroke). Any pending save
- * flushes on blur, when switching workspaces or tabs, and before leaving the
- * route. Plain text is the default view; Preview renders basic Markdown
- * through `marked` and `DOMPurify`.
+ * `notes:save` (one write per pause, never per keystroke). Pending edits flush
+ * on blur, when switching workspaces or tabs, and before leaving the route.
+ * Plain text is the default view; Preview renders sanitized Markdown with
+ * interactive task checkboxes, and clicking Preview jumps back to editing.
  *
  * Read-only on Home's Continue working card (`readonly: true`).
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import type { Note, SessionNote } from '@shared/types'
 import { api, describeError } from '../services/api'
+import {
+  parseChecklist,
+  serializeChecklist,
+  type ChecklistItem
+} from '../services/checklist'
 import { formatTime } from '../services/format'
-import { renderMarkdown } from '../services/markdown'
+import { renderMarkdown, toggleMarkdownTask } from '../services/markdown'
 
 const AUTOSAVE_DEBOUNCE_MS = 500
 
@@ -36,7 +42,8 @@ const emit = defineEmits<{
 }>()
 
 const currentObjective = ref('')
-const nextAction = ref('')
+const nextActions = ref<ChecklistItem[]>([])
+const newActionText = ref('')
 const content = ref('')
 const savedAt = ref('')
 const preview = ref(false)
@@ -44,22 +51,37 @@ const saving = ref(false)
 const saveError = ref('')
 const dirty = ref(false)
 
+const objectiveEl = ref<HTMLTextAreaElement | null>(null)
+const newActionEl = ref<HTMLInputElement | null>(null)
+const contentEl = ref<HTMLTextAreaElement | null>(null)
+const previewEl = ref<HTMLDivElement | null>(null)
+
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let inflight: Promise<void> | null = null
 let activeWorkspaceId = props.workspaceId
+let localActionCounter = 0
 
 function extractUpdatedAt(note: Note | SessionNote | null): string {
   if (note !== null && 'updatedAt' in note) return note.updatedAt
   return ''
 }
 
+function autoResizeObjective(): void {
+  const el = objectiveEl.value
+  if (el === null) return
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
+}
+
 function syncFromProp(note: Note | SessionNote | null): void {
   currentObjective.value = note?.currentObjective ?? ''
-  nextAction.value = note?.nextAction ?? ''
+  nextActions.value = parseChecklist(note?.nextAction ?? '')
+  newActionText.value = ''
   content.value = note?.content ?? ''
   savedAt.value = extractUpdatedAt(note)
   dirty.value = false
   saveError.value = ''
+  void nextTick(autoResizeObjective)
 }
 
 syncFromProp(props.note)
@@ -72,19 +94,23 @@ const savedTimeLabel = computed(() => {
 
 const renderedMarkdown = computed(() => renderMarkdown(content.value))
 
+const doneCount = computed(() => nextActions.value.filter((item) => item.done).length)
+
 const isReadonlyEmpty = computed(
   () =>
     props.readonly &&
     currentObjective.value.trim() === '' &&
-    nextAction.value.trim() === '' &&
+    nextActions.value.length === 0 &&
     content.value.trim() === ''
 )
 
-function clearDebounce(): void {
-  if (debounceTimer !== null) {
-    clearTimeout(debounceTimer)
-    debounceTimer = null
+function buildNextActionText(): string {
+  const items = [...nextActions.value]
+  const pending = newActionText.value.trim()
+  if (pending !== '') {
+    items.push({ id: 'pending', text: pending, done: false })
   }
+  return serializeChecklist(items)
 }
 
 interface DraftSnapshot {
@@ -96,8 +122,15 @@ interface DraftSnapshot {
 function captureDraft(): DraftSnapshot {
   return {
     currentObjective: currentObjective.value,
-    nextAction: nextAction.value,
+    nextAction: buildNextActionText(),
     content: content.value
+  }
+}
+
+function clearDebounce(): void {
+  if (debounceTimer !== null) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
   }
 }
 
@@ -165,7 +198,7 @@ async function flush(
   }
 }
 
-function onInput(): void {
+function scheduleSave(): void {
   if (props.readonly) return
   dirty.value = true
   saveError.value = ''
@@ -177,10 +210,220 @@ function onInput(): void {
   }, AUTOSAVE_DEBOUNCE_MS)
 }
 
+function onObjectiveInput(): void {
+  autoResizeObjective()
+  scheduleSave()
+}
+
+function onObjectiveKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault()
+    newActionEl.value?.focus()
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Next actions checklist
+// ---------------------------------------------------------------------------
+
+function addAction(): boolean {
+  const text = newActionText.value.trim()
+  if (text === '') return false
+  localActionCounter += 1
+  nextActions.value.push({
+    id: `added-${localActionCounter}`,
+    text,
+    done: false
+  })
+  newActionText.value = ''
+  scheduleSave()
+  return true
+}
+
+function onNewActionKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    addAction()
+  }
+}
+
+function onNewActionBlur(): void {
+  if (newActionText.value.trim() !== '') {
+    addAction()
+  }
+  void flush(activeWorkspaceId)
+}
+
+function toggleAction(item: ChecklistItem): void {
+  if (props.readonly) return
+  item.done = !item.done
+  scheduleSave()
+}
+
+function removeAction(id: string): void {
+  if (props.readonly) return
+  nextActions.value = nextActions.value.filter((item) => item.id !== id)
+  scheduleSave()
+}
+
+function clearDoneActions(): void {
+  if (props.readonly) return
+  nextActions.value = nextActions.value.filter((item) => !item.done)
+  scheduleSave()
+}
+
+function onActionTextBlur(item: ChecklistItem): void {
+  if (item.text.trim() === '') {
+    removeAction(item.id)
+  }
+  void flush(activeWorkspaceId)
+}
+
+// ---------------------------------------------------------------------------
+// Markdown editor helpers: toolbar, smart Enter, Tab, Ctrl+E, preview clicks
+// ---------------------------------------------------------------------------
+
+function wrapSelection(prefix: string, suffix: string, placeholder: string): void {
+  const el = contentEl.value
+  if (el === null) return
+  const start = el.selectionStart
+  const end = el.selectionEnd
+  const selected = content.value.slice(start, end)
+  const inner = selected || placeholder
+  const replacement = `${prefix}${inner}${suffix}`
+  content.value = content.value.slice(0, start) + replacement + content.value.slice(end)
+  scheduleSave()
+  void nextTick(() => {
+    el.focus()
+    const selectStart = start + prefix.length
+    el.setSelectionRange(selectStart, selectStart + inner.length)
+  })
+}
+
+function insertLinePrefix(prefix: string): void {
+  const el = contentEl.value
+  if (el === null) return
+  const start = el.selectionStart
+  const lineStart = content.value.lastIndexOf('\n', start - 1) + 1
+  content.value = content.value.slice(0, lineStart) + prefix + content.value.slice(lineStart)
+  scheduleSave()
+  void nextTick(() => {
+    el.focus()
+    const cursor = start + prefix.length
+    el.setSelectionRange(cursor, cursor)
+  })
+}
+
+function onContentKeydown(event: KeyboardEvent): void {
+  const el = contentEl.value
+  if (el === null) return
+
+  if (event.key === 'Tab') {
+    event.preventDefault()
+    const start = el.selectionStart
+    const end = el.selectionEnd
+    content.value = `${content.value.slice(0, start)}  ${content.value.slice(end)}`
+    scheduleSave()
+    void nextTick(() => el.setSelectionRange(start + 2, start + 2))
+    return
+  }
+
+  if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+    const start = el.selectionStart
+    const end = el.selectionEnd
+    if (start !== end) return
+
+    const lineStart = content.value.lastIndexOf('\n', start - 1) + 1
+    const currentLine = content.value.slice(lineStart, start)
+
+    // Empty bullet or task line: clear the prefix instead of stacking empty bullets.
+    if (/^(\s*)([-*+]\s+(?:\[[ xX]\]\s+)?)$/.test(currentLine)) {
+      event.preventDefault()
+      content.value = content.value.slice(0, lineStart) + content.value.slice(start)
+      scheduleSave()
+      void nextTick(() => el.setSelectionRange(lineStart, lineStart))
+      return
+    }
+
+    // Task list line: continue with a fresh unchecked box.
+    const taskMatch = /^(\s*)([-*+])\s+\[[ xX]\]\s+/.exec(currentLine)
+    if (taskMatch !== null) {
+      event.preventDefault()
+      const nextPrefix = `\n${taskMatch[1] ?? ''}${taskMatch[2] ?? '-'} [ ] `
+      content.value = content.value.slice(0, start) + nextPrefix + content.value.slice(end)
+      scheduleSave()
+      const cursor = start + nextPrefix.length
+      void nextTick(() => el.setSelectionRange(cursor, cursor))
+      return
+    }
+
+    // Plain bullet line: continue with the same bullet.
+    const bulletMatch = /^(\s*)([-*+])\s+/.exec(currentLine)
+    if (bulletMatch !== null) {
+      event.preventDefault()
+      const nextPrefix = `\n${bulletMatch[1] ?? ''}${bulletMatch[2] ?? '-'} `
+      content.value = content.value.slice(0, start) + nextPrefix + content.value.slice(end)
+      scheduleSave()
+      const cursor = start + nextPrefix.length
+      void nextTick(() => el.setSelectionRange(cursor, cursor))
+    }
+  }
+}
+
+function togglePreview(): void {
+  preview.value = !preview.value
+  if (!preview.value && !props.readonly) {
+    void nextTick(() => contentEl.value?.focus())
+  }
+}
+
+function onPanelKeydown(event: KeyboardEvent): void {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e') {
+    event.preventDefault()
+    togglePreview()
+  }
+}
+
+function onPreviewClick(event: MouseEvent): void {
+  const target = event.target as HTMLElement | null
+  if (target === null) return
+
+  // Interactive task checkbox inside Markdown preview.
+  if (target.tagName === 'INPUT' && (target as HTMLInputElement).type === 'checkbox') {
+    event.stopPropagation()
+    if (props.readonly) {
+      event.preventDefault()
+      return
+    }
+    const container = previewEl.value
+    if (container === null) return
+    const boxes = Array.from(container.querySelectorAll('input[type="checkbox"]'))
+    const index = boxes.indexOf(target as HTMLInputElement)
+    if (index !== -1) {
+      content.value = toggleMarkdownTask(content.value, index)
+      scheduleSave()
+    }
+    return
+  }
+
+  // Clicking a link should not switch modes.
+  if (target.closest('a') !== null) return
+
+  // Clicking anywhere else in editable preview jumps straight into editing.
+  if (!props.readonly) {
+    preview.value = false
+    void nextTick(() => contentEl.value?.focus())
+  }
+}
+
 function onBlur(): void {
   if (props.readonly) return
   void flush(activeWorkspaceId)
 }
+
+onMounted(() => {
+  autoResizeObjective()
+})
 
 watch(
   () => props.workspaceId,
@@ -207,13 +450,22 @@ watch(
 
 onBeforeRouteLeave(async () => {
   if (!props.readonly) {
+    if (newActionText.value.trim() !== '') {
+      addAction()
+    }
     await flush(activeWorkspaceId)
   }
 })
 
 onBeforeUnmount(() => {
   if (!props.readonly) {
-    void flush(activeWorkspaceId)
+    if (newActionText.value.trim() !== '') {
+      const draft = captureDraft()
+      dirty.value = false
+      void flush(activeWorkspaceId, draft)
+    } else {
+      void flush(activeWorkspaceId)
+    }
   }
 })
 </script>
@@ -223,33 +475,66 @@ onBeforeUnmount(() => {
     data-testid="notes-panel"
     :data-readonly="props.readonly ? 'true' : 'false'"
     class="rounded-xl border border-slate-800 bg-slate-900/40 p-4"
+    @keydown="onPanelKeydown"
   >
+    <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Notes</h3>
+      <div class="flex items-center gap-2.5">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Notes</h3>
 
-      <div class="flex items-center gap-2">
         <template v-if="!props.readonly">
-          <span v-if="saving" data-testid="notes-saving" class="text-xs text-slate-400">
+          <span
+            v-if="saving"
+            data-testid="notes-saving"
+            class="inline-flex items-center gap-1.5 text-xs text-sky-400"
+          >
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" />
             Saving…
+          </span>
+          <span
+            v-else-if="dirty"
+            data-testid="notes-unsaved"
+            class="inline-flex items-center gap-1.5 text-xs text-amber-400"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-400" />
+            Unsaved
           </span>
           <span
             v-else-if="savedTimeLabel !== ''"
             data-testid="notes-saved-at"
-            class="text-xs text-slate-500"
+            class="inline-flex items-center gap-1.5 text-xs text-slate-400"
           >
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
             {{ savedTimeLabel }}
           </span>
         </template>
+      </div>
 
+      <div
+        v-if="!isReadonlyEmpty"
+        role="group"
+        aria-label="Notes view mode"
+        class="inline-flex rounded-md border border-slate-700/80 bg-slate-950/60 p-0.5"
+      >
         <button
-          v-if="!isReadonlyEmpty"
+          type="button"
+          :aria-pressed="!preview ? 'true' : 'false'"
+          class="rounded px-2 py-0.5 text-xs transition-colors"
+          :class="!preview ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'"
+          @click="preview && togglePreview()"
+        >
+          Plain text
+        </button>
+        <button
           type="button"
           data-testid="notes-preview-toggle"
           :aria-pressed="preview ? 'true' : 'false'"
-          class="rounded-md border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-600 hover:bg-slate-800"
-          @click="preview = !preview"
+          title="Toggle Markdown preview (Ctrl+E)"
+          class="rounded px-2 py-0.5 text-xs transition-colors"
+          :class="preview ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'"
+          @click="togglePreview"
         >
-          {{ preview ? 'Plain text' : 'Preview' }}
+          Preview
         </button>
       </div>
     </div>
@@ -258,7 +543,7 @@ onBeforeUnmount(() => {
       {{ saveError }}
     </p>
 
-    <!-- Read-only empty state (Home's Continue working card). -->
+    <!-- Read-only empty state (Home's Continue working card) -->
     <p
       v-if="isReadonlyEmpty"
       data-testid="continue-no-note"
@@ -267,32 +552,54 @@ onBeforeUnmount(() => {
       This session has no note.
     </p>
 
-    <!-- Read-only fields -->
+    <!-- Read-only view (Home's Continue working card) -->
     <div v-else-if="props.readonly" class="mt-3 space-y-3">
-      <div v-if="currentObjective.trim() !== ''">
-        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+      <div
+        v-if="currentObjective.trim() !== ''"
+        class="rounded-lg border border-sky-500/20 bg-sky-500/[0.06] px-3 py-2"
+      >
+        <p class="text-[11px] font-medium uppercase tracking-wider text-sky-400/80">
           Current objective
         </p>
-        <p data-testid="notes-objective" class="mt-0.5 text-sm text-slate-200">
+        <p data-testid="notes-objective" class="mt-0.5 text-sm font-medium text-slate-100">
           {{ currentObjective }}
         </p>
       </div>
 
-      <div v-if="nextAction.trim() !== ''">
+      <div v-if="nextActions.length > 0">
         <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-          Next action
+          Next actions
         </p>
-        <p data-testid="notes-next-action" class="mt-0.5 text-sm text-slate-200">
-          {{ nextAction }}
-        </p>
+        <ul data-testid="notes-next-actions" class="mt-1.5 space-y-1">
+          <li
+            v-for="item in nextActions"
+            :key="item.id"
+            class="flex items-start gap-2 text-sm"
+            :class="item.done ? 'text-slate-500 line-through' : 'text-slate-200'"
+          >
+            <span
+              class="mt-1 inline-block h-3.5 w-3.5 shrink-0 rounded border text-center text-[10px] leading-3"
+              :class="
+                item.done
+                  ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300'
+                  : 'border-slate-600'
+              "
+            >
+              {{ item.done ? '✓' : '' }}
+            </span>
+            <span>{{ item.text }}</span>
+          </li>
+        </ul>
       </div>
 
       <div v-if="content.trim() !== ''">
         <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Notes</p>
         <div
           v-if="preview"
+          ref="previewEl"
           data-testid="notes-preview"
           class="aureon-markdown mt-1 text-sm text-slate-300"
+          @click="onPreviewClick"
           v-html="renderedMarkdown"
         />
         <p
@@ -305,55 +612,182 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Editable fields (Workspace Overview) -->
-    <div v-else class="mt-3 space-y-3">
-      <label class="block">
-        <span class="text-xs font-medium text-slate-400">Current objective</span>
-        <input
-          v-model="currentObjective"
-          type="text"
-          maxlength="1000"
-          data-testid="notes-objective"
-          placeholder="What are you working towards?"
-          class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950/70 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
-          @input="onInput"
-          @blur="onBlur"
-        />
-      </label>
+    <!-- Editable view (Workspace Overview) -->
+    <div v-else class="mt-3 space-y-4">
+      <!-- Current objective: focus callout -->
+      <div
+        class="rounded-lg border border-sky-500/20 bg-sky-500/[0.06] px-3.5 py-2.5 focus-within:border-sky-400/60"
+      >
+        <label class="block">
+          <span class="text-[11px] font-medium uppercase tracking-wider text-sky-400/90">
+            Current objective
+          </span>
+          <textarea
+            ref="objectiveEl"
+            v-model="currentObjective"
+            rows="1"
+            maxlength="1000"
+            data-testid="notes-objective"
+            placeholder="What is the main goal for this workspace?"
+            class="mt-1 block w-full resize-none overflow-hidden bg-transparent text-sm font-medium text-slate-100 placeholder:font-normal placeholder:text-slate-500 focus:outline-none"
+            @input="onObjectiveInput"
+            @keydown="onObjectiveKeydown"
+            @blur="onBlur"
+          />
+        </label>
+      </div>
 
-      <label class="block">
-        <span class="text-xs font-medium text-slate-400">Next action</span>
-        <input
-          v-model="nextAction"
-          type="text"
-          maxlength="1000"
-          data-testid="notes-next-action"
-          placeholder="What is the very next step?"
-          class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950/70 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
-          @input="onInput"
-          @blur="onBlur"
-        />
-      </label>
+      <!-- Next actions: interactive checklist -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-400">Next actions</span>
+          <div v-if="nextActions.length > 0" class="flex items-center gap-2 text-xs">
+            <span class="text-slate-500">{{ doneCount }}/{{ nextActions.length }} done</span>
+            <button
+              v-if="doneCount > 0"
+              type="button"
+              data-testid="next-action-clear-done"
+              class="text-slate-400 hover:text-slate-200"
+              @click="clearDoneActions"
+            >
+              Clear done
+            </button>
+          </div>
+        </div>
 
-      <div>
-        <span class="block text-xs font-medium text-slate-400">Notes</span>
+        <ul v-if="nextActions.length > 0" data-testid="notes-next-actions" class="space-y-1.5">
+          <li
+            v-for="item in nextActions"
+            :key="item.id"
+            data-testid="next-action-item"
+            class="group flex items-center gap-2 rounded-md border border-slate-800/80 bg-slate-950/50 px-2.5 py-1.5"
+          >
+            <input
+              type="checkbox"
+              :checked="item.done"
+              data-testid="next-action-checkbox"
+              class="h-3.5 w-3.5 shrink-0 cursor-pointer accent-sky-500"
+              @change="toggleAction(item)"
+            />
+            <input
+              v-model="item.text"
+              type="text"
+              maxlength="300"
+              data-testid="next-action-text"
+              class="min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
+              :class="item.done ? 'text-slate-500 line-through' : 'text-slate-200'"
+              @input="scheduleSave"
+              @blur="onActionTextBlur(item)"
+            />
+            <button
+              type="button"
+              data-testid="next-action-remove"
+              aria-label="Remove next action"
+              class="shrink-0 rounded px-1 text-xs text-slate-500 opacity-0 transition-opacity hover:text-red-300 group-hover:opacity-100 focus:opacity-100"
+              @click="removeAction(item.id)"
+            >
+              ×
+            </button>
+          </li>
+        </ul>
+
+        <div
+          class="flex items-center gap-2 rounded-md border border-dashed border-slate-700/80 bg-slate-950/40 px-2.5 py-1.5 focus-within:border-sky-500/70 focus-within:border-solid"
+        >
+          <span class="text-xs text-slate-500">+</span>
+          <input
+            ref="newActionEl"
+            v-model="newActionText"
+            type="text"
+            maxlength="300"
+            data-testid="notes-next-action"
+            placeholder="Add a next action and press Enter…"
+            class="min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none"
+            @input="scheduleSave"
+            @keydown="onNewActionKeydown"
+            @blur="onNewActionBlur"
+          />
+        </div>
+      </div>
+
+      <!-- Markdown notes body -->
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-400">Notes</span>
+
+          <!-- Compact formatting toolbar (only when writing) -->
+          <div
+            v-if="!preview"
+            role="toolbar"
+            aria-label="Markdown formatting"
+            class="flex items-center gap-0.5 text-xs text-slate-400"
+          >
+            <button
+              type="button"
+              title="Bold"
+              class="rounded px-1.5 py-0.5 font-semibold hover:bg-slate-800 hover:text-slate-100"
+              @click="wrapSelection('**', '**', 'bold')"
+            >
+              B
+            </button>
+            <button
+              type="button"
+              title="Italic"
+              class="rounded px-1.5 py-0.5 italic hover:bg-slate-800 hover:text-slate-100"
+              @click="wrapSelection('*', '*', 'italic')"
+            >
+              I
+            </button>
+            <button
+              type="button"
+              title="Inline code"
+              class="rounded px-1.5 py-0.5 font-mono text-[11px] hover:bg-slate-800 hover:text-slate-100"
+              @click="wrapSelection('`', '`', 'code')"
+            >
+              &lt;/&gt;
+            </button>
+            <button
+              type="button"
+              title="Bullet list"
+              class="rounded px-1.5 py-0.5 hover:bg-slate-800 hover:text-slate-100"
+              @click="insertLinePrefix('- ')"
+            >
+              • List
+            </button>
+            <button
+              type="button"
+              title="Task item"
+              class="rounded px-1.5 py-0.5 hover:bg-slate-800 hover:text-slate-100"
+              @click="insertLinePrefix('- [ ] ')"
+            >
+              ☑ Task
+            </button>
+          </div>
+          <span v-else class="text-[11px] text-slate-500">Click preview to edit · Ctrl+E</span>
+        </div>
+
         <div
           v-if="preview"
+          ref="previewEl"
           data-testid="notes-preview"
-          class="aureon-markdown mt-1 min-h-32 rounded-md border border-slate-800 bg-slate-950/50 px-3 py-2 text-sm text-slate-200"
+          class="aureon-markdown min-h-40 cursor-text rounded-lg border border-slate-800 bg-slate-950/50 px-3.5 py-2.5 text-sm text-slate-200 hover:border-slate-700"
+          @click="onPreviewClick"
         >
           <div v-if="renderedMarkdown !== ''" v-html="renderedMarkdown" />
-          <p v-else class="text-slate-500">Nothing to preview yet.</p>
+          <p v-else class="text-slate-500">Nothing to preview yet. Click here to start writing.</p>
         </div>
+
         <textarea
           v-else
+          ref="contentEl"
           v-model="content"
-          rows="6"
+          rows="7"
           maxlength="200000"
           data-testid="notes-content"
-          placeholder="Where you left off. Plain text or basic Markdown."
-          class="mt-1 w-full resize-y rounded-md border border-slate-700 bg-slate-950/70 px-2.5 py-2 text-sm leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
-          @input="onInput"
+          placeholder="Where you left off. Supports plain text, Markdown, bullets (- ), and tasks (- [ ] )."
+          class="block w-full resize-y rounded-lg border border-slate-700/80 bg-slate-950/70 px-3 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+          @input="scheduleSave"
+          @keydown="onContentKeydown"
           @blur="onBlur"
         />
       </div>

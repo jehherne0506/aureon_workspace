@@ -79,3 +79,13 @@ body {
   font-weight: 600;
   color: #f8fafc;
 }
+.aureon-markdown input[type="checkbox"] {
+  margin-right: 0.45rem;
+  vertical-align: middle;
+  accent-color: #0ea5e9;
+  cursor: pointer;
+}
+.aureon-markdown li:has(> input[type="checkbox"]) {
+  list-style-type: none;
+  margin-left: -1.1rem;
+}

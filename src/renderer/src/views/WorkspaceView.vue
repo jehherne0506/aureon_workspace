@@ -338,20 +338,6 @@ watch(
         class="grid gap-6 lg:grid-cols-3"
       >
         <div class="space-y-6 lg:col-span-2">
-          <section class="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-            <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">About</h3>
-            <p
-              v-if="workspace.description"
-              data-testid="overview-description"
-              class="mt-2 text-sm leading-relaxed text-slate-300"
-            >
-              {{ workspace.description }}
-            </p>
-            <p v-else class="mt-2 text-sm text-slate-500">
-              No description yet. Edit the workspace from the Workspaces screen to add one.
-            </p>
-          </section>
-
           <section class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Launch</h3>
@@ -415,11 +401,32 @@ watch(
           <!-- The Launch in progress or just finished: steps, Cancel, Retry/Skip, Stop. -->
           <LaunchPanel :workspace-id="workspace.id" title="Launch result" />
 
+          <!-- Workspace Notes: focus objective, next actions checklist and Markdown body. -->
+          <NotesPanel
+            :workspace-id="workspace.id"
+            :note="workspace.note"
+            @saved="onNoteSaved"
+          />
+
           <!-- Owned processes: the commands Aureon started and may stop. -->
           <RunningPanel title="Running" />
         </div>
 
         <div class="space-y-4">
+          <section class="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+            <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">About</h3>
+            <p
+              v-if="workspace.description"
+              data-testid="overview-description"
+              class="mt-2 text-sm leading-relaxed text-slate-300"
+            >
+              {{ workspace.description }}
+            </p>
+            <p v-else class="mt-2 text-sm text-slate-500">
+              No description yet. Edit the workspace from the Workspaces screen to add one.
+            </p>
+          </section>
+
           <section class="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
             <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Items</h3>
             <ul class="mt-3 space-y-1">
@@ -438,12 +445,6 @@ watch(
               </li>
             </ul>
           </section>
-
-          <NotesPanel
-            :workspace-id="workspace.id"
-            :note="workspace.note"
-            @saved="onNoteSaved"
-          />
 
           <section
             data-testid="overview-sessions-placeholder"
