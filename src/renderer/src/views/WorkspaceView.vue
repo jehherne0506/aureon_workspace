@@ -3,7 +3,7 @@
  * Workspace detail: one header and five tabs.
  *
  *   Overview      description, Launch button + result, the Running panel, item
- *                 counts, the Notes and last-sessions placeholders
+ *                 counts, the Notes panel and the last-sessions placeholder
  *   Applications  Application items with their editor
  *   Resources     Folder and Website items with their editors
  *   Commands      Command items with their editor
@@ -17,7 +17,7 @@
  * command that is still running, and the summary line (P8).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { LaunchMode, WorkspaceDetail, WorkspaceItem } from '@shared/types'
+import type { LaunchMode, Note, WorkspaceDetail, WorkspaceItem } from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ApplicationEditor from '../components/ApplicationEditor.vue'
 import CommandEditor from '../components/CommandEditor.vue'
@@ -25,6 +25,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import FolderEditor from '../components/FolderEditor.vue'
 import ItemRow from '../components/ItemRow.vue'
 import LaunchPanel from '../components/LaunchPanel.vue'
+import NotesPanel from '../components/NotesPanel.vue'
 import RunningPanel from '../components/RunningPanel.vue'
 import WebsiteEditor from '../components/WebsiteEditor.vue'
 import { api, describeError } from '../services/api'
@@ -240,6 +241,12 @@ async function startLaunch(): Promise<void> {
   }
 }
 
+function onNoteSaved(note: Note): void {
+  if (workspace.value !== null) {
+    workspace.value.note = note
+  }
+}
+
 onMounted(() => {
   void load()
 })
@@ -432,15 +439,11 @@ watch(
             </ul>
           </section>
 
-          <section
-            data-testid="notes-placeholder"
-            class="rounded-xl border border-dashed border-slate-800 p-4"
-          >
-            <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Notes</h3>
-            <p class="mt-2 text-sm text-slate-500">
-              The Note — current objective, next action and the markdown body — arrives in P9.
-            </p>
-          </section>
+          <NotesPanel
+            :workspace-id="workspace.id"
+            :note="workspace.note"
+            @saved="onNoteSaved"
+          />
 
           <section
             data-testid="overview-sessions-placeholder"

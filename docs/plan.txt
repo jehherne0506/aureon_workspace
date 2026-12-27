@@ -865,7 +865,7 @@ NOT IN THIS PART: nothing new. v0.2 items are section 8.
 [x] P6  commands: shell execution, approval, owned processes
 [x] P7  launch engine: sequential/parallel, progress, cancel
 [x] P8  launch UX: progress panel, result, last-opened
-[ ] P9  notes: autosave, markdown preview
+[x] P9  notes: autosave, markdown preview
 [ ] P10 sessions: save, list, detail
 [ ] P11 restore: preview, run, report
 [ ] P12 tray, global shortcut, launcher window, startup
