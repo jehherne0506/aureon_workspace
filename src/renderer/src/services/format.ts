@@ -3,6 +3,15 @@
  * Timestamps arrive as UTC ISO strings; everything shown here is local time.
  */
 
+/** "18:04" — local 24-hour HH:MM time. Empty for a bad value. */
+export function formatTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
 /** "26 Dec 2026, 18:04" — the full local date and time. Empty for a bad value. */
 export function formatDateTime(iso: string): string {
   const date = new Date(iso)

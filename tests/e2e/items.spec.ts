@@ -50,7 +50,7 @@ test.describe('workspace items', () => {
     for (const tab of ['overview', 'applications', 'resources', 'commands', 'sessions']) {
       await expect(page.getByTestId(`workspace-tab-${tab}`)).toBeVisible()
     }
-    await expect(page.getByTestId('notes-placeholder')).toBeVisible()
+    await expect(page.getByTestId('notes-panel')).toBeVisible()
     await expect(page.getByTestId('overview-sessions-placeholder')).toBeVisible()
 
     // --- Applications -----------------------------------------------------

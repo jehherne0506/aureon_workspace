@@ -9,9 +9,10 @@ import { useRouter } from 'vue-router'
 import type { SessionDetail, SessionSummary, Workspace } from '@shared/types'
 import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
+import NotesPanel from '../components/NotesPanel.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
-import { excerpt, formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
+import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
 import { preferredLaunchMode } from '../services/launchView'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
@@ -37,13 +38,6 @@ const isEmpty = computed(() => store.loaded && store.all.length === 0)
 const latestWorkspaceName = computed(() => {
   if (latest.value === null) return ''
   return store.all.find((workspace) => workspace.id === latest.value?.workspaceId)?.name ?? 'Unknown workspace'
-})
-
-const latestExcerpt = computed(() => {
-  if (latest.value === null) return ''
-  const note = latest.value.note
-  const text = note.content.trim() || note.nextAction.trim() || note.currentObjective.trim()
-  return excerpt(text)
 })
 
 async function load(): Promise<void> {
@@ -172,16 +166,9 @@ onMounted(() => {
               >
                 {{ latest.description }}
               </p>
-              <p
-                v-if="latestExcerpt !== ''"
-                data-testid="continue-excerpt"
-                class="mt-3 line-clamp-2 max-w-2xl border-l-2 border-slate-700 pl-3 text-sm text-slate-300"
-              >
-                {{ latestExcerpt }}
-              </p>
-              <p v-else data-testid="continue-no-note" class="mt-3 text-sm text-slate-500">
-                This session has no note.
-              </p>
+              <div class="mt-4">
+                <NotesPanel :note="latest.note" readonly />
+              </div>
             </div>
 
             <div class="flex shrink-0 flex-col items-end gap-2">
