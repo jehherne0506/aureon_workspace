@@ -85,6 +85,55 @@ const notePresent = computed(() =>
   preview.value !== null ? hasSessionNote(preview.value.session.note) : false
 )
 
+const resultTiles = computed(() => {
+  if (finishedResult.value === null) return []
+  const c = finishedResult.value.counts
+  return [
+    {
+      key: 'opened',
+      label: 'Opened',
+      testId: 'restore-count-opened',
+      count: c.opened,
+      boxClass:
+        c.opened > 0
+          ? 'border-emerald-500/30 bg-emerald-500/10'
+          : 'border-slate-800 bg-slate-950/50',
+      valueClass: c.opened > 0 ? 'text-emerald-300' : 'text-slate-400'
+    },
+    {
+      key: 'failed',
+      label: 'Failed',
+      testId: 'restore-count-failed',
+      count: c.failed,
+      boxClass:
+        c.failed > 0 ? 'border-red-500/35 bg-red-500/10' : 'border-slate-800 bg-slate-950/50',
+      valueClass: c.failed > 0 ? 'text-red-300' : 'text-slate-400'
+    },
+    {
+      key: 'skipped',
+      label: 'Skipped',
+      testId: 'restore-count-skipped',
+      count: c.skipped,
+      boxClass:
+        c.skipped > 0
+          ? 'border-amber-400/30 bg-amber-400/10'
+          : 'border-slate-800 bg-slate-950/50',
+      valueClass: c.skipped > 0 ? 'text-amber-300' : 'text-slate-400'
+    },
+    {
+      key: 'stillRunning',
+      label: 'Still running',
+      testId: 'restore-count-still-running',
+      count: c.stillRunning,
+      boxClass:
+        c.stillRunning > 0
+          ? 'border-sky-500/30 bg-sky-500/10'
+          : 'border-slate-800 bg-slate-950/50',
+      valueClass: c.stillRunning > 0 ? 'text-sky-300' : 'text-slate-400'
+    }
+  ]
+})
+
 async function loadPreview(): Promise<void> {
   loading.value = true
   loadError.value = ''
@@ -425,8 +474,8 @@ watch(
                   Missing ({{ groups.missing.length }})
                 </h3>
                 <p class="mt-0.5 text-xs text-red-200/80">
-                  These items cannot be opened right now. Restore will still open the rest and
-                  report these as failed.
+                  These items cannot be opened right now. Restore will still open the rest. These
+                  steps will be reported as failed.
                 </p>
               </div>
             </div>
@@ -469,8 +518,8 @@ watch(
           <p v-if="groups.disabledCount > 0" class="text-xs text-slate-500">
             {{
               groups.disabledCount === 1
-                ? '1 disabled item from when this session was saved is left out.'
-                : `${groups.disabledCount} disabled items from when this session was saved are left out.`
+                ? '1 item was disabled when you saved this session and is left out.'
+                : `${groups.disabledCount} items were disabled when you saved this session and are left out.`
             }}
           </p>
 
@@ -511,76 +560,18 @@ watch(
             class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
           >
             <div
+              v-for="tile in resultTiles"
+              :key="tile.key"
               class="rounded-lg border px-3 py-2"
-              :class="
-                finishedResult.counts.opened > 0
-                  ? 'border-emerald-500/30 bg-emerald-500/10'
-                  : 'border-slate-800 bg-slate-950/50'
-              "
+              :class="tile.boxClass"
             >
-              <p class="text-[11px] uppercase tracking-wider text-slate-400">Opened</p>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400">{{ tile.label }}</p>
               <p
-                data-testid="restore-count-opened"
+                :data-testid="tile.testId"
                 class="mt-0.5 text-lg font-semibold"
-                :class="finishedResult.counts.opened > 0 ? 'text-emerald-300' : 'text-slate-400'"
+                :class="tile.valueClass"
               >
-                {{ finishedResult.counts.opened }}
-              </p>
-            </div>
-
-            <div
-              class="rounded-lg border px-3 py-2"
-              :class="
-                finishedResult.counts.failed > 0
-                  ? 'border-red-500/35 bg-red-500/10'
-                  : 'border-slate-800 bg-slate-950/50'
-              "
-            >
-              <p class="text-[11px] uppercase tracking-wider text-slate-400">Failed</p>
-              <p
-                data-testid="restore-count-failed"
-                class="mt-0.5 text-lg font-semibold"
-                :class="finishedResult.counts.failed > 0 ? 'text-red-300' : 'text-slate-400'"
-              >
-                {{ finishedResult.counts.failed }}
-              </p>
-            </div>
-
-            <div
-              class="rounded-lg border px-3 py-2"
-              :class="
-                finishedResult.counts.skipped > 0
-                  ? 'border-amber-400/30 bg-amber-400/10'
-                  : 'border-slate-800 bg-slate-950/50'
-              "
-            >
-              <p class="text-[11px] uppercase tracking-wider text-slate-400">Skipped</p>
-              <p
-                data-testid="restore-count-skipped"
-                class="mt-0.5 text-lg font-semibold"
-                :class="finishedResult.counts.skipped > 0 ? 'text-amber-300' : 'text-slate-400'"
-              >
-                {{ finishedResult.counts.skipped }}
-              </p>
-            </div>
-
-            <div
-              class="rounded-lg border px-3 py-2"
-              :class="
-                finishedResult.counts.stillRunning > 0
-                  ? 'border-sky-500/30 bg-sky-500/10'
-                  : 'border-slate-800 bg-slate-950/50'
-              "
-            >
-              <p class="text-[11px] uppercase tracking-wider text-slate-400">Still running</p>
-              <p
-                data-testid="restore-count-still-running"
-                class="mt-0.5 text-lg font-semibold"
-                :class="
-                  finishedResult.counts.stillRunning > 0 ? 'text-sky-300' : 'text-slate-400'
-                "
-              >
-                {{ finishedResult.counts.stillRunning }}
+                {{ tile.count }}
               </p>
             </div>
           </div>

@@ -107,6 +107,17 @@ describe('restoreView helpers', () => {
     expect(groups.totalPlanned).toBe(4)
   })
 
+  it('routes a step with willRun=false and no problem into missing with a fallback reason', () => {
+    const preview: RestorePreview = {
+      session: makeSession(),
+      steps: [{ index: 0, kind: 'website', name: 'Bad URL', willRun: false }]
+    }
+    const groups = groupPreviewSteps(preview)
+    expect(groups.willOpen).toHaveLength(0)
+    expect(groups.missing).toHaveLength(1)
+    expect(groups.missing[0]?.reason).toContain('invalid settings')
+  })
+
   it('detects whether a session note has content', () => {
     expect(hasSessionNote({ currentObjective: '', nextAction: '   ', content: '\n' })).toBe(false)
     expect(hasSessionNote({ currentObjective: 'Ship P11', nextAction: '', content: '' })).toBe(true)

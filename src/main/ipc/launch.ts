@@ -38,12 +38,12 @@ import { IpcFailure, type Handle } from './handle'
 /**
  * Launch and command channels.
  *
- * A Launch runs in the background and reports through the launch:progress
- * and launch:result events. `launch:start` plans the enabled items
- * (engine/plan.ts) and runs them with the P7 engine, sequential or parallel:
- * the mode is the argument when the renderer chose one, else the stored
- * `defaultLaunchMode` preference. Capabilities this part does not have say so
- * with NOT_IMPLEMENTED until their part lands (Session Restore is P11).
+ * A Launch (or Session Restore) runs in the background and reports through the
+ * launch:progress and launch:result events. `launch:start` plans a workspace's
+ * enabled items (engine/plan.ts); `launch:restore` plans a saved session's
+ * frozen snapshot (engine/restore.ts) and writes nothing back. Both run
+ * through the P7 engine, sequential or parallel: the mode is the argument when
+ * the renderer chose one, else the stored `defaultLaunchMode` preference.
  *
  * Every Launch started in this session is tracked by launchId so the Launch
  * can be cancelled while it runs and retried or skipped once it has finished:
@@ -89,6 +89,49 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     updateItem(deps.db, item.id, { configuration: { ...stored.data, autoRun: true } })
   }
 
+  const startTrackedLaunch = (input: {
+    workspaceId: string
+    steps: PlanStep[]
+    requestedMode?: LaunchMode
+    persistApproval: boolean
+    label: 'launch' | 'restore'
+  }): { launchId: string } => {
+    const preferred = getPreference(deps.db, 'defaultLaunchMode', 'sequential')
+    const mode: LaunchMode = resolveLaunchMode(input.requestedMode, preferred)
+
+    const launchId = randomUUID()
+    const record = records.start(launchId, input.workspaceId, mode)
+    const abort = new AbortController()
+    launches.set(launchId, {
+      launchId,
+      record,
+      steps: input.steps,
+      abort,
+      persistApproval: input.persistApproval
+    })
+
+    // The reply carries the id at once; the outcome arrives on launch:result.
+    void runLaunch({
+      launchId,
+      steps: input.steps,
+      mode,
+      record,
+      signal: abort.signal,
+      deps: deps.stepDeps,
+      command: commandRuntime,
+      approval: approvals,
+      onApproved: input.persistApproval ? approveAlways : undefined,
+      canAlwaysAllow: input.persistApproval,
+      onProgress: (event) => events.launchProgress(event)
+    })
+      .then((result) => events.launchResult(result))
+      .catch((error: unknown) => {
+        console.error(`[aureon] ${input.label} failed unexpectedly:`, error)
+      })
+
+    return { launchId }
+  }
+
   handle(IPC.launch.start, launchStartSchema, async (input) => {
     const workspace = getWorkspace(deps.db, input.workspaceId)
     if (workspace === null) {
@@ -106,34 +149,14 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
       )
     }
 
-    const preferred = getPreference(deps.db, 'defaultLaunchMode', 'sequential')
-    const mode: LaunchMode = resolveLaunchMode(input.mode, preferred)
     touchLastOpened(deps.db, workspace.id)
-
-    const launchId = randomUUID()
-    const record = records.start(launchId, workspace.id, mode)
-    const abort = new AbortController()
-    launches.set(launchId, { launchId, record, steps, abort, persistApproval: true })
-
-    // The reply carries the id at once; the outcome arrives on launch:result.
-    void runLaunch({
-      launchId,
+    return startTrackedLaunch({
+      workspaceId: workspace.id,
       steps,
-      mode,
-      record,
-      signal: abort.signal,
-      deps: deps.stepDeps,
-      command: commandRuntime,
-      approval: approvals,
-      onApproved: approveAlways,
-      onProgress: (event) => events.launchProgress(event)
+      requestedMode: input.mode,
+      persistApproval: true,
+      label: 'launch'
     })
-      .then((result) => events.launchResult(result))
-      .catch((error: unknown) => {
-        console.error('[aureon] launch failed unexpectedly:', error)
-      })
-
-    return { launchId }
   })
 
   handle(IPC.launch.restore, launchRestoreSchema, async (input) => {
@@ -152,33 +175,14 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
       )
     }
 
-    const preferred = getPreference(deps.db, 'defaultLaunchMode', 'sequential')
-    const mode: LaunchMode = resolveLaunchMode(undefined, preferred)
-
-    const launchId = randomUUID()
-    const record = records.start(launchId, session.workspaceId, mode)
-    const abort = new AbortController()
-    launches.set(launchId, { launchId, record, steps, abort, persistApproval: false })
-
     // Restore runs strictly on the saved snapshot and writes nothing back
     // to the Workspace or the Session (GLOSSARY, ADR 0008, ADR 0013).
-    void runLaunch({
-      launchId,
+    return startTrackedLaunch({
+      workspaceId: session.workspaceId,
       steps,
-      mode,
-      record,
-      signal: abort.signal,
-      deps: deps.stepDeps,
-      command: commandRuntime,
-      approval: approvals,
-      onProgress: (event) => events.launchProgress(event)
+      persistApproval: false,
+      label: 'restore'
     })
-      .then((result) => events.launchResult(result))
-      .catch((error: unknown) => {
-        console.error('[aureon] restore failed unexpectedly:', error)
-      })
-
-    return { launchId }
   })
 
   handle(IPC.launch.cancel, launchCancelSchema, async (input) => {
@@ -232,6 +236,7 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
       command: commandRuntime,
       approval: approvals,
       onApproved: entry.persistApproval ? approveAlways : undefined,
+      canAlwaysAllow: entry.persistApproval,
       onProgress: (event) => events.launchProgress(event)
     })
       .then((result) => {

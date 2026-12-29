@@ -42,7 +42,7 @@ export interface RestorePreviewGroups {
 export function previewProblemReason(problem: PreviewProblem): string {
   switch (problem) {
     case 'missing-exe':
-      return 'Executable not found on disk. This step will be reported as failed.'
+      return 'Application file not found on disk. This step will be reported as failed.'
     case 'missing-folder':
       return 'Folder not found on disk. This step will be reported as failed.'
     case 'empty-command':
@@ -51,6 +51,8 @@ export function previewProblemReason(problem: PreviewProblem): string {
       return 'Not approved yet. Aureon will ask before running it.'
   }
 }
+
+const INVALID_STEP_REASON = 'This item has invalid settings. This step will be reported as failed.'
 
 function shellLabelOf(item: SnapshotItem | undefined): string {
   if (item === undefined || item.itemType !== 'command') return ''
@@ -75,13 +77,18 @@ export function groupPreviewSteps(preview: RestorePreview): RestorePreviewGroups
       typeIcon: ITEM_TYPE_ICON[step.kind],
       summary:
         item !== undefined ? formatItemConfigurationSummary(item.itemType, item.configuration) : '',
-      reason: step.problem !== undefined ? previewProblemReason(step.problem) : '',
+      reason:
+        step.problem !== undefined
+          ? previewProblemReason(step.problem)
+          : step.willRun
+            ? ''
+            : INVALID_STEP_REASON,
       shellLabel: shellLabelOf(item)
     }
 
     if (step.problem === 'unapproved-command') {
       willAsk.push(entry)
-    } else if (step.problem !== undefined) {
+    } else if (step.problem !== undefined || !step.willRun) {
       missing.push(entry)
     } else if (step.kind === 'command') {
       willRun.push(entry)

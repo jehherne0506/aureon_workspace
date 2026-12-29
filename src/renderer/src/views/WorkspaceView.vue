@@ -331,6 +331,11 @@ async function toggleSessionPin(session: SessionSummary): Promise<void> {
   }
 }
 
+function openSessionRestore(session: SessionSummary): void {
+  sessionMenuFor.value = null
+  restoreSessionId.value = session.id
+}
+
 function openSessionRename(session: SessionSummary): void {
   sessionMenuFor.value = null
   renameSessionTarget.value = session
@@ -855,7 +860,7 @@ watch(
             @toggle-menu="toggleSessionMenu(session.id)"
             @close-menu="closeSessionMenu"
             @toggle-pin="toggleSessionPin(session)"
-            @restore="sessionMenuFor = null; restoreSessionId = session.id"
+            @restore="openSessionRestore(session)"
             @rename="openSessionRename(session)"
             @delete="askSessionDelete(session)"
           />

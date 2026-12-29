@@ -141,16 +141,18 @@ test.describe('session restore: preview, run, and report', () => {
     await expect(dialog.getByTestId('restore-group-will-ask')).toContainText('Ask Echo')
     await expect(dialog.getByTestId('restore-group-missing')).toContainText('Temp Tool')
     await expect(dialog.getByTestId('restore-missing-reason')).toContainText(
-      'Executable not found on disk'
+      'Application file not found on disk'
     )
 
     // 7. Confirm Restore; unapproved command prompts via CommandApprovalDialog
+    //    without "Always allow" because Restore never edits the workspace.
     await dialog.getByTestId('restore-confirm').click()
 
     const approval = page.getByTestId('command-approval-dialog')
     await expect(approval).toBeVisible({ timeout: 15_000 })
     await expect(approval.getByTestId('command-approval-name')).toContainText('Ask Echo')
     await expect(approval.getByTestId('command-approval-script')).toHaveText('echo asked-ok')
+    await expect(approval.getByTestId('command-approval-always')).toHaveCount(0)
     await approval.getByTestId('command-approval-once').click()
     await expect(approval).toHaveCount(0)
 

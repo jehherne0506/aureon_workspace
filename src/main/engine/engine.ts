@@ -175,6 +175,8 @@ export interface StepContext {
   approval?: ApprovalBroker
   /** Called when the user allowed a Command with "Always allow". */
   onApproved?: (item: WorkspaceItem) => void
+  /** False during Session Restore so the approval dialog hides "Always allow". */
+  canAlwaysAllow?: boolean
   onProgress?: (event: LaunchProgressEvent) => void
   /** Aborted by launch:cancel. */
   signal?: AbortSignal
@@ -262,6 +264,7 @@ async function runCommandStep(
       script: configuration.script,
       workingDirectory: configuration.workingDirectory
     }
+    if (ctx.canAlwaysAllow === false) approval.canAlwaysAllow = false
     emit('awaiting', { approval })
 
     let decision: ApprovalDecision = 'deny'
@@ -371,6 +374,7 @@ export interface RunLaunchInput {
   command?: Partial<CommandRuntime>
   approval?: ApprovalBroker
   onApproved?: (item: WorkspaceItem) => void
+  canAlwaysAllow?: boolean
   onProgress?: (event: LaunchProgressEvent) => void
   /** Aborted by launch:cancel. */
   signal?: AbortSignal
@@ -384,6 +388,7 @@ function contextOf(input: {
   command?: Partial<CommandRuntime>
   approval?: ApprovalBroker
   onApproved?: (item: WorkspaceItem) => void
+  canAlwaysAllow?: boolean
   onProgress?: (event: LaunchProgressEvent) => void
   signal?: AbortSignal
   sleep?: (ms: number) => Promise<void>
@@ -393,6 +398,7 @@ function contextOf(input: {
   if (input.command !== undefined) ctx.command = input.command
   if (input.approval !== undefined) ctx.approval = input.approval
   if (input.onApproved !== undefined) ctx.onApproved = input.onApproved
+  if (input.canAlwaysAllow !== undefined) ctx.canAlwaysAllow = input.canAlwaysAllow
   if (input.onProgress !== undefined) ctx.onProgress = input.onProgress
   if (input.signal !== undefined) ctx.signal = input.signal
   return ctx
@@ -562,6 +568,7 @@ export interface RetryStepInput {
   command?: Partial<CommandRuntime>
   approval?: ApprovalBroker
   onApproved?: (item: WorkspaceItem) => void
+  canAlwaysAllow?: boolean
   onProgress?: (event: LaunchProgressEvent) => void
   signal?: AbortSignal
   sleep?: (ms: number) => Promise<void>
