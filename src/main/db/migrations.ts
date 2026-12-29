@@ -47,11 +47,10 @@ function databaseFile(db: DatabaseSync): string | null {
 }
 
 /**
- * Copies the database to <dataDir>/backups/context-<stamp>.db before pending
- * migrations change it. The WAL is folded into the main file first so the
- * copy holds every committed row.
+ * Copies the database to <dataDir>/backups/context-<stamp>.db.
+ * The WAL is folded into the main file first so the copy holds every committed row.
  */
-function backupDatabase(db: DatabaseSync, dataDir?: string): string | null {
+export function backupDatabase(db: DatabaseSync, dataDir?: string): string | null {
   const file = databaseFile(db)
   if (file === null) return null
   db.exec('PRAGMA wal_checkpoint(TRUNCATE)')

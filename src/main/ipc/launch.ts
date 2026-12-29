@@ -131,7 +131,13 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): LaunchHan
       canAlwaysAllow: input.persistApproval,
       onProgress: (event) => events.launchProgress(event)
     })
-      .then((result) => events.launchResult(result))
+      .then((result) =>
+        events.launchResult(
+          input.label === 'launch'
+            ? { ...result, workspaceId: input.workspaceId, mode }
+            : result
+        )
+      )
       .catch((error: unknown) => {
         console.error(`[aureon] ${input.label} failed unexpectedly:`, error)
       })

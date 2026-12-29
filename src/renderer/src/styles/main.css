@@ -1,5 +1,56 @@
 @import "tailwindcss";
 
+:root {
+  --aureon-bg: #0b1120;
+  --aureon-fg: #e2e8f0;
+  --aureon-accent: #64748b;
+  --aureon-accent-light: #94a3b8;
+  --aureon-accent-dark: #475569;
+  --aureon-page-px: 2rem;
+  --aureon-page-py: 2rem;
+  --aureon-md-heading: #f1f5f9;
+  --aureon-md-strong: #f8fafc;
+  --aureon-md-code-bg: #1e293b;
+  --aureon-md-pre-bg: #0f172a;
+  --aureon-md-quote-border: #475569;
+  --aureon-md-quote-fg: #94a3b8;
+}
+
+/* Light theme remaps the Tailwind v4 slate palette and semantic tokens cleanly
+   so every view, dialog, and the Quick Launcher share a crisp light palette. */
+html.light {
+  --aureon-bg: #f8fafc;
+  --aureon-fg: #1e293b;
+  --color-slate-950: #f8fafc;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e2e8f0;
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-400: #475569;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+  --color-slate-50: #020617;
+  --color-red-300: #b91c1c;
+  --color-amber-300: #b45309;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --aureon-md-heading: #0f172a;
+  --aureon-md-strong: #020617;
+  --aureon-md-code-bg: #e2e8f0;
+  --aureon-md-pre-bg: #f1f5f9;
+  --aureon-md-quote-border: #cbd5e1;
+  --aureon-md-quote-fg: #475569;
+}
+
+/* Compact density gently tightens scale and outer page rhythm. */
+html.density-compact {
+  font-size: 14.5px;
+  --aureon-page-px: 1.5rem;
+  --aureon-page-py: 1.25rem;
+}
+
 html,
 body,
 #app {
@@ -8,13 +59,65 @@ body,
 
 body {
   margin: 0;
-  background-color: #0b1120;
-  color: #e2e8f0;
+  background-color: var(--aureon-bg);
+  color: var(--aureon-fg);
   font-family:
     "Segoe UI",
     system-ui,
     -apple-system,
     sans-serif;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+/* Subtle, theme-aware scrollbars for Windows desktop polish. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(100, 116, 139, 0.32);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.55);
+}
+
+/* Crisp keyboard focus ring that respects the chosen accent colour. */
+:focus-visible {
+  outline: 2px solid var(--aureon-accent-light);
+  outline-offset: 2px;
+}
+
+/* Fast, subtle route transitions (disabled when reduced motion is preferred). */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 110ms ease, transform 110ms ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.page-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+  .page-enter-from,
+  .page-leave-to {
+    transform: none;
+  }
 }
 
 /* Basic Markdown typography inside NotesPanel preview. */
@@ -23,7 +126,7 @@ body {
 .aureon-markdown h3 {
   margin: 0.75rem 0 0.35rem;
   font-weight: 600;
-  color: #f1f5f9;
+  color: var(--aureon-md-heading);
 }
 .aureon-markdown h1 { font-size: 1.125rem; }
 .aureon-markdown h2 { font-size: 1rem; }
@@ -48,17 +151,17 @@ body {
 .aureon-markdown li { margin: 0.15rem 0; }
 .aureon-markdown code {
   border-radius: 0.25rem;
-  background-color: #1e293b;
+  background-color: var(--aureon-md-code-bg);
   padding: 0.1rem 0.3rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85em;
-  color: #e2e8f0;
+  color: var(--aureon-fg);
 }
 .aureon-markdown pre {
   margin: 0.5rem 0;
   overflow-x: auto;
   border-radius: 0.375rem;
-  background-color: #0f172a;
+  background-color: var(--aureon-md-pre-bg);
   padding: 0.6rem 0.75rem;
 }
 .aureon-markdown pre code {
@@ -67,22 +170,22 @@ body {
 }
 .aureon-markdown blockquote {
   margin: 0.5rem 0;
-  border-left: 2px solid #475569;
+  border-left: 2px solid var(--aureon-md-quote-border);
   padding-left: 0.75rem;
-  color: #94a3b8;
+  color: var(--aureon-md-quote-fg);
 }
 .aureon-markdown a {
-  color: #38bdf8;
+  color: var(--aureon-accent-light);
   text-decoration: underline;
 }
 .aureon-markdown strong {
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--aureon-md-strong);
 }
 .aureon-markdown input[type="checkbox"] {
   margin-right: 0.45rem;
   vertical-align: middle;
-  accent-color: #0ea5e9;
+  accent-color: var(--aureon-accent);
   cursor: pointer;
 }
 .aureon-markdown li:has(> input[type="checkbox"]) {

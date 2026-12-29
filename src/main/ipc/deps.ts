@@ -47,6 +47,10 @@ export interface IpcDeps {
   hideLauncher?: () => void
   /** Shows the main window and optionally navigates to a route behind app:openMain (P12). */
   openMain?: (route?: string) => void
+  /** Overrides app.getVersion() behind app:info in tests (P13). */
+  appVersion?: string
+  /** Overrides shell.openPath behind app:openDataFolder in tests (P13). */
+  openPath?: (target: string) => Promise<string>
 }
 
 const NOOP_EVENT_SINK: IpcEventSink = {

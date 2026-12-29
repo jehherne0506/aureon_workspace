@@ -1,0 +1,19 @@
+{
+  "measuredAt": "2026-12-29T13:15:37.153Z",
+  "executable": "dist/win-unpacked/Aureon.exe",
+  "coldStartMs": 4505,
+  "warmStartMs": [
+    1513,
+    1601,
+    1442
+  ],
+  "medianWarmStartMs": 1513,
+  "windowRam": {
+    "mb": 544,
+    "procs": 5
+  },
+  "trayRam": {
+    "mb": 544,
+    "procs": 5
+  }
+}

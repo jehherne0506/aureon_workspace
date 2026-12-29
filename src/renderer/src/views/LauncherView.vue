@@ -16,10 +16,12 @@ import {
   buildLauncherEntries,
   type LauncherEntry
 } from '../services/launcherView'
+import { usePreferencesStore } from '../stores/preferences'
 import { chipStyle } from '../ui/workspaceStyle'
 
 const RUNNING_POLL_MS = 2000
 
+const prefs = usePreferencesStore()
 const searchInput = ref<HTMLInputElement | null>(null)
 const listContainer = ref<HTMLDivElement | null>(null)
 
@@ -245,6 +247,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 onMounted(() => {
+  void prefs.load()
   void refreshData()
   focusSearch()
   if (document.visibilityState === 'visible') startPolling()
@@ -252,6 +255,7 @@ onMounted(() => {
     query.value = ''
     activeIndex.value = 0
     error.value = ''
+    void prefs.refresh()
     void refreshData()
     startPolling()
     focusSearch()
