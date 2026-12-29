@@ -195,19 +195,20 @@ watch(
 </script>
 
 <template>
-  <div
-    data-testid="restore-dialog"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
-    @click.self="requestClose"
-  >
+  <Transition name="dialog" appear>
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="restore-dialog-title"
-      class="flex max-h-[88vh] w-[700px] max-w-full flex-col overflow-hidden rounded-xl border border-slate-700/90 bg-slate-900 shadow-2xl shadow-black/70"
+      data-testid="restore-dialog"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="requestClose"
     >
-      <!-- Header -->
-      <header class="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="restore-dialog-title"
+        class="aureon-dialog flex max-h-[88vh] w-[700px] max-w-full flex-col overflow-hidden"
+      >
+        <!-- Header -->
+        <header class="flex items-start justify-between gap-4 border-b border-[var(--aureon-border)] px-5 py-4">
         <div class="flex min-w-0 items-start gap-3">
           <span
             class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg"
@@ -582,7 +583,7 @@ watch(
       </div>
 
       <!-- Footer -->
-      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-5 py-3">
+      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--aureon-border)] px-5 py-3">
         <p class="flex items-center gap-1.5 text-xs text-slate-500">
           <AppIcon name="lock" class="h-3.5 w-3.5 shrink-0 text-slate-400" />
           <span v-if="!started">Reads this saved session only.</span>
@@ -595,7 +596,7 @@ watch(
             <button
               type="button"
               data-testid="restore-cancel"
-              class="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
+              class="aureon-btn-secondary px-3.5 py-1.5 text-sm"
               @click="requestClose"
             >
               Cancel
@@ -604,7 +605,7 @@ watch(
               type="button"
               data-testid="restore-confirm"
               :disabled="!canConfirmRestore"
-              class="inline-flex items-center gap-1.5 rounded-md bg-sky-500 px-3.5 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+              class="aureon-btn-primary px-4 py-1.5 text-sm"
               @click="confirmRestore"
             >
               <AppIcon name="play" class="h-4 w-4" />
@@ -617,7 +618,7 @@ watch(
               v-if="showViewSessionLink && !isRunningThisRestore && preview !== null"
               :to="{ name: 'session', params: { id: preview.session.id } }"
               data-testid="restore-view-session"
-              class="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
+              class="aureon-btn-secondary px-3.5 py-1.5 text-sm"
               @click="emit('close')"
             >
               View session
@@ -626,7 +627,7 @@ watch(
               type="button"
               data-testid="restore-done"
               :disabled="isRunningThisRestore"
-              class="rounded-md bg-sky-500 px-3.5 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+              class="aureon-btn-primary px-4 py-1.5 text-sm"
               @click="requestClose"
             >
               Done
@@ -634,6 +635,7 @@ watch(
           </template>
         </div>
       </footer>
+      </div>
     </div>
-  </div>
+  </Transition>
 </template>

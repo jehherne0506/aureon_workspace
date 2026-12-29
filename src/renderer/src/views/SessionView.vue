@@ -24,7 +24,7 @@ import {
   workspaceBadge
 } from '../services/sessionView'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { chipStyle } from '../ui/workspaceStyle'
+import { cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
 
 const props = defineProps<{ id: string }>()
 
@@ -177,11 +177,11 @@ watch(
 
 <template>
   <div class="space-y-6" data-testid="session-view">
-    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+    <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
       <router-link
         :to="{ name: 'sessions' }"
         data-testid="session-back-sessions"
-        class="inline-flex items-center gap-1 hover:text-slate-200"
+        class="inline-flex items-center gap-1 transition-colors hover:text-slate-100"
       >
         ← Sessions
       </router-link>
@@ -190,7 +190,7 @@ watch(
         <router-link
           :to="{ name: 'workspace', params: { id: workspace.id } }"
           data-testid="session-workspace-link"
-          class="inline-flex items-center gap-1.5 hover:text-sky-300"
+          class="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--aureon-accent-ink)]"
         >
           <AppIcon :name="workspaceIcon" class="h-3.5 w-3.5" />
           {{ workspace.name }}
@@ -201,7 +201,7 @@ watch(
     <p
       v-if="loadError"
       data-testid="session-error"
-      class="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+      class="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
     >
       {{ loadError }}
     </p>
@@ -209,145 +209,160 @@ watch(
     <p
       v-if="actionError"
       data-testid="session-action-error"
-      class="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+      class="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
     >
       {{ actionError }}
     </p>
 
     <template v-if="session !== null">
-      <!-- Header -->
-      <header class="flex flex-wrap items-start justify-between gap-4">
-        <div class="flex min-w-0 items-start gap-3.5">
-          <span
-            class="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-lg"
-            :style="chipStyle(workspaceIcon, workspaceAccent)"
-          >
-            <AppIcon :name="workspaceIcon" class="h-5 w-5" />
-          </span>
+      <!-- Hero Header -->
+      <header class="aureon-hero-card p-6">
+        <span
+          class="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+          :style="cardTopBarStyle(workspaceAccent)"
+          aria-hidden="true"
+        ></span>
+        <div
+          class="pointer-events-none absolute inset-0"
+          :style="cardAccentWash(workspaceAccent)"
+          aria-hidden="true"
+        ></div>
 
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <h1
-                data-testid="session-title"
-                class="text-xl font-semibold tracking-tight text-slate-100"
-              >
-                {{ session.name }}
-              </h1>
+        <div class="relative flex flex-wrap items-start justify-between gap-4">
+          <div class="flex min-w-0 items-start gap-4">
+            <span
+              class="mt-0.5 grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl"
+              :style="chipStyle(workspaceIcon, workspaceAccent)"
+            >
+              <AppIcon :name="workspaceIcon" class="h-6 w-6" />
+            </span>
 
-              <span
-                v-if="session.pinned"
-                data-testid="session-pinned-badge"
-                class="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-medium text-amber-300"
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1
+                  data-testid="session-title"
+                  class="text-2xl font-semibold tracking-[-0.03em] text-slate-100"
+                >
+                  {{ session.name }}
+                </h1>
+
+                <span
+                  v-if="session.pinned"
+                  data-testid="session-pinned-badge"
+                  class="inline-flex items-center gap-1 rounded-full bg-amber-400/14 px-2.5 py-0.5 text-[11px] font-medium text-amber-300 ring-1 ring-inset ring-amber-400/30"
+                >
+                  ★ Pinned
+                </span>
+              </div>
+
+              <p data-testid="session-meta" class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-slate-400">
+                <span class="font-medium text-slate-200">{{ workspaceName }}</span>
+                <span class="text-slate-600">·</span>
+                <span>
+                  Saved {{ formatDateTime(session.createdAt) }} ({{ formatWhen(session.createdAt) }})
+                </span>
+                <span class="text-slate-600">·</span>
+                <span>{{ itemCountLabel(session.items.length) }}</span>
+              </p>
+
+              <p
+                v-if="session.description"
+                data-testid="session-description"
+                class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300"
               >
-                ★ Pinned
-              </span>
+                {{ session.description }}
+              </p>
             </div>
-
-            <p data-testid="session-meta" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-              <span class="font-medium text-slate-300">{{ workspaceName }}</span>
-              <span>·</span>
-              <span>
-                Saved {{ formatDateTime(session.createdAt) }} ({{ formatWhen(session.createdAt) }})
-              </span>
-              <span>·</span>
-              <span>{{ itemCountLabel(session.items.length) }}</span>
-            </p>
-
-            <p
-              v-if="session.description"
-              data-testid="session-description"
-              class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300"
-            >
-              {{ session.description }}
-            </p>
           </div>
-        </div>
 
-        <!-- Actions: Restore, Pin, More menu -->
-        <div class="relative flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            data-testid="session-restore-button"
-            class="inline-flex items-center gap-1.5 rounded-md bg-sky-500 px-3.5 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400"
-            @click="onRestoreClick"
-          >
-            <AppIcon name="play" class="h-4 w-4" />
-            Restore
-          </button>
-
-          <button
-            type="button"
-            data-testid="session-pin-button"
-            :aria-pressed="session.pinned ? 'true' : 'false'"
-            :title="session.pinned ? 'Unpin session' : 'Pin session'"
-            class="rounded-md border px-2.5 py-1.5 text-sm transition-colors"
-            :class="
-              session.pinned
-                ? 'border-amber-400/50 bg-amber-400/10 text-amber-300'
-                : 'border-slate-700 text-slate-300 hover:bg-slate-800'
-            "
-            @click="togglePin"
-          >
-            {{ session.pinned ? '★ Pinned' : '☆ Pin' }}
-          </button>
-
-          <button
-            type="button"
-            data-testid="session-more-button"
-            aria-haspopup="menu"
-            :aria-expanded="menuOpen ? 'true' : 'false'"
-            title="More actions"
-            class="rounded-md border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800"
-            @click.stop="toggleMenu"
-          >
-            <AppIcon name="more" class="h-5 w-5" />
-          </button>
-
-          <!-- More menu -->
-          <div
-            v-if="menuOpen"
-            data-testid="session-more-menu"
-            role="menu"
-            class="absolute right-0 top-11 z-40 w-44 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl shadow-black/50"
-            @click.stop
-          >
+          <!-- Actions: Restore, Pin, More menu -->
+          <div class="relative flex shrink-0 items-center gap-2">
             <button
               type="button"
-              role="menuitem"
-              data-testid="session-menu-rename"
-              class="block w-full rounded px-2.5 py-1.5 text-left text-sm text-slate-200 hover:bg-slate-800"
-              @click="openRename"
+              data-testid="session-restore-button"
+              class="aureon-btn-primary px-4 py-2 text-sm"
+              @click="onRestoreClick"
             >
-              Rename
+              <AppIcon name="play" class="h-4 w-4" />
+              Restore
             </button>
+
             <button
               type="button"
-              role="menuitem"
-              data-testid="session-menu-pin"
-              class="block w-full rounded px-2.5 py-1.5 text-left text-sm text-slate-200 hover:bg-slate-800"
+              data-testid="session-pin-button"
+              :aria-pressed="session.pinned ? 'true' : 'false'"
+              :title="session.pinned ? 'Unpin session' : 'Pin session'"
+              class="rounded-lg border px-3 py-2 text-xs font-medium transition-colors"
+              :class="
+                session.pinned
+                  ? 'border-amber-400/50 bg-amber-400/14 text-amber-300'
+                  : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)] text-slate-300 hover:bg-[var(--aureon-surface-3)] hover:text-slate-100'
+              "
               @click="togglePin"
             >
-              {{ session.pinned ? 'Unpin' : 'Pin' }}
+              {{ session.pinned ? '★ Pinned' : '☆ Pin' }}
             </button>
-            <div class="my-1 border-t border-slate-800"></div>
+
             <button
               type="button"
-              role="menuitem"
-              data-testid="session-menu-delete"
-              class="block w-full rounded px-2.5 py-1.5 text-left text-sm text-red-400 hover:bg-red-500/10"
-              @click="askDelete"
+              data-testid="session-more-button"
+              aria-haspopup="menu"
+              :aria-expanded="menuOpen ? 'true' : 'false'"
+              title="More actions"
+              class="aureon-btn-secondary p-2 text-slate-300"
+              @click.stop="toggleMenu"
             >
-              Delete
+              <AppIcon name="more" class="h-4.5 w-4.5" />
             </button>
+
+            <!-- More menu -->
+            <Transition name="menu">
+              <div
+                v-if="menuOpen"
+                data-testid="session-more-menu"
+                role="menu"
+                class="aureon-popover absolute right-0 top-12 z-40 w-44 p-1.5"
+                @click.stop
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-menu-rename"
+                  class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-slate-200 transition-colors hover:bg-[var(--aureon-surface-3)]"
+                  @click="openRename"
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-menu-pin"
+                  class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-slate-200 transition-colors hover:bg-[var(--aureon-surface-3)]"
+                  @click="togglePin"
+                >
+                  {{ session.pinned ? 'Unpin' : 'Pin' }}
+                </button>
+                <div class="my-1 border-t border-[var(--aureon-border)]"></div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-menu-delete"
+                  class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-red-400 transition-colors hover:bg-red-500/12"
+                  @click="askDelete"
+                >
+                  Delete
+                </button>
+              </div>
+            </Transition>
           </div>
         </div>
       </header>
 
       <!-- Frozen snapshot reassurance bar -->
       <div
-        class="flex items-center gap-2 rounded-lg border border-slate-800/90 bg-slate-900/35 px-3.5 py-2 text-xs text-slate-400"
+        class="flex items-center gap-2.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-1)]/70 px-3.5 py-2.5 text-xs text-slate-400"
       >
-        <AppIcon name="lock" class="h-3.5 w-3.5 shrink-0 text-sky-400" />
+        <AppIcon name="lock" class="h-3.5 w-3.5 shrink-0 text-[var(--aureon-accent-ink)]" />
         <span>
           This session is frozen. Later changes to {{ workspaceName }} never edit or remove the
           items and note saved here.
@@ -364,11 +379,11 @@ watch(
         <!-- Frozen item list & capabilities -->
         <section
           data-testid="session-items-section"
-          class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4 lg:col-span-7"
+          class="aureon-card space-y-4 p-5 lg:col-span-7"
         >
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 class="text-xs font-medium uppercase tracking-wider text-slate-500">
+              <h2 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                 Frozen items
               </h2>
               <p class="mt-0.5 text-xs text-slate-400">
@@ -376,28 +391,28 @@ watch(
               </p>
             </div>
 
-            <div v-if="breakdown.total > 0" class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div v-if="breakdown.total > 0" class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
               <span
                 v-if="breakdown.reopens > 0"
-                class="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300 ring-1 ring-inset ring-emerald-500/25"
+                class="rounded-full bg-emerald-500/12 px-2 py-0.5 font-medium text-emerald-300 ring-1 ring-inset ring-emerald-500/25"
               >
                 {{ breakdown.reopens }} reopens
               </span>
               <span
                 v-if="breakdown.approvedCommands > 0"
-                class="rounded-full bg-sky-500/10 px-2 py-0.5 text-sky-300 ring-1 ring-inset ring-sky-500/25"
+                class="rounded-full bg-sky-500/12 px-2 py-0.5 font-medium text-sky-300 ring-1 ring-inset ring-sky-500/25"
               >
                 {{ breakdown.approvedCommands }} approved
               </span>
               <span
                 v-if="breakdown.unapprovedCommands > 0"
-                class="rounded-full bg-amber-400/10 px-2 py-0.5 text-amber-300 ring-1 ring-inset ring-amber-400/25"
+                class="rounded-full bg-amber-400/12 px-2 py-0.5 font-medium text-amber-300 ring-1 ring-inset ring-amber-400/25"
               >
                 {{ breakdown.unapprovedCommands }} will ask
               </span>
               <span
                 v-if="breakdown.disabled > 0"
-                class="rounded-full bg-slate-800 px-2 py-0.5 text-slate-400"
+                class="rounded-full bg-[var(--aureon-surface-3)] px-2 py-0.5 font-medium text-slate-400"
               >
                 {{ breakdown.disabled }} disabled
               </span>
@@ -407,7 +422,7 @@ watch(
           <p
             v-if="itemViews.length === 0"
             data-testid="session-items-empty"
-            class="rounded-lg border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
+            class="rounded-lg border border-dashed border-[var(--aureon-border-strong)] px-4 py-8 text-center text-sm text-slate-500"
           >
             This session was saved with no items in the workspace.
           </p>
@@ -421,13 +436,13 @@ watch(
               :data-item-type="entry.item.itemType"
               :data-item-name="entry.item.name"
               :data-enabled="entry.item.enabled ? 'true' : 'false'"
-              class="rounded-lg border border-slate-800/90 bg-slate-950/50 px-3.5 py-2.5"
-              :class="entry.item.enabled ? '' : 'opacity-70'"
+              class="rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-3.5 py-2.5"
+              :class="entry.item.enabled ? '' : 'opacity-65'"
             >
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex min-w-0 flex-1 items-start gap-3">
                   <span
-                    class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-slate-800/80 text-slate-300"
+                    class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[var(--aureon-surface-2)] text-slate-300 ring-1 ring-inset ring-[var(--aureon-border)]"
                   >
                     <AppIcon :name="entry.view.typeIcon" class="h-4 w-4" />
                   </span>
@@ -442,13 +457,13 @@ watch(
                       </span>
                       <span
                         data-testid="session-item-kind"
-                        class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-400"
+                        class="rounded-md bg-[var(--aureon-surface-2)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400"
                       >
                         {{ entry.view.typeLabel }}
                       </span>
                       <span
                         v-if="!entry.item.enabled"
-                        class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-500"
+                        class="rounded-md bg-[var(--aureon-surface-2)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500"
                       >
                         Disabled
                       </span>
@@ -467,13 +482,13 @@ watch(
                 <!-- Capability badge -->
                 <span
                   data-testid="session-item-capability"
-                  class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+                  class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset"
                   :class="
                     entry.view.capabilityTone === 'ready'
-                      ? 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/30'
+                      ? 'bg-emerald-500/12 text-emerald-300 ring-emerald-500/25'
                       : entry.view.capabilityTone === 'ask'
-                        ? 'bg-amber-400/10 text-amber-300 ring-amber-400/30'
-                        : 'bg-slate-800/90 text-slate-400 ring-slate-700'
+                        ? 'bg-amber-400/12 text-amber-300 ring-amber-400/25'
+                        : 'bg-[var(--aureon-surface-2)] text-slate-400 ring-[var(--aureon-border)]'
                   "
                 >
                   {{ entry.view.capability }}

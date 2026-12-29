@@ -36,18 +36,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div
-    data-testid="command-approval-dialog"
-    class="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
-    @click.self="emit('cancel')"
-  >
+  <Transition name="dialog" appear>
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="command-approval-title"
-      class="w-[560px] max-w-full rounded-xl border border-amber-400/30 bg-slate-900 shadow-2xl shadow-black/60"
+      data-testid="command-approval-dialog"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="emit('cancel')"
     >
-      <header class="flex items-center gap-3 border-b border-slate-800 px-5 py-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="command-approval-title"
+        class="aureon-dialog w-[560px] max-w-full overflow-hidden border border-amber-400/35"
+      >
+        <header class="flex items-center gap-3 border-b border-[var(--aureon-border)] px-5 py-4">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-400/10 text-amber-300">
           <AppIcon name="shield" class="h-5 w-5" />
         </span>
@@ -99,11 +100,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </p>
       </div>
 
-      <footer class="flex flex-wrap justify-end gap-2 border-t border-slate-800 px-5 py-3">
+      <footer class="flex flex-wrap justify-end gap-2 border-t border-[var(--aureon-border)] px-5 py-3">
         <button
           type="button"
           data-testid="command-approval-cancel"
-          class="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
+          class="aureon-btn-secondary px-3.5 py-1.5 text-sm"
           @click="emit('cancel')"
         >
           Cancel
@@ -113,8 +114,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           data-testid="command-approval-once"
           :class="
             canAlwaysAllow
-              ? 'rounded-md border border-sky-500/50 px-3 py-1.5 text-sm text-sky-300 hover:bg-sky-500/10'
-              : 'rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400'
+              ? 'rounded-lg border border-[var(--aureon-accent)]/50 px-3.5 py-1.5 text-sm font-medium text-[var(--aureon-accent-ink)] transition-colors hover:bg-[var(--aureon-accent-soft)]'
+              : 'aureon-btn-primary px-4 py-1.5 text-sm'
           "
           @click="emit('run-once')"
         >
@@ -124,12 +125,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           v-if="canAlwaysAllow"
           type="button"
           data-testid="command-approval-always"
-          class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400"
+          class="aureon-btn-primary px-4 py-1.5 text-sm"
           @click="emit('always-allow')"
         >
           Always allow
         </button>
       </footer>
+      </div>
     </div>
-  </div>
+  </Transition>
 </template>

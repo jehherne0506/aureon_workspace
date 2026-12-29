@@ -138,19 +138,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    data-testid="session-save-dialog"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    @click.self="emit('close')"
-  >
-    <form
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="session-save-heading"
-      class="w-[500px] max-w-full rounded-xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/50"
-      @submit.prevent="submit"
+  <Transition name="dialog" appear>
+    <div
+      data-testid="session-save-dialog"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      @click.self="emit('close')"
     >
-      <header class="flex items-center gap-3 border-b border-slate-800 px-5 py-4">
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="session-save-heading"
+        class="aureon-dialog w-[500px] max-w-full overflow-hidden"
+        @submit.prevent="submit"
+      >
+        <header class="flex items-center gap-3 border-b border-[var(--aureon-border)] px-5 py-4">
         <span
           class="grid h-10 w-10 shrink-0 place-items-center rounded-lg"
           :style="chipStyle(workspace.icon, workspace.accent)"
@@ -177,7 +178,7 @@ onBeforeUnmount(() => {
               data-testid="session-save-name"
               maxlength="120"
               placeholder="Development — 27 Dec"
-              class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+              class="aureon-input mt-1 w-full px-3 py-2 text-sm"
             />
           </label>
 
@@ -210,7 +211,7 @@ onBeforeUnmount(() => {
             rows="2"
             maxlength="2000"
             placeholder="Why you saved this session…"
-            class="mt-1 w-full resize-none rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+            class="aureon-input mt-1 w-full resize-none px-3 py-2 text-sm"
             @keydown="onDescriptionKeydown"
           ></textarea>
         </label>
@@ -260,11 +261,11 @@ onBeforeUnmount(() => {
         </p>
       </div>
 
-      <footer class="flex justify-end gap-2 border-t border-slate-800 px-5 py-3">
+      <footer class="flex justify-end gap-2 border-t border-[var(--aureon-border)] px-5 py-3">
         <button
           type="button"
           data-testid="session-save-cancel"
-          class="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
+          class="aureon-btn-secondary px-3.5 py-1.5 text-sm"
           @click="emit('close')"
         >
           Cancel
@@ -273,11 +274,12 @@ onBeforeUnmount(() => {
           type="submit"
           data-testid="session-save-submit"
           :disabled="busy"
-          class="rounded-md bg-sky-500 px-3.5 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+          class="aureon-btn-primary px-4 py-1.5 text-sm"
         >
           {{ busy ? 'Saving…' : 'Save session' }}
         </button>
       </footer>
-    </form>
-  </div>
+      </form>
+    </div>
+  </Transition>
 </template>

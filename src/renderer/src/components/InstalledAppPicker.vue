@@ -50,58 +50,60 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    data-testid="app-picker"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-    @click.self="emit('close')"
-  >
-    <div class="flex max-h-[70vh] w-[560px] flex-col rounded border border-slate-700 bg-slate-900 p-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-medium text-slate-100">Installed applications</h3>
-        <button
-          type="button"
-          data-testid="app-picker-close"
-          class="text-sm text-slate-400 hover:text-slate-200"
-          @click="emit('close')"
-        >
-          Close
-        </button>
-      </div>
-
-      <input
-        ref="searchInput"
-        v-model="query"
-        data-testid="app-picker-search"
-        class="mt-2 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"
-        placeholder="Search by name or path"
-      />
-
-      <p v-if="loading" data-testid="app-picker-loading" class="mt-2 text-sm text-slate-400">
-        Reading the Start Menu…
-      </p>
-      <p v-else-if="error" data-testid="app-picker-error" class="mt-2 text-sm text-red-400">
-        {{ error }}
-      </p>
-      <p
-        v-else-if="filtered.length === 0"
-        data-testid="app-picker-empty"
-        class="mt-2 text-sm text-slate-500"
-      >
-        No installed application matches. Use Browse… for an executable outside the Start Menu.
-      </p>
-      <ul v-else data-testid="app-picker-list" class="mt-2 flex-1 space-y-1 overflow-auto">
-        <li v-for="app in filtered" :key="app.exePath">
+  <Transition name="dialog" appear>
+    <div
+      data-testid="app-picker"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      @click.self="emit('close')"
+    >
+      <div class="aureon-dialog flex max-h-[70vh] w-[560px] flex-col p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold tracking-[-0.015em] text-slate-100">Installed applications</h3>
           <button
             type="button"
-            data-testid="app-picker-item"
-            class="block w-full rounded px-2 py-1 text-left text-sm text-slate-200 hover:bg-slate-800"
-            @click="emit('select', app)"
+            data-testid="app-picker-close"
+            class="rounded-md px-2 py-1 text-xs font-medium text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
+            @click="emit('close')"
           >
-            <span class="font-medium">{{ app.name }}</span>
-            <span class="block truncate text-xs text-slate-500">{{ app.exePath }}</span>
+            Close
           </button>
-        </li>
-      </ul>
+        </div>
+
+        <input
+          ref="searchInput"
+          v-model="query"
+          data-testid="app-picker-search"
+          class="aureon-input mt-3 w-full px-3 py-2 text-sm"
+          placeholder="Search by name or path"
+        />
+
+        <p v-if="loading" data-testid="app-picker-loading" class="mt-3 text-sm text-slate-400">
+          Reading the Start Menu…
+        </p>
+        <p v-else-if="error" data-testid="app-picker-error" class="mt-3 text-sm text-red-400">
+          {{ error }}
+        </p>
+        <p
+          v-else-if="filtered.length === 0"
+          data-testid="app-picker-empty"
+          class="mt-3 text-sm text-slate-500"
+        >
+          No installed application matches. Use Browse… for an executable outside the Start Menu.
+        </p>
+        <ul v-else data-testid="app-picker-list" class="mt-3 flex-1 space-y-1 overflow-auto">
+          <li v-for="app in filtered" :key="app.exePath">
+            <button
+              type="button"
+              data-testid="app-picker-item"
+              class="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:bg-[var(--aureon-surface-2)]"
+              @click="emit('select', app)"
+            >
+              <span class="font-medium">{{ app.name }}</span>
+              <span class="block truncate font-mono text-xs text-slate-500">{{ app.exePath }}</span>
+            </button>
+          </li>
+        </ul>
+      </div>
     </div>
-  </div>
+  </Transition>
 </template>

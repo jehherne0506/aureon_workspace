@@ -1,7 +1,7 @@
 /**
  * Applies the user's Appearance preferences to the document root (`<html>`):
  * - theme: "dark" | "light" class, data-theme, and color-scheme ("system" follows the OS)
- * - accent: CSS variables (--aureon-accent, --color-sky-*) and data-accent
+ * - accent: CSS variables (--aureon-accent*, --color-sky-*) and data-accent
  * - density: "density-comfortable" | "density-compact" class and data-density
  */
 
@@ -17,15 +17,83 @@ export interface AccentPalette {
   light: string
   /** Darker shade for light-mode text and pressed states. */
   dark: string
+  /** Text colour placed on top of `base` for crisp contrast. */
+  fg: string
+  /** Subtle tint background used for chips and active states. */
+  soft: string
+  /** Soft glow used under primary actions. */
+  glow: string
+  /** Subtle top-of-viewport ambient wash. */
+  ambient: string
 }
 
 export const ACCENT_PALETTES = {
-  slate: { key: 'slate', label: 'Slate', base: '#64748b', light: '#94a3b8', dark: '#475569' },
-  sky: { key: 'sky', label: 'Sky', base: '#0ea5e9', light: '#38bdf8', dark: '#0284c7' },
-  emerald: { key: 'emerald', label: 'Emerald', base: '#10b981', light: '#34d399', dark: '#059669' },
-  amber: { key: 'amber', label: 'Amber', base: '#f59e0b', light: '#fbbf24', dark: '#d97706' },
-  rose: { key: 'rose', label: 'Rose', base: '#f43f5e', light: '#fb7185', dark: '#e11d48' },
-  violet: { key: 'violet', label: 'Violet', base: '#8b5cf6', light: '#a78bfa', dark: '#7c3aed' }
+  slate: {
+    key: 'slate',
+    label: 'Slate',
+    base: '#7b93c9',
+    light: '#a3b8e6',
+    dark: '#4a6294',
+    fg: '#090b10',
+    soft: 'rgba(123, 147, 201, 0.16)',
+    glow: 'rgba(123, 147, 201, 0.30)',
+    ambient: 'rgba(123, 147, 201, 0.12)'
+  },
+  sky: {
+    key: 'sky',
+    label: 'Sky',
+    base: '#3898ec',
+    light: '#60b0f4',
+    dark: '#1d75c8',
+    fg: '#08111a',
+    soft: 'rgba(56, 152, 236, 0.15)',
+    glow: 'rgba(56, 152, 236, 0.32)',
+    ambient: 'rgba(56, 152, 236, 0.11)'
+  },
+  emerald: {
+    key: 'emerald',
+    label: 'Emerald',
+    base: '#16a37a',
+    light: '#34c79b',
+    dark: '#0e8060',
+    fg: '#061611',
+    soft: 'rgba(22, 163, 122, 0.15)',
+    glow: 'rgba(22, 163, 122, 0.30)',
+    ambient: 'rgba(22, 163, 122, 0.10)'
+  },
+  amber: {
+    key: 'amber',
+    label: 'Amber',
+    base: '#e5a00d',
+    light: '#f5b83d',
+    dark: '#c2810a',
+    fg: '#111216',
+    soft: 'rgba(229, 160, 13, 0.15)',
+    glow: 'rgba(229, 160, 13, 0.28)',
+    ambient: 'rgba(229, 160, 13, 0.09)'
+  },
+  rose: {
+    key: 'rose',
+    label: 'Rose',
+    base: '#e54d6b',
+    light: '#f2748d',
+    dark: '#c43251',
+    fg: '#ffffff',
+    soft: 'rgba(229, 77, 107, 0.15)',
+    glow: 'rgba(229, 77, 107, 0.30)',
+    ambient: 'rgba(229, 77, 107, 0.10)'
+  },
+  violet: {
+    key: 'violet',
+    label: 'Violet',
+    base: '#8b6ce8',
+    light: '#a78ef2',
+    dark: '#6d4ed1',
+    fg: '#ffffff',
+    soft: 'rgba(139, 108, 232, 0.16)',
+    glow: 'rgba(139, 108, 232, 0.32)',
+    ambient: 'rgba(139, 108, 232, 0.12)'
+  }
 } as const satisfies Record<string, AccentPalette>
 
 export type AccentKey = keyof typeof ACCENT_PALETTES
@@ -59,6 +127,10 @@ export function applyAccent(accent: string): void {
   root.style.setProperty('--aureon-accent', palette.base)
   root.style.setProperty('--aureon-accent-light', palette.light)
   root.style.setProperty('--aureon-accent-dark', palette.dark)
+  root.style.setProperty('--aureon-accent-fg', palette.fg)
+  root.style.setProperty('--aureon-accent-soft', palette.soft)
+  root.style.setProperty('--aureon-accent-glow', palette.glow)
+  root.style.setProperty('--aureon-ambient-glow', palette.ambient)
   // Drive Tailwind v4's primary sky tokens so buttons, focus rings and active
   // nav indicators across every screen reflect the chosen accent seamlessly.
   root.style.setProperty('--color-sky-500', palette.base)
