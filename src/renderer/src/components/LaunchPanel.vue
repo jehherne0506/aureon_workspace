@@ -4,11 +4,6 @@
  * message the engine sent, an expandable error for a failed step, Cancel
  * while it runs, Retry / Skip on a failed step, Stop on a Command that is
  * still running, and one summary line when it is over.
- *
- * The Launch itself lives in the launch store (stores/launch.ts), which is
- * fed by the main process's launch:progress and launch:result events. Give
- * the panel a workspaceId to show only that workspace's Launch; give it
- * nothing (a Session Restore in P11) to show whatever Launch is current.
  */
 import { computed, ref, watch } from 'vue'
 import type { StepState } from '@shared/types'
@@ -27,7 +22,6 @@ const props = defineProps<{ workspaceId?: string; sessionId?: string; title?: st
 
 const launch = useLaunchStore()
 
-/** Which failed steps have their error open, by step index. */
 const openErrors = ref<Record<number, boolean>>({})
 
 watch(
@@ -44,7 +38,6 @@ const visible = computed(() => {
   return true
 })
 
-/** The status word, and a stable key for the chip's colour. */
 const status = computed<{ word: string; key: string }>(() => {
   if (launch.running) {
     return launch.cancelling
@@ -54,25 +47,29 @@ const status = computed<{ word: string; key: string }>(() => {
   const result = launch.result
   if (result === null) return { word: 'Ready', key: 'idle' }
   const word = launchStatusLabel(result)
-  // A part-done Launch is never shown as completed, so its chip follows the word.
-  const key = word === 'Completed' ? 'completed' : (result.status === 'completed' ? 'partially-completed' : result.status)
+  const key =
+    word === 'Completed'
+      ? 'completed'
+      : result.status === 'completed'
+        ? 'partially-completed'
+        : result.status
   return { word, key }
 })
 
 const statusClass = computed(() => {
   switch (status.value.key) {
     case 'completed':
-      return 'bg-emerald-400/10 text-emerald-300'
+      return 'bg-emerald-500/12 text-emerald-300 ring-1 ring-inset ring-emerald-500/25'
     case 'partially-completed':
-      return 'bg-amber-400/10 text-amber-300'
+      return 'bg-amber-400/12 text-amber-300 ring-1 ring-inset ring-amber-400/25'
     case 'failed':
-      return 'bg-red-400/10 text-red-300'
+      return 'bg-red-500/12 text-red-300 ring-1 ring-inset ring-red-500/25'
     case 'cancelled':
-      return 'bg-slate-700 text-slate-300'
+      return 'bg-[var(--aureon-surface-3)] text-slate-300 ring-1 ring-inset ring-[var(--aureon-border)]'
     case 'cancelling':
-      return 'bg-amber-400/10 text-amber-300'
+      return 'bg-amber-400/12 text-amber-300 ring-1 ring-inset ring-amber-400/25'
     default:
-      return 'bg-sky-400/10 text-sky-300'
+      return 'bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]'
   }
 })
 
@@ -82,7 +79,6 @@ const progressLine = computed(() => {
   return `${done} of ${total} ${total === 1 ? 'step' : 'steps'} done`
 })
 
-/** The result's own status word, for the summary line. */
 const resultWord = computed(() => (launch.result === null ? '' : launchStatusLabel(launch.result)))
 
 function isSpinner(state: StepState): boolean {
@@ -94,7 +90,7 @@ function iconClass(state: StepState): string {
     case 'pending':
       return 'text-slate-600'
     case 'running':
-      return 'text-sky-400'
+      return 'text-[var(--aureon-accent-ink)]'
     case 'awaiting':
       return 'text-amber-400'
     case 'opened':
@@ -106,20 +102,20 @@ function iconClass(state: StepState): string {
     case 'cancelled':
       return 'text-slate-500'
     case 'stillRunning':
-      return 'text-sky-300'
+      return 'text-[var(--aureon-accent-ink)]'
   }
 }
 
 function rowClass(state: StepState): string {
   return state === 'failed'
-    ? 'border-red-500/40 bg-red-500/5'
-    : 'border-slate-800 bg-slate-950/40'
+    ? 'border-red-500/35 bg-red-500/[0.05]'
+    : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)]'
 }
 
 function labelClass(state: StepState): string {
   if (state === 'failed') return 'text-red-300'
   if (state === 'pending' || state === 'cancelled' || state === 'skipped') return 'text-slate-400'
-  return 'text-slate-200'
+  return 'text-slate-100'
 }
 
 function stepText(step: LaunchStepView): string {
@@ -146,25 +142,22 @@ function isStopped(step: LaunchStepView): boolean {
   <section
     v-if="visible"
     data-testid="launch-panel"
-    class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4"
+    class="aureon-card space-y-3 p-4"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">
+        <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
           {{ props.title ?? 'Launch' }}
         </h3>
         <span
           data-testid="launch-status"
           :data-status="status.key"
-          class="rounded px-1.5 py-0.5 text-[11px] font-medium"
+          class="rounded-full px-2 py-0.5 text-[11px] font-medium"
           :class="statusClass"
         >
           {{ status.word }}
         </span>
-        <span
-          data-testid="launch-mode-label"
-          class="text-[11px] text-slate-500"
-        >
+        <span data-testid="launch-mode-label" class="text-[11px] text-slate-500">
           {{ launch.mode === 'parallel' ? 'Parallel' : 'Sequential' }}
         </span>
       </div>
@@ -174,12 +167,15 @@ function isStopped(step: LaunchStepView): boolean {
         type="button"
         data-testid="launch-cancel"
         :disabled="launch.cancelling"
-        class="rounded-md border border-slate-600 px-2.5 py-1 text-xs text-slate-200 hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50"
+        class="aureon-btn-secondary px-2.5 py-1 text-xs"
         @click="launch.cancel()"
       >
         {{ launch.cancelling ? 'Cancelling…' : 'Cancel' }}
       </button>
     </div>
+
+    <!-- Slim animated progress bar while running -->
+    <div v-if="launch.running" class="aureon-progress-bar" aria-hidden="true"></div>
 
     <p v-if="launch.error" data-testid="launch-panel-error" class="text-sm text-red-400">
       {{ launch.error }}
@@ -193,7 +189,7 @@ function isStopped(step: LaunchStepView): boolean {
         :data-step-index="step.index"
         :data-step-state="step.state"
         :data-step-name="step.name"
-        class="rounded-lg border px-3 py-2"
+        class="rounded-lg border px-3 py-2 transition-colors"
         :class="rowClass(step.state)"
       >
         <div class="flex items-start gap-2.5">
@@ -210,7 +206,7 @@ function isStopped(step: LaunchStepView): boolean {
           </span>
 
           <div class="min-w-0 flex-1">
-            <p class="text-sm" :class="labelClass(step.state)">
+            <p class="text-sm font-medium" :class="labelClass(step.state)">
               <span data-testid="launch-step-label">{{ step.name }} — {{ stepStateLabel(step.state) }}</span>
             </p>
 
@@ -228,7 +224,7 @@ function isStopped(step: LaunchStepView): boolean {
                 type="button"
                 data-testid="launch-step-error-toggle"
                 :aria-expanded="errorOpen(step.index) ? 'true' : 'false'"
-                class="mt-1 text-xs text-red-300 underline decoration-red-400/40 underline-offset-2 hover:text-red-200"
+                class="mt-1 text-xs font-medium text-red-300 underline decoration-red-400/40 underline-offset-2 hover:text-red-200"
                 @click="toggleError(step.index)"
               >
                 {{ errorOpen(step.index) ? 'Hide error' : 'Show error' }}
@@ -236,7 +232,7 @@ function isStopped(step: LaunchStepView): boolean {
               <p
                 v-if="errorOpen(step.index)"
                 data-testid="launch-step-error"
-                class="mt-1 whitespace-pre-wrap break-words rounded bg-slate-950/70 px-2 py-1.5 font-mono text-xs text-red-200"
+                class="mt-1.5 whitespace-pre-wrap break-words rounded-md border border-red-500/20 bg-[var(--aureon-bg)] px-2.5 py-2 font-mono text-xs text-red-200"
               >
                 [{{ step.error.code }}] {{ step.error.message }}
               </p>
@@ -249,7 +245,7 @@ function isStopped(step: LaunchStepView): boolean {
                 type="button"
                 data-testid="launch-step-retry"
                 :disabled="launch.running"
-                class="rounded-md border border-slate-600 px-2 py-0.5 text-xs text-slate-200 hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50"
+                class="aureon-btn-secondary px-2.5 py-1 text-xs"
                 @click="launch.retry(step.index)"
               >
                 Retry
@@ -258,7 +254,7 @@ function isStopped(step: LaunchStepView): boolean {
                 type="button"
                 data-testid="launch-step-skip"
                 :disabled="launch.running"
-                class="rounded-md border border-slate-700 px-2 py-0.5 text-xs text-slate-400 hover:border-slate-600 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+                class="rounded-md px-2 py-1 text-xs font-medium text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100 disabled:opacity-50"
                 @click="launch.skip(step.index)"
               >
                 Skip
@@ -278,7 +274,7 @@ function isStopped(step: LaunchStepView): boolean {
                 type="button"
                 data-testid="launch-step-stop"
                 :disabled="launch.stopping === step.pid"
-                class="rounded-md border border-red-500/40 px-2 py-0.5 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+                class="rounded-md border border-red-500/40 px-2.5 py-1 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/12 disabled:opacity-50"
                 @click="launch.stopStep(step.pid)"
               >
                 {{ launch.stopping === step.pid ? 'Stopping…' : 'Stop' }}
@@ -289,17 +285,18 @@ function isStopped(step: LaunchStepView): boolean {
       </li>
     </ol>
 
-    <p
+    <div
       v-if="launch.result !== null"
-      data-testid="launch-summary"
-      class="text-sm text-slate-200"
+      class="border-t border-[var(--aureon-border)] pt-2.5"
     >
-      {{ summaryText(launch.result) }} — {{ resultWord }}
-    </p>
+      <p data-testid="launch-summary" class="text-sm font-medium text-slate-200">
+        {{ summaryText(launch.result) }} — {{ resultWord }}
+      </p>
+    </div>
     <p
       v-else-if="launch.running"
       data-testid="launch-progress"
-      class="text-xs text-slate-500"
+      class="text-xs tabular-nums text-slate-500"
     >
       {{ progressLine }}
     </p>
@@ -307,7 +304,7 @@ function isStopped(step: LaunchStepView): boolean {
     <p
       v-if="launch.result !== null && launch.running"
       data-testid="launch-retrying"
-      class="text-xs text-sky-300"
+      class="text-xs font-medium text-[var(--aureon-accent-ink)]"
     >
       Retrying a step…
     </p>

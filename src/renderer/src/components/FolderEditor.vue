@@ -97,16 +97,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    data-testid="folder-editor"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    @click.self="emit('close')"
-  >
-    <form
-      class="w-[520px] max-w-full rounded-xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/50"
-      @submit.prevent="submit"
+  <Transition name="dialog" appear>
+    <div
+      data-testid="folder-editor"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      @click.self="emit('close')"
     >
-      <header class="flex items-center gap-3 border-b border-slate-800 px-5 py-4">
+      <form
+        class="aureon-dialog w-[520px] max-w-full overflow-hidden"
+        @submit.prevent="submit"
+      >
+        <header class="flex items-center gap-3 border-b border-[var(--aureon-border)] px-5 py-4">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-400/10 text-amber-300">
           <AppIcon name="folder" class="h-5 w-5" />
         </span>
@@ -120,7 +121,7 @@ onBeforeUnmount(() => {
             ref="nameInput"
             v-model="form.name"
             data-testid="folder-editor-name"
-            class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+            class="aureon-input mt-1 w-full px-3 py-2 text-sm"
             placeholder="Personal portfolio"
             maxlength="120"
           />
@@ -132,7 +133,7 @@ onBeforeUnmount(() => {
             <input
               v-model="form.path"
               data-testid="folder-editor-path"
-              class="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+              class="aureon-input w-full px-3 py-2 text-sm"
               placeholder="C:/Users/USER/Documents/Web Dev/personal-portfolio"
             />
             <button
@@ -151,7 +152,7 @@ onBeforeUnmount(() => {
           <input
             v-model="form.description"
             data-testid="folder-editor-description"
-            class="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+            class="aureon-input mt-1 w-full px-3 py-2 text-sm"
             placeholder="What lives in this folder"
             maxlength="2000"
           />
@@ -170,11 +171,11 @@ onBeforeUnmount(() => {
         </p>
       </div>
 
-      <footer class="flex justify-end gap-2 border-t border-slate-800 px-5 py-3">
+      <footer class="flex justify-end gap-2 border-t border-[var(--aureon-border)] px-5 py-3">
         <button
           type="button"
           data-testid="folder-editor-cancel"
-          class="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
+          class="aureon-btn-secondary px-3.5 py-1.5 text-sm"
           @click="emit('close')"
         >
           Cancel
@@ -183,11 +184,12 @@ onBeforeUnmount(() => {
           type="submit"
           data-testid="folder-editor-save"
           :disabled="busy"
-          class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+          class="aureon-btn-primary px-4 py-1.5 text-sm"
         >
           {{ props.item ? 'Save changes' : 'Add folder' }}
         </button>
       </footer>
-    </form>
-  </div>
+      </form>
+    </div>
+  </Transition>
 </template>

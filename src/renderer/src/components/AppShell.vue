@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /**
- * The app frame: a sidebar with the name and four places to go, and the main
- * region that shows the current screen. Collapsing the sidebar is saved as
- * the sidebarCollapsed preference.
+ * The app frame: a grounded sidebar with the Aureon mark and four primary
+ * destinations, and the main scroll region showing the active screen.
+ * Collapsing the sidebar persists as the sidebarCollapsed preference.
  */
 import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { APP_NAME } from '@shared/constants'
-import logoUrl from '../assets/logo.webp'
 import { api } from '../services/api'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import AppIcon from './AppIcon.vue'
+import logoUrl from '../assets/logo.webp'
 import LaunchApprovalWatcher from './LaunchApprovalWatcher.vue'
 
 const prefs = usePreferencesStore()
@@ -21,7 +21,9 @@ const router = useRouter()
 
 const renderError = ref('')
 
-const shortcutHint = computed(() => prefs.globalShortcut.replace(/Control/g, 'Ctrl'))
+const shortcutParts = computed(() =>
+  prefs.globalShortcut.replace(/Control/g, 'Ctrl').split('+').map((part) => part.trim())
+)
 
 /** Stops the launch:progress / launch:result and app:navigate subscriptions on unmount. */
 let stopLaunchEvents: (() => void) | null = null
@@ -31,7 +33,6 @@ interface NavItem {
   name: 'home' | 'workspaces' | 'sessions' | 'settings'
   label: string
   icon: string
-  /** Path prefix that marks this entry as the current place. */
   prefix: string
 }
 
@@ -105,78 +106,109 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 bg-slate-950 text-slate-200">
+  <div class="flex h-full min-h-0 bg-[var(--aureon-bg)] text-[var(--aureon-fg)]">
     <aside
       data-testid="sidebar"
       :data-collapsed="prefs.sidebarCollapsed ? 'true' : 'false'"
-      class="flex shrink-0 flex-col border-r border-slate-800 bg-slate-900/50 transition-[width] duration-200 ease-out"
-      :class="prefs.sidebarCollapsed ? 'w-14' : 'w-56'"
+      class="flex shrink-0 flex-col border-r border-[var(--aureon-border)] bg-[var(--aureon-surface-0)] transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
+      :class="prefs.sidebarCollapsed ? 'w-[68px]' : 'w-60'"
     >
-      <div class="flex items-center gap-2.5 px-2.5 py-4">
+      <!-- Brand lockup -->
+      <div
+        class="flex items-center gap-3 border-b border-[var(--aureon-border)] px-4 py-4"
+        :class="prefs.sidebarCollapsed ? 'justify-center px-0' : ''"
+      >
         <img
           data-testid="brand-logo"
           :src="logoUrl"
           alt=""
-          class="h-9 w-9 shrink-0 object-contain"
+          class="h-9 w-9 shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(123,147,201,0.35)]"
         />
-        <span
-          v-if="!prefs.sidebarCollapsed"
-          class="truncate text-base font-semibold tracking-tight text-slate-100"
-        >
-          {{ APP_NAME }}
-        </span>
+        <div v-if="!prefs.sidebarCollapsed" class="min-w-0">
+          <span class="block truncate text-[15.5px] font-semibold tracking-[-0.025em] text-slate-100">
+            {{ APP_NAME }}
+          </span>
+          <span class="block truncate text-[10.5px] font-medium tracking-[0.02em] text-slate-500">
+            Workspace Studio
+          </span>
+        </div>
       </div>
 
-      <nav class="flex-1 space-y-1 px-2" aria-label="Main">
+      <!-- Primary navigation -->
+      <nav class="flex-1 space-y-1 px-3 py-4" aria-label="Main">
         <router-link
           v-for="(item, index) in NAV"
           :key="item.name"
           :to="{ name: item.name }"
           :data-testid="`nav-${item.name}`"
           :title="prefs.sidebarCollapsed ? `${item.label} (Alt+${index + 1})` : `Alt+${index + 1}`"
-          class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors"
-          :class="
+          class="group relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-all duration-150"
+          :class="[
             isActive(item)
-              ? 'bg-slate-800 text-slate-100'
-              : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
-          "
+              ? 'bg-[var(--aureon-accent-soft)] text-slate-100 ring-1 ring-inset ring-[var(--aureon-accent)]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+              : 'text-slate-400 hover:bg-[var(--aureon-surface-2)]/75 hover:text-slate-100',
+            prefs.sidebarCollapsed ? 'justify-center px-0' : ''
+          ]"
         >
-          <AppIcon :name="item.icon" class="h-5 w-5 shrink-0" />
+          <!-- Active left accent indicator -->
+          <span
+            v-if="isActive(item)"
+            class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-[var(--aureon-accent)] shadow-[0_0_8px_var(--aureon-accent-glow)]"
+            aria-hidden="true"
+          ></span>
+
+          <AppIcon
+            :name="item.icon"
+            class="h-[18px] w-[18px] shrink-0 transition-colors"
+            :class="isActive(item) ? 'text-[var(--aureon-accent-ink)]' : 'text-slate-400 group-hover:text-slate-200'"
+          />
           <span v-if="!prefs.sidebarCollapsed" class="truncate">{{ item.label }}</span>
-          <span v-if="isActive(item) && !prefs.sidebarCollapsed" class="ml-auto h-1.5 w-1.5 rounded-full bg-sky-400"></span>
+          <span
+            v-if="!prefs.sidebarCollapsed"
+            class="ml-auto font-mono text-[10px] text-slate-500 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+          >
+            Alt+{{ index + 1 }}
+          </span>
         </router-link>
       </nav>
 
+      <!-- Quick Launcher hint card -->
       <div
         v-if="!prefs.sidebarCollapsed"
-        class="mx-2 mb-2 rounded-lg border border-slate-800/80 bg-slate-900/60 px-2.5 py-2 text-[11px] text-slate-400"
+        class="mx-3 mb-3 rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-1)]/90 px-3 py-2.5 shadow-[var(--aureon-highlight)]"
       >
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-[11px] font-medium text-slate-400">
+          <AppIcon name="search" class="h-3.5 w-3.5 text-[var(--aureon-accent-ink)]" />
           <span>Quick Launcher</span>
-          <kbd class="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
-            {{ shortcutHint }}
-          </kbd>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-1">
+          <template v-for="(part, idx) in shortcutParts" :key="`${part}-${idx}`">
+            <span v-if="idx > 0" class="text-[10px] text-slate-500">+</span>
+            <kbd class="aureon-kbd font-mono">{{ part }}</kbd>
+          </template>
         </div>
       </div>
 
-      <div class="border-t border-slate-800 p-2">
+      <!-- Collapse footer -->
+      <div class="border-t border-[var(--aureon-border)] p-3">
         <button
           type="button"
           data-testid="sidebar-toggle"
           :title="prefs.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-          class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-slate-500 transition-colors hover:bg-slate-800/60 hover:text-slate-200"
+          class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-400 transition-colors duration-150 hover:bg-[var(--aureon-surface-2)]/80 hover:text-slate-100"
+          :class="prefs.sidebarCollapsed ? 'justify-center px-0' : ''"
           @click="toggleSidebar"
         >
           <AppIcon
             :name="prefs.sidebarCollapsed ? 'chevron-right' : 'chevron-left'"
-            class="h-5 w-5 shrink-0"
+            class="h-4 w-4 shrink-0"
           />
           <span v-if="!prefs.sidebarCollapsed">Collapse</span>
         </button>
       </div>
     </aside>
 
-    <main class="min-w-0 flex-1 overflow-auto">
+    <main class="aureon-canvas min-w-0 flex-1 overflow-auto">
       <div
         class="mx-auto w-full max-w-6xl"
         style="padding: var(--aureon-page-py) var(--aureon-page-px)"

@@ -73,7 +73,7 @@ export function createLauncherWindowController(
     const pref = db !== null ? getPreference<string>(db, 'theme', 'system') : 'system'
     const isLight =
       pref === 'light' || (pref !== 'dark' && !nativeTheme.shouldUseDarkColors)
-    return isLight ? '#f8fafc' : '#0f172a'
+    return isLight ? '#f4f5f8' : '#090b10'
   }
 
   function clearPendingHide(): void {

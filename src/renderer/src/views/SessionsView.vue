@@ -40,7 +40,6 @@ const filterActive = computed(
   () => query.value.trim() !== '' || workspaceFilter.value !== 'all' || pinnedOnly.value
 )
 
-/** Workspaces that have at least one saved Session, for quick filter chips. */
 const workspacesWithSessions = computed(() => {
   const counts = new Map<string, number>()
   for (const session of allSessions.value) {
@@ -177,11 +176,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-6" data-testid="sessions-view">
-    <header class="flex flex-wrap items-start justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-slate-100">Sessions</h1>
-        <p data-testid="sessions-summary" class="mt-1 text-sm text-slate-400">
-          {{ summaryLine }}
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+            Sessions
+          </h1>
+          <span
+            data-testid="sessions-summary"
+            class="rounded-full bg-[var(--aureon-surface-2)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
+          >
+            {{ summaryLine }}
+          </span>
+        </div>
+        <p class="mt-1 text-sm text-slate-400">
+          Frozen snapshots of your workspaces and notes, ready to restore anytime.
         </p>
       </div>
     </header>
@@ -189,7 +198,7 @@ onBeforeUnmount(() => {
     <p
       v-if="error"
       data-testid="sessions-error"
-      class="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+      class="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
     >
       {{ error }}
     </p>
@@ -198,14 +207,16 @@ onBeforeUnmount(() => {
     <section
       v-if="!loading && allSessions.length === 0"
       data-testid="sessions-empty"
-      class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-8 py-14 text-center"
+      class="aureon-card px-8 py-14 text-center"
     >
       <span
-        class="mx-auto grid h-12 w-12 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-sky-400"
+        class="mx-auto grid h-12 w-12 place-items-center rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-2)] text-[var(--aureon-accent-ink)]"
       >
         <AppIcon name="bookmark" class="h-6 w-6" />
       </span>
-      <h2 class="mt-4 text-lg font-medium text-slate-100">No saved sessions yet</h2>
+      <h2 class="mt-4 text-lg font-semibold tracking-[-0.015em] text-slate-100">
+        No saved sessions yet
+      </h2>
       <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-400">
         A session saves a workspace's items and note at a point in time. Later edits to the
         workspace never change it.
@@ -219,16 +230,16 @@ onBeforeUnmount(() => {
           v-for="ws in workspacesStore.active.slice(0, 4)"
           :key="ws.id"
           :to="{ name: 'workspace', params: { id: ws.id } }"
-          class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800"
+          class="aureon-btn-secondary px-3 py-1.5 text-xs"
         >
-          <AppIcon :name="ws.icon" class="h-3.5 w-3.5 text-sky-400" />
+          <AppIcon :name="ws.icon" class="h-3.5 w-3.5 text-[var(--aureon-accent-ink)]" />
           Open {{ ws.name }}
         </router-link>
       </div>
       <router-link
         v-else
         :to="{ name: 'workspaces' }"
-        class="mt-6 inline-block rounded-md bg-sky-500 px-3.5 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400"
+        class="aureon-btn-primary mt-6 px-4 py-2 text-sm"
       >
         Go to Workspaces
       </router-link>
@@ -236,9 +247,9 @@ onBeforeUnmount(() => {
 
     <template v-else-if="allSessions.length > 0">
       <!-- Search and filter controls -->
-      <section class="flex flex-wrap items-center gap-2">
-        <div class="relative">
-          <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500">
+      <section class="aureon-toolbar">
+        <div class="relative min-w-[220px] flex-1 max-w-xs">
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
             <AppIcon name="search" class="h-4 w-4" />
           </span>
           <input
@@ -246,7 +257,7 @@ onBeforeUnmount(() => {
             data-testid="session-search"
             type="search"
             placeholder="Search sessions by name or description"
-            class="w-72 rounded-md border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+            class="aureon-input w-full py-1.5 pl-9 pr-3 text-sm"
           />
         </div>
 
@@ -254,11 +265,11 @@ onBeforeUnmount(() => {
           type="button"
           data-testid="sessions-pinned-filter"
           :aria-pressed="pinnedOnly ? 'true' : 'false'"
-          class="rounded-md border px-2.5 py-1.5 text-sm transition-colors"
+          class="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
           :class="
             pinnedOnly
-              ? 'border-amber-400/50 bg-amber-400/10 text-amber-300'
-              : 'border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              ? 'border-amber-400/50 bg-amber-400/14 text-amber-300'
+              : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
           "
           @click="pinnedOnly = !pinnedOnly"
         >
@@ -274,32 +285,32 @@ onBeforeUnmount(() => {
           <button
             type="button"
             data-testid="sessions-filter-all"
-            class="rounded-full border px-2.5 py-1 text-xs transition-colors"
+            class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
             :class="
               workspaceFilter === 'all'
-                ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
-                : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                ? 'border-[var(--aureon-accent)]/50 bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]'
+                : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
             "
             @click="workspaceFilter = 'all'"
           >
-            All ({{ allSessions.length }})
+            All <span class="tabular-nums">({{ allSessions.length }})</span>
           </button>
           <button
             v-for="ws in workspacesWithSessions"
             :key="ws.id"
             type="button"
             :data-testid="`sessions-filter-workspace-${ws.id}`"
-            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors"
+            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
             :class="
               workspaceFilter === ws.id
-                ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
-                : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                ? 'border-[var(--aureon-accent)]/50 bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]'
+                : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
             "
             @click="workspaceFilter = workspaceFilter === ws.id ? 'all' : ws.id"
           >
             <AppIcon :name="ws.icon" class="h-3.5 w-3.5" />
             <span>{{ ws.name }}</span>
-            <span class="text-slate-500">{{ ws.count }}</span>
+            <span class="tabular-nums text-slate-500">{{ ws.count }}</span>
           </button>
         </div>
       </section>
@@ -308,14 +319,14 @@ onBeforeUnmount(() => {
       <p
         v-if="groups.length === 0"
         data-testid="sessions-no-match"
-        class="rounded-xl border border-slate-800 bg-slate-900/30 px-5 py-8 text-center text-sm text-slate-400"
+        class="aureon-card px-5 py-8 text-center text-sm text-slate-400"
       >
         No session matches your filters.
         <button
           v-if="filterActive"
           type="button"
           data-testid="sessions-clear-filters"
-          class="ml-1 text-sky-400 hover:underline"
+          class="ml-1 font-medium text-sky-400 hover:underline"
           @click="clearFilters"
         >
           Clear filters
@@ -332,38 +343,39 @@ onBeforeUnmount(() => {
           :data-workspace-name="group.workspaceName"
           class="space-y-3"
         >
-          <header class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span
-                class="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-                :style="chipStyle(group.icon, group.accent)"
+          <header class="flex items-center gap-3">
+            <span
+              class="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
+              :style="chipStyle(group.icon, group.accent)"
+            >
+              <AppIcon :name="group.icon" class="h-4 w-4" />
+            </span>
+            <div class="flex items-center gap-2">
+              <router-link
+                v-if="group.workspaceExists"
+                :to="{ name: 'workspace', params: { id: group.workspaceId } }"
+                data-testid="session-group-workspace-link"
+                class="text-[15px] font-semibold tracking-[-0.015em] text-slate-100 transition-colors hover:text-[var(--aureon-accent-ink)]"
               >
-                <AppIcon :name="group.icon" class="h-4 w-4" />
+                {{ group.workspaceName }}
+              </router-link>
+              <span v-else class="text-[15px] font-semibold text-slate-200">
+                {{ group.workspaceName }}
               </span>
-              <div class="flex items-center gap-2">
-                <router-link
-                  v-if="group.workspaceExists"
-                  :to="{ name: 'workspace', params: { id: group.workspaceId } }"
-                  data-testid="session-group-workspace-link"
-                  class="text-sm font-semibold text-slate-100 hover:text-sky-300"
-                >
-                  {{ group.workspaceName }}
-                </router-link>
-                <span v-else class="text-sm font-semibold text-slate-200">
-                  {{ group.workspaceName }}
-                </span>
 
-                <span
-                  v-if="group.archived"
-                  class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-400"
-                >
-                  Archived
-                </span>
-                <span class="rounded-full bg-slate-800/80 px-2 py-0.5 text-xs text-slate-400">
-                  {{ sessionCountLabel(group.sessions.length) }}
-                </span>
-              </div>
+              <span
+                v-if="group.archived"
+                class="rounded-md bg-[var(--aureon-surface-3)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400"
+              >
+                Archived
+              </span>
+              <span
+                class="rounded-full bg-[var(--aureon-surface-2)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
+              >
+                {{ sessionCountLabel(group.sessions.length) }}
+              </span>
             </div>
+            <div class="h-px flex-1 bg-[var(--aureon-border)]"></div>
           </header>
 
           <div class="space-y-2">

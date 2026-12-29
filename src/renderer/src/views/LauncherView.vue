@@ -278,11 +278,17 @@ onBeforeUnmount(() => {
 <template>
   <div
     data-testid="launcher-view"
-    class="flex h-full flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950 text-slate-200 select-none"
+    class="relative flex h-full flex-col overflow-hidden rounded-xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-[var(--aureon-fg)] shadow-[var(--aureon-highlight)] select-none"
   >
+    <span
+      class="pointer-events-none absolute inset-x-0 top-0 z-10 h-[1px] bg-gradient-to-r from-transparent via-[var(--aureon-accent-light)]/60 to-transparent"
+      aria-hidden="true"
+    ></span>
     <!-- Search bar -->
-    <div class="flex items-center gap-2.5 border-b border-slate-800 bg-slate-900/60 px-3.5 py-3">
-      <AppIcon name="search" class="h-4 w-4 shrink-0 text-slate-400" />
+    <div
+      class="flex items-center gap-3 border-b border-[var(--aureon-border)] bg-[var(--aureon-surface-0)] px-4 py-3.5"
+    >
+      <AppIcon name="search" class="h-4.5 w-4.5 shrink-0 text-[var(--aureon-accent-ink)]" />
       <input
         ref="searchInput"
         v-model="query"
@@ -291,14 +297,14 @@ onBeforeUnmount(() => {
         autocomplete="off"
         spellcheck="false"
         placeholder="Search workspaces and recent sessions…"
-        class="min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 outline-none"
+        class="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-slate-100 placeholder-slate-500 outline-none"
       />
       <button
         v-if="query !== ''"
         type="button"
         data-testid="launcher-clear-search"
         title="Clear search"
-        class="rounded p-0.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200"
+        class="rounded-md p-1 text-slate-500 transition-colors hover:bg-[var(--aureon-surface-2)] hover:text-slate-100"
         @click="query = ''; focusSearch()"
       >
         <AppIcon name="x-mark" class="h-3.5 w-3.5" />
@@ -307,10 +313,10 @@ onBeforeUnmount(() => {
         type="button"
         data-testid="launcher-open-app"
         title="Open Aureon"
-        class="flex items-center gap-1 rounded-md border border-slate-800 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-400 hover:border-slate-700 hover:text-slate-200"
+        class="flex items-center gap-1.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-2)] px-2 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-[var(--aureon-border-strong)] hover:text-slate-100"
         @click="openMainApp"
       >
-        <img :src="logoUrl" alt="" class="h-3.5 w-3.5 object-contain" />
+        <img :src="logoUrl" alt="" class="h-4 w-4 shrink-0 object-contain" />
         <span>Open</span>
       </button>
     </div>
@@ -319,12 +325,12 @@ onBeforeUnmount(() => {
     <div
       v-if="error"
       data-testid="launcher-error"
-      class="flex items-center justify-between gap-2 border-b border-red-500/25 bg-red-500/10 px-3.5 py-2 text-xs text-red-300"
+      class="flex items-center justify-between gap-2 border-b border-red-500/25 bg-red-500/10 px-4 py-2 text-xs text-red-300"
     >
       <span class="truncate">{{ error }}</span>
       <button
         type="button"
-        class="shrink-0 text-red-300/80 hover:text-red-200"
+        class="shrink-0 font-medium text-red-300/80 hover:text-red-200"
         @click="error = ''"
       >
         Dismiss
@@ -332,10 +338,10 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Scrollable results -->
-    <div ref="listContainer" class="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+    <div ref="listContainer" class="min-h-0 flex-1 overflow-y-auto px-2 py-2.5">
       <!-- Workspaces -->
       <section v-if="workspaceEntries.length > 0" data-testid="launcher-workspaces">
-        <p class="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
+        <p class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
           Workspaces
         </p>
         <ul class="space-y-0.5">
@@ -346,15 +352,21 @@ onBeforeUnmount(() => {
             :data-workspace-id="entry.id"
             :data-workspace-name="entry.workspace.name"
             :data-active="activeIndex === index ? 'true' : 'false'"
-            class="group flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors"
+            class="group relative flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-100"
             :class="
               activeIndex === index
-                ? 'bg-sky-500/15 text-slate-100 ring-1 ring-inset ring-sky-500/35'
-                : 'text-slate-300 hover:bg-slate-800/70'
+                ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
+                : 'text-slate-300 hover:bg-[var(--aureon-surface-2)]/60'
             "
             @mouseenter="activeIndex = index"
             @click="launchWorkspace(entry.workspace)"
           >
+            <span
+              v-if="activeIndex === index"
+              class="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--aureon-accent)]"
+              aria-hidden="true"
+            ></span>
+
             <span
               class="grid h-7 w-7 shrink-0 place-items-center rounded-md"
               :style="chipStyle(entry.workspace.icon, entry.workspace.accent)"
@@ -373,7 +385,7 @@ onBeforeUnmount(() => {
                   ★
                 </span>
               </div>
-              <p class="truncate text-[11px] text-slate-500">
+              <p class="truncate text-[11px] tabular-nums text-slate-500">
                 {{ entry.workspace.description || lastOpenedLabel(entry.workspace.lastOpenedAt) }}
               </p>
             </div>
@@ -383,18 +395,18 @@ onBeforeUnmount(() => {
                 type="button"
                 data-testid="launcher-workspace-open"
                 title="Open workspace in Aureon (Shift+Enter)"
-                class="rounded px-1.5 py-0.5 text-[11px] text-slate-400 opacity-0 transition-opacity hover:bg-slate-800 hover:text-slate-200 group-hover:opacity-100"
+                class="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-slate-400 opacity-0 transition-opacity hover:bg-[var(--aureon-surface-3)] hover:text-slate-100 group-hover:opacity-100"
                 :class="activeIndex === index ? 'opacity-100' : ''"
                 @click.stop="openWorkspaceInMain(entry.workspace)"
               >
                 Open
               </button>
               <span
-                class="rounded-md px-2 py-0.5 text-[11px] font-medium"
+                class="rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors"
                 :class="
                   activeIndex === index
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'bg-slate-800/80 text-slate-400'
+                    ? 'bg-[var(--aureon-accent)] text-[var(--aureon-accent-fg)]'
+                    : 'bg-[var(--aureon-surface-2)] text-slate-400'
                 "
               >
                 {{ busyId === entry.id ? 'Launching…' : 'Launch' }}
@@ -408,12 +420,12 @@ onBeforeUnmount(() => {
       <div
         v-if="workspaceEntries.length > 0 && sessionEntries.length > 0"
         data-testid="launcher-divider"
-        class="my-2 border-t border-slate-800/90"
+        class="mx-2 my-2 border-t border-[var(--aureon-border)]"
       ></div>
 
       <!-- Recent sessions (up to 3) -->
       <section v-if="sessionEntries.length > 0" data-testid="launcher-sessions">
-        <p class="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
+        <p class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
           Recent sessions
         </p>
         <ul class="space-y-0.5">
@@ -424,24 +436,30 @@ onBeforeUnmount(() => {
             :data-session-id="entry.id"
             :data-session-name="entry.session.name"
             :data-active="activeIndex === index ? 'true' : 'false'"
-            class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors"
+            class="relative flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-100"
             :class="
               activeIndex === index
-                ? 'bg-sky-500/15 text-slate-100 ring-1 ring-inset ring-sky-500/35'
-                : 'text-slate-300 hover:bg-slate-800/70'
+                ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
+                : 'text-slate-300 hover:bg-[var(--aureon-surface-2)]/60'
             "
             @mouseenter="activeIndex = index"
             @click="restoreSession(entry.session)"
           >
             <span
-              class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-slate-800/80 text-slate-400"
+              v-if="activeIndex === index"
+              class="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--aureon-accent)]"
+              aria-hidden="true"
+            ></span>
+
+            <span
+              class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[var(--aureon-surface-3)] text-slate-400"
             >
               <AppIcon name="clock" class="h-4 w-4" />
             </span>
 
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{{ entry.session.name }}</p>
-              <p class="truncate text-[11px] text-slate-500">
+              <p class="truncate text-[11px] tabular-nums text-slate-500">
                 {{ entry.workspaceName }} · {{ formatWhen(entry.session.createdAt) }} ·
                 {{ itemCountLabel(entry.session.itemCount) }}
               </p>
@@ -450,11 +468,11 @@ onBeforeUnmount(() => {
             <button
               type="button"
               data-testid="launcher-session-restore"
-              class="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium"
+              class="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors"
               :class="
                 activeIndex === index
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'border border-slate-700 text-slate-300 hover:bg-slate-800'
+                  ? 'bg-[var(--aureon-accent)] text-[var(--aureon-accent-fg)]'
+                  : 'border border-[var(--aureon-border-strong)] text-slate-300 hover:bg-[var(--aureon-surface-3)]'
               "
               @click.stop="restoreSession(entry.session)"
             >
@@ -468,14 +486,14 @@ onBeforeUnmount(() => {
       <div
         v-if="entries.length === 0"
         data-testid="launcher-empty"
-        class="px-4 py-10 text-center"
+        class="px-4 py-12 text-center"
       >
         <p class="text-sm text-slate-400">
           {{ query.trim() ? 'No matching workspaces or sessions.' : 'No workspaces yet.' }}
         </p>
         <button
           type="button"
-          class="mt-3 rounded-md border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800"
+          class="aureon-btn-secondary mt-3 px-3 py-1.5 text-xs"
           @click="query.trim() ? (query = '', focusSearch()) : openMainApp()"
         >
           {{ query.trim() ? 'Clear search' : 'Open Aureon' }}
@@ -486,15 +504,15 @@ onBeforeUnmount(() => {
     <!-- Footer: Running processes + keyboard hints -->
     <footer
       data-testid="launcher-footer"
-      class="border-t border-slate-800 bg-slate-900/70 px-3 py-2"
+      class="border-t border-[var(--aureon-border)] bg-[var(--aureon-surface-0)] px-3.5 py-2.5"
     >
-      <div v-if="running.length > 0" data-testid="launcher-running" class="mb-2 space-y-1">
-        <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-500">
+      <div v-if="running.length > 0" data-testid="launcher-running" class="mb-2.5 space-y-1.5">
+        <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
           <span class="flex items-center gap-1.5">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"></span>
             Running commands
           </span>
-          <span data-testid="launcher-running-count">{{ running.length }}</span>
+          <span data-testid="launcher-running-count" class="tabular-nums">{{ running.length }}</span>
         </div>
         <ul class="max-h-20 space-y-1 overflow-y-auto">
           <li
@@ -502,14 +520,14 @@ onBeforeUnmount(() => {
             :key="proc.pid"
             data-testid="launcher-running-row"
             :data-pid="proc.pid"
-            class="flex items-center justify-between gap-2 rounded-md bg-slate-950/70 px-2 py-1 text-xs"
+            class="flex items-center justify-between gap-2 rounded-md border border-[var(--aureon-border)] bg-[var(--aureon-surface-1)] px-2.5 py-1 text-xs"
           >
-            <span class="truncate text-slate-200">{{ proc.name }}</span>
+            <span class="truncate font-medium text-slate-200">{{ proc.name }}</span>
             <button
               type="button"
               data-testid="launcher-running-stop"
               :disabled="stoppingPid === proc.pid"
-              class="shrink-0 rounded border border-red-500/40 px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+              class="shrink-0 rounded border border-red-500/40 px-2 py-0.5 text-[10px] font-medium text-red-300 transition-colors hover:bg-red-500/12 disabled:opacity-50"
               @click="stopProcess(proc.pid)"
             >
               {{ stoppingPid === proc.pid ? 'Stopping…' : 'Stop' }}
@@ -520,11 +538,11 @@ onBeforeUnmount(() => {
 
       <div class="flex items-center justify-between text-[11px] text-slate-500">
         <div class="flex items-center gap-3">
-          <span><kbd class="rounded bg-slate-800 px-1 py-0.5 text-[10px] text-slate-300">↑↓</kbd> Move</span>
-          <span><kbd class="rounded bg-slate-800 px-1 py-0.5 text-[10px] text-slate-300">↵</kbd> Launch / Restore</span>
-          <span><kbd class="rounded bg-slate-800 px-1 py-0.5 text-[10px] text-slate-300">Esc</kbd> Close</span>
+          <span class="inline-flex items-center gap-1.5"><kbd class="aureon-kbd font-mono">↑↓</kbd> Move</span>
+          <span class="inline-flex items-center gap-1.5"><kbd class="aureon-kbd font-mono">↵</kbd> Launch / Restore</span>
+          <span class="inline-flex items-center gap-1.5"><kbd class="aureon-kbd font-mono">Esc</kbd> Close</span>
         </div>
-        <span v-if="running.length === 0" data-testid="launcher-running-empty" class="text-[10px] text-slate-600">
+        <span v-if="running.length === 0" data-testid="launcher-running-empty" class="text-[10px] tabular-nums text-slate-500">
           0 running
         </span>
       </div>
