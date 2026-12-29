@@ -210,9 +210,11 @@ kbd,
 }
 
 /* Crisp keyboard focus ring that respects the chosen accent colour. */
-:focus-visible {
-  outline: 2px solid var(--aureon-accent-light);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--aureon-accent-light);
+    outline-offset: 2px;
+  }
 }
 
 /* ---------------------------------------------------------------------------
