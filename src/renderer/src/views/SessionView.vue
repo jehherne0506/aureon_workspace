@@ -12,6 +12,7 @@ import type { SessionDetail } from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import NotesPanel from '../components/NotesPanel.vue'
+import RestoreDialog from '../components/RestoreDialog.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
 import { api, describeError } from '../services/api'
 import { formatDateTime, formatWhen, itemCountLabel } from '../services/format'
@@ -33,11 +34,11 @@ const workspacesStore = useWorkspacesStore()
 const session = ref<SessionDetail | null>(null)
 const loadError = ref('')
 const actionError = ref('')
-const restoreNotice = ref('')
 
 const menuOpen = ref(false)
 const renaming = ref(false)
 const confirmingDelete = ref(false)
+const restoring = ref(false)
 
 const workspace = computed(() => {
   if (session.value === null) return null
@@ -63,7 +64,6 @@ const breakdown = computed(() => countSnapshotBreakdown(sortedItems.value))
 async function load(): Promise<void> {
   loadError.value = ''
   actionError.value = ''
-  restoreNotice.value = ''
   try {
     await workspacesStore.reload()
     session.value = await api.sessions.get(props.id)
@@ -128,9 +128,8 @@ async function confirmDelete(): Promise<void> {
 }
 
 function onRestoreClick(): void {
-  // Restore arrives in the next build step; until then, say so plainly.
-  restoreNotice.value =
-    'Restore is not available yet. It is coming in the next update. The items and note below are saved and ready.'
+  if (session.value === null) return
+  restoring.value = true
 }
 
 onMounted(() => {
@@ -150,6 +149,7 @@ watch(
     menuOpen.value = false
     renaming.value = false
     confirmingDelete.value = false
+    restoring.value = false
     void load()
   }
 )
@@ -193,21 +193,6 @@ watch(
     >
       {{ actionError }}
     </p>
-
-    <div
-      v-if="restoreNotice"
-      data-testid="session-restore-notice"
-      class="flex items-center justify-between gap-3 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-sm text-sky-200"
-    >
-      <span>{{ restoreNotice }}</span>
-      <button
-        type="button"
-        class="shrink-0 text-xs text-sky-300 hover:text-white"
-        @click="restoreNotice = ''"
-      >
-        Dismiss
-      </button>
-    </div>
 
     <template v-if="session !== null">
       <!-- Header -->
@@ -494,6 +479,12 @@ watch(
         confirm-label="Delete session"
         @confirm="confirmDelete"
         @cancel="confirmingDelete = false"
+      />
+
+      <RestoreDialog
+        v-if="restoring"
+        :session-id="session.id"
+        @close="restoring = false"
       />
     </template>
   </div>

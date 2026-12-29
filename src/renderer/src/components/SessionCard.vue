@@ -17,6 +17,7 @@ const emit = defineEmits<{
   'toggle-menu': []
   'close-menu': []
   'toggle-pin': []
+  restore: []
   rename: []
   delete: []
 }>()
@@ -73,6 +74,16 @@ const emit = defineEmits<{
     </div>
 
     <div class="flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        data-testid="session-card-restore"
+        class="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/25"
+        @click="emit('restore')"
+      >
+        <AppIcon name="play" class="h-3 w-3" />
+        Restore
+      </button>
+
       <router-link
         :to="{ name: 'session', params: { id: session.id } }"
         data-testid="session-card-open"
@@ -118,6 +129,15 @@ const emit = defineEmits<{
       class="absolute right-3 top-12 z-40 w-44 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl shadow-black/50"
       @click.stop
     >
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="session-card-menu-restore"
+        class="block w-full rounded px-2.5 py-1.5 text-left text-sm text-sky-300 hover:bg-slate-800"
+        @click="emit('restore')"
+      >
+        Restore
+      </button>
       <router-link
         :to="{ name: 'session', params: { id: session.id } }"
         role="menuitem"

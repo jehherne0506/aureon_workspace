@@ -10,6 +10,7 @@ import type { SessionDetail, SessionSummary, Workspace } from '@shared/types'
 import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
 import NotesPanel from '../components/NotesPanel.vue'
+import RestoreDialog from '../components/RestoreDialog.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
 import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
@@ -27,6 +28,7 @@ const prefs = usePreferencesStore()
 const loading = ref(true)
 const error = ref('')
 const creating = ref(false)
+const restoringSessionId = ref<string | null>(null)
 const launchingId = ref<string | null>(null)
 const totalCounts = ref<Record<string, number>>({})
 const enabledCounts = ref<Record<string, number>>({})
@@ -97,8 +99,8 @@ async function onCreated(workspace: Workspace): Promise<void> {
   await router.push({ name: 'workspace', params: { id: workspace.id } })
 }
 
-function openSession(id: string): void {
-  void router.push({ name: 'session', params: { id } })
+function openRestore(id: string): void {
+  restoringSessionId.value = id
 }
 
 async function launch(workspace: Workspace): Promise<void> {
@@ -210,7 +212,7 @@ onMounted(() => {
                 type="button"
                 data-testid="continue-restore"
                 class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400"
-                @click="openSession(latest.id)"
+                @click="openRestore(latest.id)"
               >
                 Restore
               </button>
@@ -309,6 +311,13 @@ onMounted(() => {
       mode="create"
       @saved="onCreated"
       @close="creating = false"
+    />
+
+    <RestoreDialog
+      v-if="restoringSessionId !== null"
+      :session-id="restoringSessionId"
+      show-view-session-link
+      @close="restoringSessionId = null"
     />
   </div>
 </template>

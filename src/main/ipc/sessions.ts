@@ -18,6 +18,7 @@ import {
   setSessionPinned
 } from '../db/repositories/sessions'
 import { getWorkspace } from '../db/repositories/workspaces'
+import { buildRestorePreview } from '../engine/restore'
 import type { IpcDeps } from './deps'
 import { IpcFailure, type Handle } from './handle'
 
@@ -62,7 +63,9 @@ export function registerSessionHandlers(handle: Handle, deps: IpcDeps): void {
     return { ...session, items: session.snapshot.items }
   })
 
-  handle(IPC.sessions.restorePreview, sessionRestorePreviewSchema, () => {
-    throw new IpcFailure('NOT_IMPLEMENTED', 'sessions:restorePreview arrives in P11 with the Restore flow.')
+  handle(IPC.sessions.restorePreview, sessionRestorePreviewSchema, async (input) => {
+    const session = getSession(deps.db, input.id)
+    if (session === null) throw new IpcFailure('NOT_FOUND', 'Session not found.')
+    return await buildRestorePreview(session, deps.itemPathDeps)
   })
 }

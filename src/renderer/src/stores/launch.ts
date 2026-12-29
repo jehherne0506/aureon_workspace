@@ -16,7 +16,8 @@
  */
 
 import { defineStore } from 'pinia'
-import type { LaunchMode, LaunchProgressEvent, LaunchResult } from '@shared/types'
+import type { PlanCandidate } from '@shared/plan'
+import type { LaunchMode, LaunchProgressEvent, LaunchResult, Session } from '@shared/types'
 import { api, describeError } from '../services/api'
 import {
   applyProgress,
@@ -33,8 +34,10 @@ interface PendingLaunch {
 interface LaunchState {
   /** null while the launchId is still on its way back. */
   launchId: string | null
-  /** The workspace this Launch belongs to. */
+  /** The workspace this Launch belongs to, or null for a Session Restore. */
   workspaceId: string | null
+  /** The session this Restore belongs to, or null for a Workspace Launch. */
+  sessionId: string | null
   mode: LaunchMode
   steps: LaunchStepView[]
   running: boolean
@@ -59,6 +62,7 @@ export const useLaunchStore = defineStore('launch', {
   state: (): LaunchState => ({
     launchId: null,
     workspaceId: null,
+    sessionId: null,
     mode: 'sequential',
     steps: [],
     running: false,
@@ -92,19 +96,21 @@ export const useLaunchStore = defineStore('launch', {
       }
     },
 
-    /**
-     * Starts a Launch of one workspace in the chosen mode. Throws when the
-     * workspace cannot be read or `launch:start` fails (the caller shows the
-     * message); a Launch that starts reports through the events instead.
-     */
-    async start(workspaceId: string, mode: LaunchMode): Promise<void> {
-      if (this.running) return
-      const detail = await api.workspaces.get(workspaceId)
-
+    /** Shared setup and early-event buffering for Workspace Launch and Session Restore. */
+    async beginLaunch(
+      config: {
+        workspaceId: string | null
+        sessionId: string | null
+        mode: LaunchMode
+        items: readonly (PlanCandidate & { name: string })[]
+      },
+      invoke: () => Promise<{ launchId: string }>
+    ): Promise<void> {
       this.launchId = null
-      this.workspaceId = detail.id
-      this.mode = mode
-      this.steps = draftSteps(detail.items)
+      this.workspaceId = config.workspaceId
+      this.sessionId = config.sessionId
+      this.mode = config.mode
+      this.steps = draftSteps(config.items)
       this.result = null
       this.error = ''
       this.cancelling = false
@@ -115,7 +121,7 @@ export const useLaunchStore = defineStore('launch', {
       this.running = true
 
       try {
-        const started = await api.launch.start({ workspaceId: detail.id, mode })
+        const started = await invoke()
         this.claim(started.launchId)
       } catch (error) {
         this.running = false
@@ -123,6 +129,33 @@ export const useLaunchStore = defineStore('launch', {
         this.pending = {}
         throw error
       }
+    },
+
+    /**
+     * Starts a Launch of one workspace in the chosen mode. Throws when the
+     * workspace cannot be read or `launch:start` fails (the caller shows the
+     * message); a Launch that starts reports through the events instead.
+     */
+    async start(workspaceId: string, mode: LaunchMode): Promise<void> {
+      if (this.running) return
+      const detail = await api.workspaces.get(workspaceId)
+      await this.beginLaunch(
+        { workspaceId: detail.id, sessionId: null, mode, items: detail.items },
+        () => api.launch.start({ workspaceId: detail.id, mode })
+      )
+    },
+
+    /**
+     * Restores one saved Session from its frozen snapshot. Throws if
+     * `launch:restore` rejects; otherwise progress and result arrive through
+     * the same events as a Workspace Launch.
+     */
+    async restore(session: Session, mode: LaunchMode = 'sequential'): Promise<void> {
+      if (this.running) return
+      await this.beginLaunch(
+        { workspaceId: null, sessionId: session.id, mode, items: session.snapshot.items },
+        () => api.launch.restore(session.id)
+      )
     },
 
     /** Binds the launchId from `launch:start` and replays what arrived early. */

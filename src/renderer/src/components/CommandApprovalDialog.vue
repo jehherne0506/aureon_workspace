@@ -25,6 +25,7 @@ const SHELL_LABEL: Record<CommandApprovalRequest['shell'], string> = {
 }
 
 const shellLabel = computed(() => SHELL_LABEL[props.request.shell])
+const canAlwaysAllow = computed(() => props.request.canAlwaysAllow !== false)
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') emit('cancel')
@@ -87,8 +88,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <p class="text-xs text-slate-500">
-          Nothing runs until you choose. "Always allow" runs this command without asking from now
-          on; editing its script asks again.
+          <template v-if="canAlwaysAllow">
+            Nothing runs until you choose. "Always allow" runs this command without asking from now
+            on; editing its script asks again.
+          </template>
+          <template v-else>
+            Nothing runs until you choose. Restoring a session never changes your workspace, so this
+            choice applies to this restore only.
+          </template>
         </p>
       </div>
 
@@ -104,12 +111,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <button
           type="button"
           data-testid="command-approval-once"
-          class="rounded-md border border-sky-500/50 px-3 py-1.5 text-sm text-sky-300 hover:bg-sky-500/10"
+          :class="
+            canAlwaysAllow
+              ? 'rounded-md border border-sky-500/50 px-3 py-1.5 text-sm text-sky-300 hover:bg-sky-500/10'
+              : 'rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400'
+          "
           @click="emit('run-once')"
         >
           Run once
         </button>
         <button
+          v-if="canAlwaysAllow"
           type="button"
           data-testid="command-approval-always"
           class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400"

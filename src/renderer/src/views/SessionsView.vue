@@ -8,6 +8,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SessionSummary } from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import RestoreDialog from '../components/RestoreDialog.vue'
 import SessionCard from '../components/SessionCard.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
 import { api, describeError } from '../services/api'
@@ -31,6 +32,7 @@ const workspaceFilter = ref<string>('all')
 const pinnedOnly = ref(false)
 
 const menuFor = ref<string | null>(null)
+const restoreSessionId = ref<string | null>(null)
 const renameTarget = ref<SessionSummary | null>(null)
 const deleteTarget = ref<SessionSummary | null>(null)
 
@@ -126,6 +128,11 @@ async function togglePin(session: SessionSummary): Promise<void> {
   } catch (pinError) {
     error.value = describeError(pinError)
   }
+}
+
+function openRestore(session: SessionSummary): void {
+  menuFor.value = null
+  restoreSessionId.value = session.id
 }
 
 function openRename(session: SessionSummary): void {
@@ -368,6 +375,7 @@ onBeforeUnmount(() => {
               @toggle-menu="toggleMenu(session.id)"
               @close-menu="closeMenu"
               @toggle-pin="togglePin(session)"
+              @restore="openRestore(session)"
               @rename="openRename(session)"
               @delete="askDelete(session)"
             />
@@ -391,6 +399,13 @@ onBeforeUnmount(() => {
       confirm-label="Delete session"
       @confirm="confirmDelete"
       @cancel="deleteTarget = null"
+    />
+
+    <RestoreDialog
+      v-if="restoreSessionId !== null"
+      :session-id="restoreSessionId"
+      show-view-session-link
+      @close="restoreSessionId = null"
     />
   </div>
 </template>

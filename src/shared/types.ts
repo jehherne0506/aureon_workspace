@@ -210,6 +210,11 @@ export interface CommandApprovalRequest {
   shell: CommandShell
   script: string
   workingDirectory: string
+  /**
+   * False during Session Restore, which never edits the Workspace (GLOSSARY).
+   * Defaults to true for Workspace Launch.
+   */
+  canAlwaysAllow?: boolean
 }
 
 export interface LaunchProgressEvent {
