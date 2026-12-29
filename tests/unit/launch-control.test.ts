@@ -85,6 +85,34 @@ describe('launch controls through the IPC handlers', () => {
     rmSync(dataDir, { recursive: true, force: true })
   })
 
+  it('refuses to launch an empty workspace or one with only disabled items', async () => {
+    const emptyId = await harness.createWorkspace('Empty WS')
+    const emptyReply = await harness.invoke('launch:start', { workspaceId: emptyId })
+    expect(emptyReply.ok).toBe(false)
+    if (!emptyReply.ok) expect(emptyReply.error.code).toBe('EMPTY_WORKSPACE')
+
+    const emptyDetail = await harness.ok<{ lastOpenedAt: string | null }>('workspaces:get', {
+      id: emptyId
+    })
+    expect(emptyDetail.lastOpenedAt).toBeNull()
+    expect(harness.results).toHaveLength(0)
+
+    const disabledId = await harness.createWorkspace('Disabled WS')
+    const itemId = await harness.addItem(disabledId, {
+      itemType: 'folder',
+      name: 'Docs',
+      configuration: { path: 'C:/Windows' }
+    })
+    await harness.ok('items:update', { id: itemId, patch: { enabled: false } })
+    const disabledReply = await harness.invoke('launch:start', { workspaceId: disabledId })
+    expect(disabledReply.ok).toBe(false)
+    if (!disabledReply.ok) {
+      expect(disabledReply.error.code).toBe('EMPTY_WORKSPACE')
+      expect(disabledReply.error.message).toContain('no enabled items')
+    }
+    expect(harness.results).toHaveLength(0)
+  })
+
   it('launches applications, folders and websites in configured order and reports every step', async () => {
     const workspaceId = await harness.createWorkspace('Dev test')
     // Only the application's executable is missing.
