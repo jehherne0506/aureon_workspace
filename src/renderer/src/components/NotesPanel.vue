@@ -179,7 +179,7 @@ async function persist(
   await run
 }
 
-/** Saves any pending edits immediately (used on blur, tab switch and navigation). */
+/** Saves any pending edits immediately (used on blur, Save session, tab switch and navigation). */
 async function flush(
   targetWorkspaceId: string | undefined = activeWorkspaceId,
   snapshot?: DraftSnapshot
@@ -197,6 +197,18 @@ async function flush(
     await persist(targetWorkspaceId)
   }
 }
+
+defineExpose({
+  /**
+   * Used before saving a Session: keeps a half-typed next action as a list
+   * item, then writes every pending edit.
+   */
+  commitAndFlush: async (): Promise<void> => {
+    if (props.readonly) return
+    if (newActionText.value.trim() !== '') addAction()
+    await flush(activeWorkspaceId)
+  }
+})
 
 function scheduleSave(): void {
   if (props.readonly) return

@@ -51,7 +51,7 @@ test.describe('workspace items', () => {
       await expect(page.getByTestId(`workspace-tab-${tab}`)).toBeVisible()
     }
     await expect(page.getByTestId('notes-panel')).toBeVisible()
-    await expect(page.getByTestId('overview-sessions-placeholder')).toBeVisible()
+    await expect(page.getByTestId('overview-sessions')).toBeVisible()
 
     // --- Applications -----------------------------------------------------
     await page.getByTestId('workspace-tab-applications').click()
