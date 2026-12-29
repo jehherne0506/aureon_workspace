@@ -178,9 +178,19 @@ onBeforeUnmount(() => {
   <div class="space-y-6" data-testid="sessions-view">
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-[26px] font-semibold tracking-[-0.03em] text-slate-100">Sessions</h1>
-        <p data-testid="sessions-summary" class="mt-1 text-sm tabular-nums text-slate-400">
-          {{ summaryLine }}
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+            Sessions
+          </h1>
+          <span
+            data-testid="sessions-summary"
+            class="rounded-full bg-[var(--aureon-surface-2)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
+          >
+            {{ summaryLine }}
+          </span>
+        </div>
+        <p class="mt-1 text-sm text-slate-400">
+          Frozen snapshots of your workspaces and notes, ready to restore anytime.
         </p>
       </div>
     </header>
@@ -237,8 +247,8 @@ onBeforeUnmount(() => {
 
     <template v-else-if="allSessions.length > 0">
       <!-- Search and filter controls -->
-      <section class="flex flex-wrap items-center gap-2">
-        <div class="relative">
+      <section class="aureon-toolbar">
+        <div class="relative min-w-[220px] flex-1 max-w-xs">
           <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
             <AppIcon name="search" class="h-4 w-4" />
           </span>
@@ -247,7 +257,7 @@ onBeforeUnmount(() => {
             data-testid="session-search"
             type="search"
             placeholder="Search sessions by name or description"
-            class="aureon-input w-72 py-1.5 pl-9 pr-3 text-sm"
+            class="aureon-input w-full py-1.5 pl-9 pr-3 text-sm"
           />
         </div>
 
@@ -258,8 +268,8 @@ onBeforeUnmount(() => {
           class="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
           :class="
             pinnedOnly
-              ? 'border-amber-400/50 bg-amber-400/12 text-amber-300'
-              : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-slate-400 hover:bg-[var(--aureon-surface-2)] hover:text-slate-200'
+              ? 'border-amber-400/50 bg-amber-400/14 text-amber-300'
+              : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
           "
           @click="pinnedOnly = !pinnedOnly"
         >
@@ -278,8 +288,8 @@ onBeforeUnmount(() => {
             class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
             :class="
               workspaceFilter === 'all'
-                ? 'border-sky-500/50 bg-[var(--aureon-accent-soft)] text-sky-300'
-                : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-1)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-200'
+                ? 'border-[var(--aureon-accent)]/50 bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]'
+                : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
             "
             @click="workspaceFilter = 'all'"
           >
@@ -293,8 +303,8 @@ onBeforeUnmount(() => {
             class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
             :class="
               workspaceFilter === ws.id
-                ? 'border-sky-500/50 bg-[var(--aureon-accent-soft)] text-sky-300'
-                : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-1)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-200'
+                ? 'border-[var(--aureon-accent)]/50 bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]'
+                : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
             "
             @click="workspaceFilter = workspaceFilter === ws.id ? 'all' : ws.id"
           >
@@ -333,40 +343,39 @@ onBeforeUnmount(() => {
           :data-workspace-name="group.workspaceName"
           class="space-y-3"
         >
-          <header class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span
-                class="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-                :style="chipStyle(group.icon, group.accent)"
+          <header class="flex items-center gap-3">
+            <span
+              class="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
+              :style="chipStyle(group.icon, group.accent)"
+            >
+              <AppIcon :name="group.icon" class="h-4 w-4" />
+            </span>
+            <div class="flex items-center gap-2">
+              <router-link
+                v-if="group.workspaceExists"
+                :to="{ name: 'workspace', params: { id: group.workspaceId } }"
+                data-testid="session-group-workspace-link"
+                class="text-[15px] font-semibold tracking-[-0.015em] text-slate-100 transition-colors hover:text-[var(--aureon-accent-ink)]"
               >
-                <AppIcon :name="group.icon" class="h-4 w-4" />
+                {{ group.workspaceName }}
+              </router-link>
+              <span v-else class="text-[15px] font-semibold text-slate-200">
+                {{ group.workspaceName }}
               </span>
-              <div class="flex items-center gap-2">
-                <router-link
-                  v-if="group.workspaceExists"
-                  :to="{ name: 'workspace', params: { id: group.workspaceId } }"
-                  data-testid="session-group-workspace-link"
-                  class="text-sm font-semibold tracking-[-0.01em] text-slate-100 transition-colors hover:text-[var(--aureon-accent-ink)]"
-                >
-                  {{ group.workspaceName }}
-                </router-link>
-                <span v-else class="text-sm font-semibold text-slate-200">
-                  {{ group.workspaceName }}
-                </span>
 
-                <span
-                  v-if="group.archived"
-                  class="rounded-md bg-[var(--aureon-surface-3)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400"
-                >
-                  Archived
-                </span>
-                <span
-                  class="rounded-full bg-[var(--aureon-surface-2)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
-                >
-                  {{ sessionCountLabel(group.sessions.length) }}
-                </span>
-              </div>
+              <span
+                v-if="group.archived"
+                class="rounded-md bg-[var(--aureon-surface-3)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400"
+              >
+                Archived
+              </span>
+              <span
+                class="rounded-full bg-[var(--aureon-surface-2)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
+              >
+                {{ sessionCountLabel(group.sessions.length) }}
+              </span>
             </div>
+            <div class="h-px flex-1 bg-[var(--aureon-border)]"></div>
           </header>
 
           <div class="space-y-2">

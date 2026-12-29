@@ -39,7 +39,7 @@ import { preferredLaunchMode } from '../services/launchView'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { chipStyle } from '../ui/workspaceStyle'
+import { cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
 
 type TabKey = 'overview' | 'applications' | 'resources' | 'commands' | 'sessions'
 type EditorKind = 'application' | 'folder' | 'website' | 'command'
@@ -368,38 +368,55 @@ watch(
     </p>
 
     <template v-if="workspace !== null">
-      <!-- Header -->
-      <header class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <span
-            class="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
-            :style="chipStyle(workspace.icon, workspace.accent)"
-          >
-            <AppIcon :name="workspace.icon" class="h-5 w-5" />
-          </span>
-          <div>
-            <h2
-              data-testid="workspace-title"
-              class="text-2xl font-semibold tracking-[-0.025em] text-slate-100"
-            >
-              {{ workspace.name }}
-            </h2>
-            <p data-testid="workspace-meta" class="mt-0.5 text-xs tabular-nums text-slate-500">
-              {{ itemCountLabel(workspace.items.length) }} ·
-              {{ lastOpenedLabel(workspace.lastOpenedAt) }}
-            </p>
-          </div>
-        </div>
+      <!-- Hero Header -->
+      <header class="aureon-hero-card p-6">
+        <span
+          class="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+          :style="cardTopBarStyle(workspace.accent)"
+          aria-hidden="true"
+        ></span>
+        <div
+          class="pointer-events-none absolute inset-0"
+          :style="cardAccentWash(workspace.accent)"
+          aria-hidden="true"
+        ></div>
 
-        <button
-          type="button"
-          data-testid="save-session-button"
-          class="aureon-btn-secondary px-3.5 py-2 text-sm"
-          @click="openSaveSession"
-        >
-          <AppIcon name="bookmark" class="h-4 w-4 text-[var(--aureon-accent-ink)]" />
-          Save session
-        </button>
+        <div class="relative flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <span
+              class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl"
+              :style="chipStyle(workspace.icon, workspace.accent)"
+            >
+              <AppIcon :name="workspace.icon" class="h-6 w-6" />
+            </span>
+            <div>
+              <h2
+                data-testid="workspace-title"
+                class="text-2xl font-semibold tracking-[-0.03em] text-slate-100"
+              >
+                {{ workspace.name }}
+              </h2>
+              <div data-testid="workspace-meta" class="mt-1.5 flex flex-wrap items-center gap-2 text-xs tabular-nums text-slate-400">
+                <span class="rounded-full bg-[var(--aureon-surface-well)] px-2.5 py-0.5 font-medium ring-1 ring-inset ring-[var(--aureon-border)]">
+                  {{ itemCountLabel(workspace.items.length) }}
+                </span>
+                <span class="rounded-full bg-[var(--aureon-surface-well)] px-2.5 py-0.5 font-medium ring-1 ring-inset ring-[var(--aureon-border)]">
+                  {{ lastOpenedLabel(workspace.lastOpenedAt) }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-testid="save-session-button"
+            class="aureon-btn-secondary px-4 py-2 text-sm"
+            @click="openSaveSession"
+          >
+            <AppIcon name="bookmark" class="h-4 w-4 text-[var(--aureon-accent-ink)]" />
+            Save session
+          </button>
+        </div>
       </header>
 
       <!-- Tabs -->
@@ -446,24 +463,29 @@ watch(
         class="grid gap-6 lg:grid-cols-3"
       >
         <div class="space-y-5 lg:col-span-2">
-          <!-- Launch control card -->
-          <section class="aureon-card space-y-3 p-5">
+          <!-- Launch control deck -->
+          <section class="aureon-card space-y-3.5 p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-                Launch
-              </h3>
+              <div class="flex items-center gap-2">
+                <span class="grid h-7 w-7 place-items-center rounded-lg bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]">
+                  <AppIcon name="play" class="h-3.5 w-3.5" />
+                </span>
+                <h3 class="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">
+                  Launch deck
+                </h3>
+              </div>
               <div class="flex flex-wrap items-center gap-2.5">
                 <div
                   data-testid="launch-mode"
                   role="group"
                   aria-label="Launch mode"
-                  class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
+                  class="inline-flex rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] p-0.5"
                 >
                   <button
                     type="button"
                     data-testid="launch-mode-sequential"
                     :aria-pressed="launchMode === 'sequential' ? 'true' : 'false'"
-                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+                    class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                     :class="
                       launchMode === 'sequential'
                         ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
@@ -477,7 +499,7 @@ watch(
                     type="button"
                     data-testid="launch-mode-parallel"
                     :aria-pressed="launchMode === 'parallel' ? 'true' : 'false'"
-                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+                    class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                     :class="
                       launchMode === 'parallel'
                         ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
@@ -547,18 +569,23 @@ watch(
             <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
               Items
             </h3>
-            <ul class="mt-2.5 space-y-0.5">
+            <ul class="mt-2.5 space-y-1">
               <li v-for="row in typeCounts" :key="row.label">
                 <button
                   type="button"
-                  class="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm text-slate-300 transition-colors hover:bg-[var(--aureon-surface-2)] hover:text-slate-100"
+                  class="group flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-sm text-slate-300 transition-colors hover:bg-[var(--aureon-surface-2)] hover:text-slate-100"
                   @click="activeTab = row.tab"
                 >
                   <span class="flex items-center gap-2.5">
-                    <AppIcon :name="row.icon" class="h-4 w-4 text-slate-400" />
+                    <span class="grid h-7 w-7 place-items-center rounded-lg bg-[var(--aureon-surface-well)] text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)] transition-colors group-hover:text-[var(--aureon-accent-ink)]">
+                      <AppIcon :name="row.icon" class="h-3.5 w-3.5" />
+                    </span>
                     {{ row.label }}
                   </span>
-                  <span class="tabular-nums text-xs font-medium text-slate-500">{{ row.count }}</span>
+                  <span class="flex items-center gap-1.5">
+                    <span class="tabular-nums text-xs font-semibold text-slate-400">{{ row.count }}</span>
+                    <span class="text-xs text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">→</span>
+                  </span>
                 </button>
               </li>
             </ul>
@@ -600,7 +627,7 @@ watch(
                 <router-link
                   :to="{ name: 'session', params: { id: session.id } }"
                   data-testid="overview-session-link"
-                  class="block rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60 px-3 py-2.5 transition-colors hover:border-[var(--aureon-border-strong)] hover:bg-[var(--aureon-surface-2)]"
+                  class="block rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-3 py-2.5 transition-colors hover:border-[var(--aureon-border-strong)] hover:bg-[var(--aureon-surface-2)]"
                 >
                   <div class="flex items-center justify-between gap-2">
                     <span class="truncate text-sm font-medium text-slate-200">

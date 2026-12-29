@@ -35,7 +35,7 @@ const emit = defineEmits<{
     <!-- Subtle left amber indicator for pinned sessions -->
     <span
       v-if="session.pinned"
-      class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-amber-400"
+      class="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-[var(--aureon-gold)]"
       aria-hidden="true"
     ></span>
 

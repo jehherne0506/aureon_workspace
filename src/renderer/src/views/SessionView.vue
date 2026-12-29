@@ -24,7 +24,7 @@ import {
   workspaceBadge
 } from '../services/sessionView'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { chipStyle } from '../ui/workspaceStyle'
+import { cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
 
 const props = defineProps<{ id: string }>()
 
@@ -215,133 +215,146 @@ watch(
     </p>
 
     <template v-if="session !== null">
-      <!-- Header -->
-      <header class="flex flex-wrap items-start justify-between gap-4">
-        <div class="flex min-w-0 items-start gap-3.5">
-          <span
-            class="mt-0.5 grid h-12 w-12 shrink-0 place-items-center rounded-xl"
-            :style="chipStyle(workspaceIcon, workspaceAccent)"
-          >
-            <AppIcon :name="workspaceIcon" class="h-5 w-5" />
-          </span>
+      <!-- Hero Header -->
+      <header class="aureon-hero-card p-6">
+        <span
+          class="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+          :style="cardTopBarStyle(workspaceAccent)"
+          aria-hidden="true"
+        ></span>
+        <div
+          class="pointer-events-none absolute inset-0"
+          :style="cardAccentWash(workspaceAccent)"
+          aria-hidden="true"
+        ></div>
 
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <h1
-                data-testid="session-title"
-                class="text-2xl font-semibold tracking-[-0.025em] text-slate-100"
-              >
-                {{ session.name }}
-              </h1>
-
-              <span
-                v-if="session.pinned"
-                data-testid="session-pinned-badge"
-                class="inline-flex items-center gap-1 rounded-full bg-amber-400/14 px-2.5 py-0.5 text-[11px] font-medium text-amber-300 ring-1 ring-inset ring-amber-400/30"
-              >
-                ★ Pinned
-              </span>
-            </div>
-
-            <p data-testid="session-meta" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-slate-400">
-              <span class="font-medium text-slate-200">{{ workspaceName }}</span>
-              <span class="text-slate-600">·</span>
-              <span>
-                Saved {{ formatDateTime(session.createdAt) }} ({{ formatWhen(session.createdAt) }})
-              </span>
-              <span class="text-slate-600">·</span>
-              <span>{{ itemCountLabel(session.items.length) }}</span>
-            </p>
-
-            <p
-              v-if="session.description"
-              data-testid="session-description"
-              class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300"
+        <div class="relative flex flex-wrap items-start justify-between gap-4">
+          <div class="flex min-w-0 items-start gap-4">
+            <span
+              class="mt-0.5 grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl"
+              :style="chipStyle(workspaceIcon, workspaceAccent)"
             >
-              {{ session.description }}
-            </p>
+              <AppIcon :name="workspaceIcon" class="h-6 w-6" />
+            </span>
+
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1
+                  data-testid="session-title"
+                  class="text-2xl font-semibold tracking-[-0.03em] text-slate-100"
+                >
+                  {{ session.name }}
+                </h1>
+
+                <span
+                  v-if="session.pinned"
+                  data-testid="session-pinned-badge"
+                  class="inline-flex items-center gap-1 rounded-full bg-amber-400/14 px-2.5 py-0.5 text-[11px] font-medium text-amber-300 ring-1 ring-inset ring-amber-400/30"
+                >
+                  ★ Pinned
+                </span>
+              </div>
+
+              <p data-testid="session-meta" class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-slate-400">
+                <span class="font-medium text-slate-200">{{ workspaceName }}</span>
+                <span class="text-slate-600">·</span>
+                <span>
+                  Saved {{ formatDateTime(session.createdAt) }} ({{ formatWhen(session.createdAt) }})
+                </span>
+                <span class="text-slate-600">·</span>
+                <span>{{ itemCountLabel(session.items.length) }}</span>
+              </p>
+
+              <p
+                v-if="session.description"
+                data-testid="session-description"
+                class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300"
+              >
+                {{ session.description }}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <!-- Actions: Restore, Pin, More menu -->
-        <div class="relative flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            data-testid="session-restore-button"
-            class="aureon-btn-primary px-4 py-2 text-sm"
-            @click="onRestoreClick"
-          >
-            <AppIcon name="play" class="h-4 w-4" />
-            Restore
-          </button>
-
-          <button
-            type="button"
-            data-testid="session-pin-button"
-            :aria-pressed="session.pinned ? 'true' : 'false'"
-            :title="session.pinned ? 'Unpin session' : 'Pin session'"
-            class="rounded-lg border px-3 py-2 text-xs font-medium transition-colors"
-            :class="
-              session.pinned
-                ? 'border-amber-400/50 bg-amber-400/12 text-amber-300'
-                : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)] text-slate-300 hover:bg-[var(--aureon-surface-3)] hover:text-slate-100'
-            "
-            @click="togglePin"
-          >
-            {{ session.pinned ? '★ Pinned' : '☆ Pin' }}
-          </button>
-
-          <button
-            type="button"
-            data-testid="session-more-button"
-            aria-haspopup="menu"
-            :aria-expanded="menuOpen ? 'true' : 'false'"
-            title="More actions"
-            class="aureon-btn-secondary p-2 text-slate-300"
-            @click.stop="toggleMenu"
-          >
-            <AppIcon name="more" class="h-4.5 w-4.5" />
-          </button>
-
-          <!-- More menu -->
-          <Transition name="menu">
-            <div
-              v-if="menuOpen"
-              data-testid="session-more-menu"
-              role="menu"
-              class="aureon-popover absolute right-0 top-12 z-40 w-44 p-1.5"
-              @click.stop
+          <!-- Actions: Restore, Pin, More menu -->
+          <div class="relative flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              data-testid="session-restore-button"
+              class="aureon-btn-primary px-4 py-2 text-sm"
+              @click="onRestoreClick"
             >
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="session-menu-rename"
-                class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-slate-200 transition-colors hover:bg-[var(--aureon-surface-3)]"
-                @click="openRename"
+              <AppIcon name="play" class="h-4 w-4" />
+              Restore
+            </button>
+
+            <button
+              type="button"
+              data-testid="session-pin-button"
+              :aria-pressed="session.pinned ? 'true' : 'false'"
+              :title="session.pinned ? 'Unpin session' : 'Pin session'"
+              class="rounded-lg border px-3 py-2 text-xs font-medium transition-colors"
+              :class="
+                session.pinned
+                  ? 'border-amber-400/50 bg-amber-400/14 text-amber-300'
+                  : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)] text-slate-300 hover:bg-[var(--aureon-surface-3)] hover:text-slate-100'
+              "
+              @click="togglePin"
+            >
+              {{ session.pinned ? '★ Pinned' : '☆ Pin' }}
+            </button>
+
+            <button
+              type="button"
+              data-testid="session-more-button"
+              aria-haspopup="menu"
+              :aria-expanded="menuOpen ? 'true' : 'false'"
+              title="More actions"
+              class="aureon-btn-secondary p-2 text-slate-300"
+              @click.stop="toggleMenu"
+            >
+              <AppIcon name="more" class="h-4.5 w-4.5" />
+            </button>
+
+            <!-- More menu -->
+            <Transition name="menu">
+              <div
+                v-if="menuOpen"
+                data-testid="session-more-menu"
+                role="menu"
+                class="aureon-popover absolute right-0 top-12 z-40 w-44 p-1.5"
+                @click.stop
               >
-                Rename
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="session-menu-pin"
-                class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-slate-200 transition-colors hover:bg-[var(--aureon-surface-3)]"
-                @click="togglePin"
-              >
-                {{ session.pinned ? 'Unpin' : 'Pin' }}
-              </button>
-              <div class="my-1 border-t border-[var(--aureon-border)]"></div>
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="session-menu-delete"
-                class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-red-400 transition-colors hover:bg-red-500/12"
-                @click="askDelete"
-              >
-                Delete
-              </button>
-            </div>
-          </Transition>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-menu-rename"
+                  class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-slate-200 transition-colors hover:bg-[var(--aureon-surface-3)]"
+                  @click="openRename"
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-menu-pin"
+                  class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-slate-200 transition-colors hover:bg-[var(--aureon-surface-3)]"
+                  @click="togglePin"
+                >
+                  {{ session.pinned ? 'Unpin' : 'Pin' }}
+                </button>
+                <div class="my-1 border-t border-[var(--aureon-border)]"></div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-menu-delete"
+                  class="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-red-400 transition-colors hover:bg-red-500/12"
+                  @click="askDelete"
+                >
+                  Delete
+                </button>
+              </div>
+            </Transition>
+          </div>
         </div>
       </header>
 
@@ -423,7 +436,7 @@ watch(
               :data-item-type="entry.item.itemType"
               :data-item-name="entry.item.name"
               :data-enabled="entry.item.enabled ? 'true' : 'false'"
-              class="rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/70 px-3.5 py-2.5"
+              class="rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-3.5 py-2.5"
               :class="entry.item.enabled ? '' : 'opacity-65'"
             >
               <div class="flex flex-wrap items-start justify-between gap-3">

@@ -9,8 +9,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { APP_NAME, DEFAULT_HOTKEY, type PreferenceKey } from '@shared/constants'
 import type { AppInfo, LaunchMode } from '@shared/types'
+import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
-import BrandMark from '../components/BrandMark.vue'
 import ToggleSwitch from '../components/ToggleSwitch.vue'
 import { api, describeError } from '../services/api'
 import {
@@ -43,8 +43,8 @@ const THEME_OPTIONS: ReadonlyArray<{
   hint: string
 }> = [
   { value: 'system', label: 'System', hint: 'Match Windows' },
-  { value: 'dark', label: 'Dark', hint: 'Obsidian studio' },
-  { value: 'light', label: 'Light', hint: 'Alabaster paper' }
+  { value: 'dark', label: 'Dark', hint: 'Midnight atelier' },
+  { value: 'light', label: 'Light', hint: 'Porcelain studio' }
 ]
 
 const DENSITY_OPTIONS: ReadonlyArray<{
@@ -297,7 +297,9 @@ onBeforeUnmount(() => {
     <!-- Header -->
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-[26px] font-semibold tracking-[-0.03em] text-slate-100">Settings</h1>
+        <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+          Settings
+        </h1>
         <p class="mt-1 text-sm text-slate-400">
           Tailor how {{ APP_NAME }} looks, launches your workspaces, and stores local data.
         </p>
@@ -331,10 +333,10 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :data-testid="`settings-nav-${section.id}`"
-              class="relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] font-medium transition-colors"
+              class="relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium transition-colors"
               :class="
                 activeSection === section.id
-                  ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
+                  ? 'bg-[var(--aureon-accent-soft)] text-slate-100 ring-1 ring-inset ring-[var(--aureon-accent)]/25 shadow-[var(--aureon-highlight)]'
                   : 'text-slate-400 hover:bg-[var(--aureon-surface-1)] hover:text-slate-100'
               "
               @click="jumpToSection(section.id)"
@@ -425,7 +427,7 @@ onBeforeUnmount(() => {
               </div>
               <div
                 data-testid="pref-landingScreen"
-                class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
+                class="inline-flex rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] p-0.5"
               >
                 <button
                   v-for="option in LANDING_OPTIONS"
@@ -487,14 +489,14 @@ onBeforeUnmount(() => {
                   <!-- Mini desktop preview window -->
                   <div class="mb-2.5 flex h-14 overflow-hidden rounded-lg border border-black/15">
                     <template v-if="option.value === 'system'">
-                      <div class="flex w-1/2 bg-[#0d0e11]">
-                        <div class="w-3 bg-[#16181d] border-r border-white/10"></div>
+                      <div class="flex w-1/2 bg-[#090b10]">
+                        <div class="w-3 bg-[#0d1017] border-r border-white/10"></div>
                         <div class="flex-1 p-1.5 space-y-1">
                           <div class="h-1.5 w-6 rounded-full bg-white/25"></div>
-                          <div class="h-5 rounded bg-[#16181d] border border-white/10"></div>
+                          <div class="h-5 rounded bg-[#121620] border border-white/10"></div>
                         </div>
                       </div>
-                      <div class="flex w-1/2 bg-[#f6f5f2]">
+                      <div class="flex w-1/2 bg-[#f4f5f8]">
                         <div class="flex-1 p-1.5 space-y-1">
                           <div class="h-1.5 w-6 rounded-full bg-black/25"></div>
                           <div class="h-5 rounded bg-white border border-black/10"></div>
@@ -502,21 +504,21 @@ onBeforeUnmount(() => {
                       </div>
                     </template>
                     <template v-else-if="option.value === 'dark'">
-                      <div class="flex w-full bg-[#0d0e11]">
-                        <div class="w-7 bg-[#111216] border-r border-white/10 p-1.5 space-y-1">
+                      <div class="flex w-full bg-[#090b10]">
+                        <div class="w-7 bg-[#0d1017] border-r border-white/10 p-1.5 space-y-1">
                           <div class="h-1.5 w-full rounded-full bg-white/25"></div>
                           <div class="h-1 w-3 rounded-full bg-white/10"></div>
                           <div class="h-1 w-4 rounded-full bg-white/10"></div>
                         </div>
                         <div class="flex-1 p-2 space-y-1.5">
                           <div class="h-1.5 w-10 rounded-full bg-white/30"></div>
-                          <div class="h-6 rounded bg-[#16181d] border border-white/10"></div>
+                          <div class="h-6 rounded bg-[#121620] border border-white/10"></div>
                         </div>
                       </div>
                     </template>
                     <template v-else>
-                      <div class="flex w-full bg-[#f6f5f2]">
-                        <div class="w-7 bg-[#efede8] border-r border-black/10 p-1.5 space-y-1">
+                      <div class="flex w-full bg-[#f4f5f8]">
+                        <div class="w-7 bg-[#eceef3] border-r border-black/10 p-1.5 space-y-1">
                           <div class="h-1.5 w-full rounded-full bg-black/25"></div>
                           <div class="h-1 w-3 rounded-full bg-black/12"></div>
                           <div class="h-1 w-4 rounded-full bg-black/12"></div>
@@ -593,7 +595,7 @@ onBeforeUnmount(() => {
               </div>
               <div
                 data-testid="pref-density"
-                class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
+                class="inline-flex rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] p-0.5"
               >
                 <button
                   v-for="option in DENSITY_OPTIONS"
@@ -839,7 +841,7 @@ onBeforeUnmount(() => {
               <div class="mt-2 flex flex-wrap items-center gap-2">
                 <code
                   data-testid="storage-data-dir"
-                  class="min-w-0 flex-1 truncate rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)] px-3 py-2 font-mono text-xs text-slate-200"
+                  class="min-w-0 flex-1 truncate rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-3 py-2 font-mono text-xs text-slate-200"
                 >
                   {{ appInfo?.dataDir ?? 'Loading…' }}
                 </code>
@@ -923,11 +925,11 @@ onBeforeUnmount(() => {
         <section
           id="settings-about"
           data-testid="settings-section-about"
-          class="aureon-card overflow-hidden"
+          class="aureon-hero-card"
         >
           <div class="flex items-center gap-4 border-b border-[var(--aureon-border)] px-5 py-4">
-            <div class="grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-2)] shadow-[var(--aureon-highlight)]">
-              <BrandMark size="lg" />
+            <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)] shadow-[var(--aureon-highlight)]">
+              <img :src="logoUrl" alt="" class="h-10 w-10 object-contain" />
             </div>
             <div>
               <div class="flex items-center gap-2">

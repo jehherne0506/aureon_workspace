@@ -1,109 +1,125 @@
 @import "tailwindcss";
 
+/* Tailwind v4 preflight resets button cursors to default; restore pointer
+   affordance across every interactive control app-wide. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"]:not(:disabled),
+  [role="tab"]:not(:disabled),
+  [role="menuitem"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  a[href] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 /* ---------------------------------------------------------------------------
-   Design System — "Obsidian Studio" (dark) & "Alabaster Paper" (light)
-   Warm-neutral architectural surfaces with hairline borders, subtle top
-   edge highlights, crisp typography, and fast tactile motion.
+   Design System — "Midnight Atelier" (dark) & "Porcelain Studio" (light)
+   Sapphire-tinted obsidian surfaces harmonized with logo.webp, luminous
+   hairlines, subtle ambient lighting, crisp typography, and tactile motion.
    --------------------------------------------------------------------------- */
 
 :root {
-  --aureon-bg: #0d0e11;
-  --aureon-surface-0: #111216;
-  --aureon-surface-1: #16181d;
-  --aureon-surface-2: #1c1f26;
-  --aureon-surface-3: #22262f;
+  --aureon-bg: #090b10;
+  --aureon-surface-0: #0d1017;
+  --aureon-surface-1: #121620;
+  --aureon-surface-2: #181d2a;
+  --aureon-surface-3: #202738;
+  --aureon-surface-well: #0a0c12;
   --aureon-border: rgba(255, 255, 255, 0.075);
   --aureon-border-strong: rgba(255, 255, 255, 0.14);
-  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  --aureon-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--aureon-border);
-  --aureon-shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.38), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --aureon-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0) 45%);
+  --aureon-shadow-card: 0 2px 6px rgba(0, 0, 0, 0.36), 0 0 0 1px var(--aureon-border);
+  --aureon-shadow-card-hover: 0 12px 28px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-popover: 0 16px 38px rgba(0, 0, 0, 0.62), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-dialog: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--aureon-border-strong);
 
-  --aureon-fg: #f2f3f5;
-  --aureon-fg-muted: #a6adb9;
-  --aureon-fg-subtle: #6d7482;
+  --aureon-fg: #f1f4f9;
+  --aureon-fg-muted: #939eb6;
+  --aureon-fg-subtle: #6b7690;
 
-  --aureon-accent: #94a3b8;
-  --aureon-accent-light: #cbd5e1;
-  --aureon-accent-dark: #475569;
+  --aureon-accent: #7b93c9;
+  --aureon-accent-light: #a3b8e6;
+  --aureon-accent-dark: #4a6294;
   --aureon-accent-ink: var(--aureon-accent-light);
-  --aureon-accent-fg: #0d0e11;
-  --aureon-accent-soft: rgba(148, 163, 184, 0.14);
-
-  --aureon-mark-dark: #5a6478;
-  --aureon-mark-mid: #9aa4b6;
-  --aureon-mark-light: #e6eaf2;
-  --aureon-mark-edge: #464f62;
+  --aureon-accent-fg: #090b10;
+  --aureon-accent-soft: rgba(123, 147, 201, 0.16);
+  --aureon-accent-glow: rgba(123, 147, 201, 0.30);
+  --aureon-ambient-glow: rgba(123, 147, 201, 0.12);
+  --aureon-gold: #f5a623;
 
   --aureon-page-px: 2.25rem;
   --aureon-page-py: 2rem;
 
-  /* Remap Tailwind v4 slate scale to warm-neutral obsidian/graphite steps
-     so every view loses generic blue-slate tinting consistently. */
-  --color-slate-950: #0d0e11;
-  --color-slate-900: #16181d;
-  --color-slate-800: #22252d;
-  --color-slate-700: #313540;
-  --color-slate-600: #4b5160;
-  --color-slate-500: #6d7482;
-  --color-slate-400: #969dab;
-  --color-slate-300: #c3c8d2;
-  --color-slate-200: #e2e5ea;
-  --color-slate-100: #f2f3f5;
-  --color-slate-50: #fafbfc;
+  /* Remap Tailwind v4 slate scale to cool-sapphire obsidian steps. */
+  --color-slate-950: #090b10;
+  --color-slate-900: #121620;
+  --color-slate-800: #1d2332;
+  --color-slate-700: #2c3448;
+  --color-slate-600: #465069;
+  --color-slate-500: #6b7690;
+  --color-slate-400: #939eb6;
+  --color-slate-300: #c2cadb;
+  --color-slate-200: #e0e5ef;
+  --color-slate-100: #f1f4f9;
+  --color-slate-50: #f9fafc;
 
-  --aureon-md-heading: #f2f3f5;
-  --aureon-md-strong: #fafbfc;
-  --aureon-md-code-bg: #22252d;
-  --aureon-md-pre-bg: #0d0e11;
-  --aureon-md-quote-border: #3d4350;
-  --aureon-md-quote-fg: #969dab;
+  --aureon-md-heading: #f1f4f9;
+  --aureon-md-strong: #f9fafc;
+  --aureon-md-code-bg: #1d2332;
+  --aureon-md-pre-bg: #0a0c12;
+  --aureon-md-quote-border: #3a445d;
+  --aureon-md-quote-fg: #939eb6;
 
-  --aureon-kbd-bg: #1e2128;
-  --aureon-kbd-border: rgba(255, 255, 255, 0.11);
-  --aureon-kbd-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.25);
+  --aureon-kbd-bg: #181d2a;
+  --aureon-kbd-border: rgba(255, 255, 255, 0.12);
+  --aureon-kbd-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.28);
 
   --aureon-scrollbar: rgba(255, 255, 255, 0.14);
-  --aureon-scrollbar-hover: rgba(255, 255, 255, 0.24);
+  --aureon-scrollbar-hover: rgba(255, 255, 255, 0.25);
 }
 
-/* Light theme — "Alabaster Paper" */
+/* Light theme — "Porcelain Studio" */
 html.light {
-  --aureon-bg: #f6f5f2;
-  --aureon-surface-0: #efede8;
+  --aureon-bg: #f4f5f8;
+  --aureon-surface-0: #eceef3;
   --aureon-surface-1: #ffffff;
-  --aureon-surface-2: #f9f8f5;
-  --aureon-surface-3: #efede8;
-  --aureon-border: rgba(20, 21, 24, 0.09);
-  --aureon-border-strong: rgba(20, 21, 24, 0.16);
-  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --aureon-shadow-card: 0 1px 2px rgba(20, 21, 24, 0.05), 0 0 0 1px var(--aureon-border);
-  --aureon-shadow-card-hover: 0 8px 20px rgba(20, 21, 24, 0.09), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-popover: 0 12px 32px rgba(20, 21, 24, 0.14), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-dialog: 0 24px 60px rgba(20, 21, 24, 0.22), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-surface-2: #f8f9fb;
+  --aureon-surface-3: #e8ebf1;
+  --aureon-surface-well: #e9ecf2;
+  --aureon-border: rgba(15, 23, 42, 0.08);
+  --aureon-border-strong: rgba(15, 23, 42, 0.15);
+  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --aureon-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 40%);
+  --aureon-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px -10px rgba(15, 23, 42, 0.09), 0 0 0 1px var(--aureon-border);
+  --aureon-shadow-card-hover: 0 10px 26px -8px rgba(15, 23, 42, 0.14), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-popover: 0 14px 34px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-dialog: 0 26px 64px rgba(15, 23, 42, 0.22), 0 0 0 1px var(--aureon-border-strong);
 
-  --aureon-fg: #141518;
-  --aureon-fg-muted: #5c606a;
-  --aureon-fg-subtle: #8a8f9b;
+  --aureon-fg: #0f1420;
+  --aureon-fg-muted: #525b6e;
+  --aureon-fg-subtle: #7c869a;
   --aureon-accent-ink: var(--aureon-accent-dark);
 
-  --aureon-mark-dark: #2f3542;
-  --aureon-mark-mid: #636b7d;
-  --aureon-mark-light: #b6bdc9;
-  --aureon-mark-edge: #232732;
-
-  --color-slate-950: #f6f5f2;
+  --color-slate-950: #f4f5f8;
   --color-slate-900: #ffffff;
-  --color-slate-800: #e6e4de;
-  --color-slate-700: #d5d2ca;
-  --color-slate-600: #9da1ab;
-  --color-slate-500: #6e727c;
-  --color-slate-400: #525660;
-  --color-slate-300: #363942;
-  --color-slate-200: #1f2126;
-  --color-slate-100: #141518;
-  --color-slate-50: #0a0b0d;
+  --color-slate-800: #e5e8ef;
+  --color-slate-700: #cfd4df;
+  --color-slate-600: #939bae;
+  --color-slate-500: #687185;
+  --color-slate-400: #4c5567;
+  --color-slate-300: #313847;
+  --color-slate-200: #1b202b;
+  --color-slate-100: #0f1420;
+  --color-slate-50: #07090f;
 
   --color-red-300: #b91c1c;
   --color-red-400: #dc2626;
@@ -113,19 +129,19 @@ html.light {
   --color-emerald-400: #059669;
   --color-sky-300: var(--aureon-accent-dark);
 
-  --aureon-md-heading: #141518;
-  --aureon-md-strong: #0a0b0d;
-  --aureon-md-code-bg: #ebe9e3;
-  --aureon-md-pre-bg: #efede8;
-  --aureon-md-quote-border: #d5d2ca;
-  --aureon-md-quote-fg: #5c606a;
+  --aureon-md-heading: #0f1420;
+  --aureon-md-strong: #07090f;
+  --aureon-md-code-bg: #e9ecf2;
+  --aureon-md-pre-bg: #eceef3;
+  --aureon-md-quote-border: #cfd4df;
+  --aureon-md-quote-fg: #525b6e;
 
   --aureon-kbd-bg: #ffffff;
-  --aureon-kbd-border: rgba(20, 21, 24, 0.14);
-  --aureon-kbd-shadow: inset 0 -1px 0 rgba(20, 21, 24, 0.08), 0 1px 1px rgba(20, 21, 24, 0.05);
+  --aureon-kbd-border: rgba(15, 23, 42, 0.14);
+  --aureon-kbd-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.05);
 
-  --aureon-scrollbar: rgba(20, 21, 24, 0.16);
-  --aureon-scrollbar-hover: rgba(20, 21, 24, 0.28);
+  --aureon-scrollbar: rgba(15, 23, 42, 0.16);
+  --aureon-scrollbar-hover: rgba(15, 23, 42, 0.28);
 }
 
 /* Compact density gently tightens scale and outer page rhythm. */
@@ -203,36 +219,87 @@ kbd,
    Reusable Design System Primitives
    --------------------------------------------------------------------------- */
 
+.aureon-canvas {
+  background-color: var(--aureon-bg);
+  background-image: radial-gradient(
+    ellipse 75% 42% at 50% -8%,
+    var(--aureon-ambient-glow),
+    transparent 70%
+  );
+  background-attachment: local;
+}
+
 .aureon-card {
   background-color: var(--aureon-surface-1);
-  border-radius: 0.75rem;
+  background-image: var(--aureon-card-sheen);
+  border-radius: 0.875rem;
   box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
 }
 
 .aureon-card-interactive {
   background-color: var(--aureon-surface-1);
-  border-radius: 0.75rem;
+  background-image: var(--aureon-card-sheen);
+  border-radius: 0.875rem;
   box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
   transition:
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 160ms ease;
 }
 .aureon-card-interactive:hover {
   background-color: var(--aureon-surface-2);
   box-shadow: var(--aureon-highlight), var(--aureon-shadow-card-hover);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.aureon-hero-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--aureon-surface-1);
+  background-image:
+    radial-gradient(ellipse 60% 80% at 0% 0%, var(--aureon-ambient-glow), transparent 62%),
+    var(--aureon-card-sheen);
+  border-radius: 1rem;
+  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
+}
+.aureon-hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--aureon-accent-light) 22%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  opacity: 0.45;
+}
+
+.aureon-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--aureon-border);
+  background-color: color-mix(in srgb, var(--aureon-surface-1) 88%, transparent);
+  padding: 0.5rem;
+  box-shadow: var(--aureon-highlight);
 }
 
 .aureon-popover {
   background-color: var(--aureon-surface-2);
-  border-radius: 0.625rem;
+  border-radius: 0.75rem;
   box-shadow: var(--aureon-highlight), var(--aureon-shadow-popover);
 }
 
 .aureon-dialog {
   background-color: var(--aureon-surface-1);
-  border-radius: 0.875rem;
+  background-image: var(--aureon-card-sheen);
+  border-radius: 1rem;
   box-shadow: var(--aureon-highlight), var(--aureon-shadow-dialog);
 }
 
@@ -240,11 +307,11 @@ kbd,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.3rem;
+  border-radius: 0.35rem;
   border: 1px solid var(--aureon-kbd-border);
   background-color: var(--aureon-kbd-bg);
   box-shadow: var(--aureon-kbd-shadow);
-  padding: 0.1rem 0.35rem;
+  padding: 0.12rem 0.38rem;
   font-size: 10px;
   font-weight: 500;
   line-height: 1.3;
@@ -253,21 +320,28 @@ kbd,
 
 .aureon-btn-primary {
   display: inline-flex;
+  cursor: pointer;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  border-radius: 0.5rem;
+  border-radius: 0.55rem;
   background-color: var(--aureon-accent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
   color: var(--aureon-accent-fg);
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 14px -4px var(--aureon-accent-glow),
+    0 1px 2px rgba(0, 0, 0, 0.25);
   transition:
     filter 140ms ease,
-    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms ease,
     opacity 140ms ease;
 }
 .aureon-btn-primary:hover:not(:disabled) {
   filter: brightness(1.08);
+  transform: translateY(-0.5px);
 }
 .aureon-btn-primary:active:not(:disabled) {
   transform: scale(0.98);
@@ -275,16 +349,19 @@ kbd,
 .aureon-btn-primary:disabled {
   cursor: not-allowed;
   opacity: 0.48;
+  box-shadow: none;
 }
 
 .aureon-btn-secondary {
   display: inline-flex;
+  cursor: pointer;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  border-radius: 0.5rem;
+  border-radius: 0.55rem;
   border: 1px solid var(--aureon-border-strong);
   background-color: var(--aureon-surface-2);
+  background-image: var(--aureon-card-sheen);
   color: var(--aureon-fg);
   font-weight: 500;
   box-shadow: var(--aureon-highlight);
@@ -296,6 +373,7 @@ kbd,
 }
 .aureon-btn-secondary:hover:not(:disabled) {
   background-color: var(--aureon-surface-3);
+  border-color: color-mix(in srgb, var(--aureon-border-strong) 140%, white);
 }
 .aureon-btn-secondary:active:not(:disabled) {
   transform: scale(0.98);
@@ -305,10 +383,32 @@ kbd,
   opacity: 0.48;
 }
 
-.aureon-input {
+.aureon-btn-ghost {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
   border-radius: 0.5rem;
+  color: var(--aureon-fg-muted);
+  font-weight: 500;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.aureon-btn-ghost:hover:not(:disabled) {
+  background-color: var(--aureon-surface-3);
+  color: var(--aureon-fg);
+}
+.aureon-btn-ghost:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.aureon-input {
+  border-radius: 0.55rem;
   border: 1px solid var(--aureon-border-strong);
-  background-color: var(--aureon-bg);
+  background-color: var(--aureon-surface-well);
   color: var(--aureon-fg);
   transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
 }
@@ -328,12 +428,12 @@ kbd,
 .page-enter-active,
 .page-leave-active {
   transition:
-    opacity 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(5px);
+  transform: translateY(6px);
 }
 .page-leave-to {
   opacity: 0;
@@ -424,7 +524,8 @@ kbd,
   .toast-leave-active,
   .aureon-card-interactive,
   .aureon-btn-primary,
-  .aureon-btn-secondary {
+  .aureon-btn-secondary,
+  .aureon-btn-ghost {
     transition: none;
   }
   .page-enter-from,
@@ -435,7 +536,8 @@ kbd,
   .menu-leave-to,
   .toast-enter-from,
   .toast-leave-to,
-  .aureon-card-interactive:hover {
+  .aureon-card-interactive:hover,
+  .aureon-btn-primary:hover:not(:disabled) {
     transform: none;
   }
   .aureon-progress-bar::after {

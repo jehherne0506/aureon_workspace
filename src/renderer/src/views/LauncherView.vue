@@ -8,8 +8,8 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { OwnedProcess, SessionSummary, Workspace } from '@shared/types'
+import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
-import BrandMark from '../components/BrandMark.vue'
 import { api, describeError } from '../services/api'
 import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
 import {
@@ -278,8 +278,12 @@ onBeforeUnmount(() => {
 <template>
   <div
     data-testid="launcher-view"
-    class="flex h-full flex-col overflow-hidden rounded-xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-[var(--aureon-fg)] shadow-[var(--aureon-highlight)] select-none"
+    class="relative flex h-full flex-col overflow-hidden rounded-xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-[var(--aureon-fg)] shadow-[var(--aureon-highlight)] select-none"
   >
+    <span
+      class="pointer-events-none absolute inset-x-0 top-0 z-10 h-[1px] bg-gradient-to-r from-transparent via-[var(--aureon-accent-light)]/60 to-transparent"
+      aria-hidden="true"
+    ></span>
     <!-- Search bar -->
     <div
       class="flex items-center gap-3 border-b border-[var(--aureon-border)] bg-[var(--aureon-surface-0)] px-4 py-3.5"
@@ -312,7 +316,7 @@ onBeforeUnmount(() => {
         class="flex items-center gap-1.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-2)] px-2 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-[var(--aureon-border-strong)] hover:text-slate-100"
         @click="openMainApp"
       >
-        <BrandMark size="xs" />
+        <img :src="logoUrl" alt="" class="h-4 w-4 shrink-0 object-contain" />
         <span>Open</span>
       </button>
     </div>

@@ -109,7 +109,7 @@ function iconClass(state: StepState): string {
 function rowClass(state: StepState): string {
   return state === 'failed'
     ? 'border-red-500/35 bg-red-500/[0.05]'
-    : 'border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60'
+    : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)]'
 }
 
 function labelClass(state: StepState): string {

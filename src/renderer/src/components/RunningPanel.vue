@@ -84,7 +84,7 @@ onBeforeUnmount(() => {
         data-testid="running-row"
         :data-pid="process.pid"
         :data-item-name="process.name"
-        class="flex items-start gap-3 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60 px-3 py-2.5"
+        class="flex items-start gap-3 rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-3 py-2.5"
       >
         <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[var(--aureon-surface-2)] text-slate-300 ring-1 ring-inset ring-[var(--aureon-border)]">
           <AppIcon name="terminal" class="h-4 w-4" />

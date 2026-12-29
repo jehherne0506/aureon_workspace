@@ -18,7 +18,7 @@ import { launchStatusLabel, preferredLaunchMode, summaryText } from '../services
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { chipStyle } from '../ui/workspaceStyle'
+import { accentColor, cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
 
 const store = useWorkspacesStore()
 const launchStore = useLaunchStore()
@@ -244,13 +244,22 @@ onBeforeUnmount(() => {
   <div class="space-y-6">
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-[26px] font-semibold tracking-[-0.03em] text-slate-100">Workspaces</h1>
-        <p class="mt-1 text-sm tabular-nums text-slate-400">{{ summaryLine }}</p>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+            Workspaces
+          </h1>
+          <span class="rounded-full bg-[var(--aureon-surface-2)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]">
+            {{ summaryLine }}
+          </span>
+        </div>
+        <p class="mt-1 text-sm text-slate-400">
+          Organise applications, folders, websites and commands for every activity.
+        </p>
       </div>
       <button
         type="button"
         data-testid="new-workspace-button"
-        class="aureon-btn-primary px-3.5 py-2 text-sm"
+        class="aureon-btn-primary px-4 py-2 text-sm"
         @click="openCreate"
       >
         <AppIcon name="plus" class="h-4 w-4" />
@@ -274,8 +283,8 @@ onBeforeUnmount(() => {
     </p>
 
     <!-- Controls toolbar -->
-    <section class="flex flex-wrap items-center gap-2">
-      <div class="relative">
+    <section class="aureon-toolbar">
+      <div class="relative flex-1 min-w-[200px] max-w-xs">
         <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
           <AppIcon name="search" class="h-4 w-4" />
         </span>
@@ -283,17 +292,19 @@ onBeforeUnmount(() => {
           v-model="query"
           data-testid="workspace-search"
           type="search"
-          class="aureon-input w-64 py-1.5 pl-9 pr-3 text-sm"
+          class="aureon-input w-full py-1.5 pl-9 pr-3 text-sm"
           placeholder="Search by name or description"
         />
       </div>
+
+      <div class="hidden h-5 w-px bg-[var(--aureon-border)] sm:block"></div>
 
       <label class="flex items-center gap-2 text-xs font-medium text-slate-400">
         Sort
         <select
           v-model="sortBy"
           data-testid="workspace-sort"
-          class="aureon-input px-2.5 py-1.5 text-sm"
+          class="aureon-input px-2.5 py-1.5 text-xs"
         >
           <option value="name">Name</option>
           <option value="lastOpened">Last opened</option>
@@ -307,8 +318,8 @@ onBeforeUnmount(() => {
         class="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
         :class="
           favouritesOnly
-            ? 'border-amber-400/50 bg-amber-400/12 text-amber-300'
-            : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-slate-400 hover:bg-[var(--aureon-surface-2)] hover:text-slate-200'
+            ? 'border-amber-400/50 bg-amber-400/14 text-amber-300'
+            : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
         "
         @click="favouritesOnly = !favouritesOnly"
       >
@@ -323,7 +334,7 @@ onBeforeUnmount(() => {
         :class="
           showArchived
             ? 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-3)] text-slate-100'
-            : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-slate-400 hover:bg-[var(--aureon-surface-2)] hover:text-slate-200'
+            : 'border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] text-slate-400 hover:border-[var(--aureon-border-strong)] hover:text-slate-100'
         "
         @click="showArchived = !showArchived"
       >
@@ -331,7 +342,7 @@ onBeforeUnmount(() => {
       </button>
 
       <div
-        class="ml-auto flex items-center gap-0.5 rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
+        class="ml-auto flex items-center gap-0.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] p-0.5"
       >
         <button
           type="button"
@@ -368,14 +379,14 @@ onBeforeUnmount(() => {
     <section
       v-if="store.loaded && store.all.length === 0"
       data-testid="workspaces-empty"
-      class="aureon-card px-8 py-14 text-center"
+      class="aureon-hero-card px-8 py-14 text-center"
     >
       <span
-        class="mx-auto grid h-12 w-12 place-items-center rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-2)] text-[var(--aureon-accent-ink)]"
+        class="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)] text-[var(--aureon-accent-ink)] shadow-[var(--aureon-highlight)]"
       >
         <AppIcon name="workspaces" class="h-6 w-6" />
       </span>
-      <h2 class="mt-4 text-lg font-semibold tracking-[-0.015em] text-slate-100">
+      <h2 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-slate-100">
         No workspaces yet
       </h2>
       <p class="mx-auto mt-2 max-w-md text-sm text-slate-400">
@@ -384,7 +395,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         data-testid="workspaces-empty-create"
-        class="aureon-btn-primary mt-6 px-4 py-2 text-sm"
+        class="aureon-btn-primary mt-6 px-5 py-2.5 text-sm"
         @click="openCreate"
       >
         <AppIcon name="plus" class="h-4 w-4" />
@@ -413,7 +424,7 @@ onBeforeUnmount(() => {
     <section
       v-else
       data-testid="workspace-list"
-      :class="view === 'grid' ? 'grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-2'"
+      :class="view === 'grid' ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-2.5'"
     >
       <article
         v-for="workspace in visible"
@@ -424,18 +435,38 @@ onBeforeUnmount(() => {
         :data-archived="workspace.archivedAt !== null ? 'true' : 'false'"
         class="aureon-card-interactive relative"
         :class="[
-          view === 'grid' ? 'flex flex-col p-4' : 'flex flex-wrap items-center gap-4 px-4 py-3',
+          view === 'grid' ? 'flex flex-col' : 'flex flex-wrap items-center gap-4 px-4 py-3.5 pl-5',
           menuFor === workspace.id ? 'z-30' : '',
           workspace.archivedAt !== null ? 'opacity-70' : ''
         ]"
       >
-        <!-- Identity block -->
+        <!-- Clipped accent chrome (kept separate from the card so context menus never clip). -->
         <div
-          class="flex min-w-0 items-start gap-3"
-          :class="view === 'list' ? 'flex-1 items-center' : ''"
+          v-if="view === 'grid'"
+          class="pointer-events-none absolute inset-0 overflow-hidden rounded-[0.875rem]"
+          aria-hidden="true"
         >
           <span
-            class="grid h-10 w-10 shrink-0 place-items-center rounded-lg"
+            class="absolute inset-x-0 top-0 h-[2px]"
+            :style="cardTopBarStyle(workspace.accent)"
+          ></span>
+          <div class="absolute inset-0" :style="cardAccentWash(workspace.accent)"></div>
+        </div>
+        <span
+          v-else
+          class="pointer-events-none absolute inset-y-2.5 left-0 w-[3px] rounded-r-full"
+          :style="{ backgroundColor: accentColor(workspace.accent) }"
+          aria-hidden="true"
+        ></span>
+
+        <!-- Identity block -->
+        <div
+          class="relative flex min-w-0 items-start gap-3.5"
+          :class="view === 'list' ? 'flex-1 items-center' : 'p-4 pb-3'"
+        >
+          <span
+            class="grid shrink-0 place-items-center rounded-xl"
+            :class="view === 'grid' ? 'h-11 w-11' : 'h-10 w-10'"
             :style="chipStyle(workspace.icon, workspace.accent)"
           >
             <AppIcon :name="workspace.icon" class="h-5 w-5" />
@@ -444,7 +475,7 @@ onBeforeUnmount(() => {
             <div class="flex items-center gap-2">
               <h3
                 data-testid="workspace-card-name"
-                class="truncate text-sm font-semibold tracking-[-0.01em] text-slate-100"
+                class="truncate text-[15px] font-semibold tracking-[-0.015em] text-slate-100"
               >
                 {{ workspace.name }}
               </h3>
@@ -452,7 +483,7 @@ onBeforeUnmount(() => {
                 v-if="workspace.favourite"
                 data-testid="workspace-card-favourite"
                 title="Favourite"
-                class="shrink-0 text-xs text-amber-400"
+                class="shrink-0 text-sm text-[var(--aureon-gold)]"
               >
                 ★
               </span>
@@ -471,6 +502,12 @@ onBeforeUnmount(() => {
             >
               {{ workspace.description }}
             </p>
+            <p
+              v-if="view === 'grid'"
+              class="mt-3 text-[11px] tabular-nums text-slate-500"
+            >
+              {{ countLabel(workspace.id) }} · {{ lastOpenedLabel(workspace.lastOpenedAt) }}
+            </p>
           </div>
 
           <button
@@ -480,41 +517,54 @@ onBeforeUnmount(() => {
             aria-haspopup="menu"
             :aria-expanded="menuFor === workspace.id"
             title="More actions"
-            class="-mr-1 -mt-1 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
+            class="-mr-1 -mt-1 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
             @click.stop="openMenu(workspace.id)"
           >
             <AppIcon name="more" class="h-5 w-5" />
           </button>
         </div>
 
-        <!-- Metadata -->
+        <!-- Metadata chip for list view -->
         <p
-          class="text-xs tabular-nums text-slate-500"
-          :class="view === 'grid' ? 'mt-3' : 'shrink-0'"
+          v-if="view === 'list'"
+          class="relative shrink-0 rounded-full bg-[var(--aureon-surface-well)] px-2.5 py-1 text-[11px] tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
         >
           {{ countLabel(workspace.id) }} · {{ lastOpenedLabel(workspace.lastOpenedAt) }}
         </p>
 
-        <!-- Actions -->
+        <!-- Actions (grid gets a hairline-separated footer strip) -->
         <div
-          class="flex shrink-0 items-center gap-1.5"
-          :class="view === 'grid' ? 'mt-auto pt-4' : ''"
+          class="relative flex shrink-0 items-center gap-1.5"
+          :class="
+            view === 'grid'
+              ? 'mt-auto justify-between rounded-b-[0.875rem] border-t border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/60 px-4 py-2.5'
+              : ''
+          "
         >
+          <router-link
+            v-if="view === 'grid'"
+            :to="{ name: 'workspace', params: { id: workspace.id } }"
+            data-testid="workspace-card-open"
+            class="aureon-btn-ghost px-2.5 py-1.5 text-xs"
+          >
+            Open
+          </router-link>
           <button
             type="button"
             data-testid="workspace-card-launch"
             :disabled="launchStore.running || !canLaunchWorkspace(workspace.id)"
             :title="launchDisabledTitle(workspace.id)"
-            class="aureon-btn-primary px-3 py-1.5 text-xs"
+            class="aureon-btn-primary px-3.5 py-1.5 text-xs"
             @click="launch(workspace)"
           >
             <AppIcon name="play" class="h-3.5 w-3.5" />
             Launch
           </button>
           <router-link
+            v-if="view === 'list'"
             :to="{ name: 'workspace', params: { id: workspace.id } }"
             data-testid="workspace-card-open"
-            class="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
+            class="aureon-btn-ghost px-2.5 py-1.5 text-xs"
           >
             Open
           </router-link>
@@ -525,7 +575,7 @@ onBeforeUnmount(() => {
             aria-haspopup="menu"
             :aria-expanded="menuFor === workspace.id"
             title="More actions"
-            class="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
+            class="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
             @click.stop="openMenu(workspace.id)"
           >
             <AppIcon name="more" class="h-5 w-5" />

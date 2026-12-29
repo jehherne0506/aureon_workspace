@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
         v-if="!isReadonlyEmpty"
         role="group"
         aria-label="Notes view mode"
-        class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
+        class="inline-flex rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] p-0.5"
       >
         <button
           type="button"
@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
             v-for="item in nextActions"
             :key="item.id"
             data-testid="next-action-item"
-            class="group flex items-center gap-2.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60 px-2.5 py-1.5 transition-colors hover:border-[var(--aureon-border-strong)]"
+            class="group flex items-center gap-2.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-2.5 py-1.5 transition-colors hover:border-[var(--aureon-border-strong)]"
           >
             <input
               type="checkbox"
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
         </ul>
 
         <div
-          class="flex items-center gap-2 rounded-lg border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)]/40 px-2.5 py-1.5 transition-colors focus-within:border-solid focus-within:border-[var(--aureon-accent)]"
+          class="flex items-center gap-2 rounded-lg border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-well)]/60 px-2.5 py-1.5 transition-colors focus-within:border-solid focus-within:border-[var(--aureon-accent)]"
         >
           <span class="text-xs text-slate-500">+</span>
           <input
@@ -737,7 +737,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               title="Bold"
-              class="rounded px-1.5 py-0.5 font-semibold hover:bg-slate-800 hover:text-slate-100"
+              class="rounded px-1.5 py-0.5 font-semibold hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
               @click="wrapSelection('**', '**', 'bold')"
             >
               B
@@ -745,7 +745,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               title="Italic"
-              class="rounded px-1.5 py-0.5 italic hover:bg-slate-800 hover:text-slate-100"
+              class="rounded px-1.5 py-0.5 italic hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
               @click="wrapSelection('*', '*', 'italic')"
             >
               I
@@ -753,7 +753,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               title="Inline code"
-              class="rounded px-1.5 py-0.5 font-mono text-[11px] hover:bg-slate-800 hover:text-slate-100"
+              class="rounded px-1.5 py-0.5 font-mono text-[11px] hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
               @click="wrapSelection('`', '`', 'code')"
             >
               &lt;/&gt;
@@ -761,7 +761,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               title="Bullet list"
-              class="rounded px-1.5 py-0.5 hover:bg-slate-800 hover:text-slate-100"
+              class="rounded px-1.5 py-0.5 hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
               @click="insertLinePrefix('- ')"
             >
               • List
@@ -769,7 +769,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               title="Task item"
-              class="rounded px-1.5 py-0.5 hover:bg-slate-800 hover:text-slate-100"
+              class="rounded px-1.5 py-0.5 hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
               @click="insertLinePrefix('- [ ] ')"
             >
               ☑ Task
