@@ -868,7 +868,7 @@ NOT IN THIS PART: nothing new. v0.2 items are section 8.
 [x] P9  notes: autosave, markdown preview
 [x] P10 sessions: save, list, detail
 [x] P11 restore: preview, run, report
-[ ] P12 tray, global shortcut, launcher window, startup
+[x] P12 tray, global shortcut, launcher window, startup
 [ ] P13 settings
 [ ] P14 stabilise, package, acceptance walk
 

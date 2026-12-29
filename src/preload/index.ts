@@ -89,7 +89,9 @@ const api: AureonApi = {
     openDataFolder: (input) => ipcRenderer.invoke(IPC.app.openDataFolder, input),
     backup: (input) => ipcRenderer.invoke(IPC.app.backup, input),
     setShortcut: (input) => ipcRenderer.invoke(IPC.app.setShortcut, input),
-    quit: (input) => ipcRenderer.invoke(IPC.app.quit, input)
+    quit: (input) => ipcRenderer.invoke(IPC.app.quit, input),
+    hideLauncher: (input) => ipcRenderer.invoke(IPC.app.hideLauncher, input),
+    openMain: (input) => ipcRenderer.invoke(IPC.app.openMain, input)
   },
 
   events: {
@@ -98,7 +100,8 @@ const api: AureonApi = {
     onLauncherToggle: (listener) =>
       subscribe<'launcher:toggle'>(IPC.events.launcherToggle, () => listener(null)),
     onShortcutConflict: (listener) =>
-      subscribe<'shortcut:conflict'>(IPC.events.shortcutConflict, listener)
+      subscribe<'shortcut:conflict'>(IPC.events.shortcutConflict, listener),
+    onAppNavigate: (listener) => subscribe<'app:navigate'>(IPC.events.appNavigate, listener)
   }
 }
 

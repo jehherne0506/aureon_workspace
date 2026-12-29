@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import HomeView from './views/HomeView.vue'
+import LauncherView from './views/LauncherView.vue'
 import SessionView from './views/SessionView.vue'
 import SessionsView from './views/SessionsView.vue'
 import SettingsView from './views/SettingsView.vue'
@@ -40,6 +41,11 @@ const router = createRouter({
       path: '/settings',
       name: 'settings',
       component: SettingsView
+    },
+    {
+      path: '/launcher',
+      name: 'launcher',
+      component: LauncherView
     },
     {
       path: '/:pathMatch(.*)*',

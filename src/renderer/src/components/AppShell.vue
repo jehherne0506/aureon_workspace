@@ -5,9 +5,10 @@
  * the sidebarCollapsed preference.
  */
 import { onBeforeUnmount, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { APP_NAME } from '@shared/constants'
 import logoUrl from '../assets/logo.webp'
+import { api } from '../services/api'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import AppIcon from './AppIcon.vue'
@@ -16,9 +17,11 @@ import LaunchApprovalWatcher from './LaunchApprovalWatcher.vue'
 const prefs = usePreferencesStore()
 const launch = useLaunchStore()
 const route = useRoute()
+const router = useRouter()
 
-/** Stops the launch:progress / launch:result subscriptions on unmount. */
+/** Stops the launch:progress / launch:result and app:navigate subscriptions on unmount. */
 let stopLaunchEvents: (() => void) | null = null
+let stopNavigateEvents: (() => void) | null = null
 
 interface NavItem {
   name: 'home' | 'workspaces' | 'sessions' | 'settings'
@@ -48,11 +51,17 @@ onMounted(() => {
   void prefs.load()
   // Every Launch, from any screen, feeds the launch store the panel reads.
   stopLaunchEvents = launch.attach()
+  // Tray and Quick Launcher can ask the main window to jump to a route.
+  stopNavigateEvents = api.events.onAppNavigate(({ path }) => {
+    void router.push(path)
+  })
 })
 
 onBeforeUnmount(() => {
   stopLaunchEvents?.()
   stopLaunchEvents = null
+  stopNavigateEvents?.()
+  stopNavigateEvents = null
 })
 </script>
 

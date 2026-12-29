@@ -26,6 +26,12 @@ export const MAIN_WINDOW = {
   minHeight: 640
 } as const
 
+/** Quick Launcher window size (frameless, always-on-top, skipTaskbar). */
+export const LAUNCHER_WINDOW = {
+  width: 540,
+  height: 420
+} as const
+
 /** The keys and default values of every preference (plan section 4). */
 export const PREFERENCE_DEFAULTS = {
   theme: 'system',

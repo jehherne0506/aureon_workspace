@@ -1,10 +1,14 @@
 import { IPC } from '@shared/ipc-contract'
-import { appSetShortcutSchema, emptyInputSchema } from '@shared/schemas'
+import {
+  appOpenMainSchema,
+  appSetShortcutSchema,
+  emptyInputSchema
+} from '@shared/schemas'
 import type { IpcDeps } from './deps'
 import { IpcFailure, type Handle } from './handle'
 
-/** App-level channels: info, data folder, backup, shortcut, quit (P12-P13). */
-export function registerAppHandlers(handle: Handle, _deps: IpcDeps): void {
+/** App-level channels: shortcut, quit, launcher controls (P12) and info/data/backup (P13). */
+export function registerAppHandlers(handle: Handle, deps: IpcDeps): void {
   handle(IPC.app.info, emptyInputSchema, () => {
     throw new IpcFailure('NOT_IMPLEMENTED', 'app:info arrives in P13 with Settings.')
   })
@@ -17,11 +21,25 @@ export function registerAppHandlers(handle: Handle, _deps: IpcDeps): void {
     throw new IpcFailure('NOT_IMPLEMENTED', 'app:backup arrives in P13 with Settings.')
   })
 
-  handle(IPC.app.setShortcut, appSetShortcutSchema, () => {
-    throw new IpcFailure('NOT_IMPLEMENTED', 'app:setShortcut arrives in P12 with the tray and shortcut.')
+  handle(IPC.app.setShortcut, appSetShortcutSchema, (input) => {
+    if (deps.shortcuts === undefined) {
+      throw new IpcFailure('UNAVAILABLE', 'Shortcut service is not available.')
+    }
+    return deps.shortcuts.setShortcut(input.accelerator)
   })
 
-  handle(IPC.app.quit, emptyInputSchema, () => {
-    throw new IpcFailure('NOT_IMPLEMENTED', 'app:quit arrives in P12 with the tray.')
+  handle(IPC.app.quit, emptyInputSchema, async () => {
+    await deps.quitApp?.()
+    return null
+  })
+
+  handle(IPC.app.hideLauncher, emptyInputSchema, () => {
+    deps.hideLauncher?.()
+    return null
+  })
+
+  handle(IPC.app.openMain, appOpenMainSchema, (input) => {
+    deps.openMain?.(input.route)
+    return null
   })
 }

@@ -216,7 +216,13 @@ export const api = {
     setShortcut: (accelerator: string): Promise<ShortcutStatus> =>
       invoke<'app:setShortcut'>(bridge().app.setShortcut({ accelerator })),
 
-    quit: (): Promise<void> => invokeVoid<'app:quit'>(bridge().app.quit({}))
+    quit: (): Promise<void> => invokeVoid<'app:quit'>(bridge().app.quit({})),
+
+    hideLauncher: (): Promise<void> =>
+      invokeVoid<'app:hideLauncher'>(bridge().app.hideLauncher({})),
+
+    openMain: (route?: string): Promise<void> =>
+      invokeVoid<'app:openMain'>(bridge().app.openMain(route === undefined ? {} : { route }))
   },
 
   events: {
@@ -230,7 +236,10 @@ export const api = {
       bridge().events.onLauncherToggle(() => listener()),
 
     onShortcutConflict: (listener: (event: ShortcutStatus) => void): (() => void) =>
-      bridge().events.onShortcutConflict(listener)
+      bridge().events.onShortcutConflict(listener),
+
+    onAppNavigate: (listener: (event: { path: string }) => void): (() => void) =>
+      bridge().events.onAppNavigate(listener)
   }
 } satisfies Record<string, unknown>
 

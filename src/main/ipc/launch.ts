@@ -56,7 +56,14 @@ import { IpcFailure, type Handle } from './handle'
  * `commands:running` lists the Owned processes (what Aureon started itself);
  * `commands:stop` kills one of those trees and refuses any other pid.
  */
-export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
+/** Controls exposed to main-process callers such as the system tray. */
+export interface LaunchHandlersApi {
+  startWorkspaceLaunch(workspaceId: string): { launchId: string } | null
+  listRunningProcesses(): ReturnType<CommandRuntime['registry']['list']>
+  stopRunningProcess(pid: number): Promise<boolean>
+}
+
+export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): LaunchHandlersApi {
   const records = new LaunchRecords()
   const events = eventSink(deps)
   const approvals = new ApprovalBroker()
@@ -290,4 +297,23 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     }
     return null
   })
+
+  return {
+    startWorkspaceLaunch(workspaceId: string): { launchId: string } | null {
+      const workspace = getWorkspace(deps.db, workspaceId)
+      if (workspace === null) return null
+      const items = listItemsByWorkspace(deps.db, workspace.id)
+      const steps = buildPlan(items)
+      if (steps.length === 0) return null
+      touchLastOpened(deps.db, workspace.id)
+      return startTrackedLaunch({
+        workspaceId: workspace.id,
+        steps,
+        persistApproval: true,
+        label: 'launch'
+      })
+    },
+    listRunningProcesses: () => commandRuntime.registry.list(),
+    stopRunningProcess: (pid: number) => stopOwnedProcess(pid, commandRuntime)
+  }
 }

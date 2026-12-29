@@ -7,7 +7,7 @@
  * (Rename, Pin, Delete).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import type { SessionDetail } from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -28,6 +28,7 @@ import { chipStyle } from '../ui/workspaceStyle'
 
 const props = defineProps<{ id: string }>()
 
+const route = useRoute()
 const router = useRouter()
 const workspacesStore = useWorkspacesStore()
 
@@ -67,6 +68,10 @@ async function load(): Promise<void> {
   try {
     await workspacesStore.reload()
     session.value = await api.sessions.get(props.id)
+    if (route.query.restore === '1') {
+      restoring.value = true
+      void router.replace({ name: 'session', params: { id: props.id } })
+    }
   } catch (error) {
     session.value = null
     loadError.value = describeError(error)
@@ -142,6 +147,16 @@ onBeforeUnmount(() => {
   window.removeEventListener('click', closeMenu)
   window.removeEventListener('keydown', onKeydown)
 })
+
+watch(
+  () => route.query.restore,
+  (restoreFlag) => {
+    if (restoreFlag === '1' && session.value !== null) {
+      restoring.value = true
+      void router.replace({ name: 'session', params: { id: props.id } })
+    }
+  }
+)
 
 watch(
   () => props.id,

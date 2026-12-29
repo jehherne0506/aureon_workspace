@@ -1,13 +1,22 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { InstalledApp, LaunchProgressEvent, LaunchResult } from '@shared/types'
+import type {
+  InstalledApp,
+  LaunchProgressEvent,
+  LaunchResult,
+  ShortcutStatus
+} from '@shared/types'
 import type { CommandRuntime } from '../engine/processes'
 import type { StepDeps } from '../engine/steps'
 import type { ItemPathDeps } from '../security/itemPaths'
+import type { ShortcutService } from '../services/shortcuts'
+import type { StartupService } from '../services/startup'
 
 /** Events the main process pushes to the renderer windows. */
 export interface IpcEventSink {
   launchProgress(event: LaunchProgressEvent): void
   launchResult(result: LaunchResult): void
+  shortcutConflict?(status: ShortcutStatus): void
+  launcherToggle?(): void
 }
 
 export interface IpcDeps {
@@ -29,6 +38,16 @@ export interface IpcDeps {
   commandRuntime?: Partial<CommandRuntime>
   /** Overrides the disk checks behind items:validate in tests. */
   itemPathDeps?: ItemPathDeps
+  /** Global shortcut manager behind app:setShortcut (P12). */
+  shortcuts?: ShortcutService
+  /** Start-with-Windows login item manager behind startWithWindows pref (P12). */
+  startup?: StartupService
+  /** Quits the app (honouring confirmOnExit) behind app:quit (P12). */
+  quitApp?: () => Promise<boolean> | void
+  /** Hides the Quick Launcher window behind app:hideLauncher (P12). */
+  hideLauncher?: () => void
+  /** Shows the main window and optionally navigates to a route behind app:openMain (P12). */
+  openMain?: (route?: string) => void
 }
 
 const NOOP_EVENT_SINK: IpcEventSink = {

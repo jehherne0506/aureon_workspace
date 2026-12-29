@@ -191,6 +191,11 @@ describe('registered handlers', () => {
   let commandSpawn: ReturnType<typeof vi.fn<CommandSpawn>>
   let commandKill: ReturnType<typeof vi.fn<(pid: number) => Promise<void>>>
   let commandRegistry: OwnedProcesses
+  let shortcutCalls: string[]
+  let startupEnabled: boolean
+  let quitCalls: number
+  let hideLauncherCalls: number
+  let openMainRoutes: Array<string | undefined>
 
   beforeEach(() => {
     dataDir = mkdtempSync(join(tmpdir(), 'aureon-ipc-'))
@@ -209,6 +214,11 @@ describe('registered handlers', () => {
     commandSpawn = vi.fn<CommandSpawn>(() => commandChild as unknown as CommandChild)
     commandKill = vi.fn(async (_pid: number) => {})
     commandRegistry = new OwnedProcesses()
+    shortcutCalls = []
+    startupEnabled = false
+    quitCalls = 0
+    hideLauncherCalls = 0
+    openMainRoutes = []
     const statKind = async (path: string): Promise<PathKind> => diskKinds[path] ?? 'directory'
     registerAllHandlers(fake.registrar, {
       db,
@@ -235,6 +245,34 @@ describe('registered handlers', () => {
       itemPathDeps: {
         statKind,
         resolveExecutable: async (exePath) => ({ ok: true, exePath, viaWhere: false })
+      },
+      shortcuts: {
+        init: () => ({ ok: true, conflict: false }),
+        setShortcut: (accelerator) => {
+          shortcutCalls.push(accelerator)
+          return accelerator === 'Control+Alt+Taken'
+            ? { ok: false, conflict: true }
+            : { ok: true, conflict: false }
+        },
+        isOk: () => true,
+        accelerator: () => 'Control+Alt+K',
+        dispose: () => {}
+      },
+      startup: {
+        isEnabled: () => startupEnabled,
+        setEnabled: (enabled) => {
+          startupEnabled = enabled
+          return startupEnabled
+        }
+      },
+      quitApp: () => {
+        quitCalls += 1
+      },
+      hideLauncher: () => {
+        hideLauncherCalls += 1
+      },
+      openMain: (route) => {
+        openMainRoutes.push(route)
       }
     })
   })
@@ -459,12 +497,45 @@ describe('registered handlers', () => {
   it('answers channels whose part has not landed with NOT_IMPLEMENTED', async () => {
     for (const [channel, input] of [
       ['app:info', {}],
-      ['app:setShortcut', { accelerator: 'Control+Alt+K' }]
+      ['app:openDataFolder', {}],
+      ['app:backup', {}]
     ] as const) {
       const result = await fake.invoke(channel, input)
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.code).toBe('NOT_IMPLEMENTED')
     }
+
+    // P12 app channels are real.
+    expect(await fake.invoke('app:setShortcut', { accelerator: 'Control+Alt+K' })).toEqual({
+      ok: true,
+      data: { ok: true, conflict: false }
+    })
+    expect(await fake.invoke('app:setShortcut', { accelerator: 'Control+Alt+Taken' })).toEqual({
+      ok: true,
+      data: { ok: false, conflict: true }
+    })
+    expect(shortcutCalls).toEqual(['Control+Alt+K', 'Control+Alt+Taken'])
+
+    expect(await fake.invoke('app:hideLauncher', {})).toEqual({ ok: true, data: null })
+    expect(hideLauncherCalls).toBe(1)
+
+    expect(await fake.invoke('app:openMain', { route: '/sessions/s-1?restore=1' })).toEqual({
+      ok: true,
+      data: null
+    })
+    expect(openMainRoutes).toEqual(['/sessions/s-1?restore=1'])
+
+    expect(await fake.invoke('app:quit', {})).toEqual({ ok: true, data: null })
+    expect(quitCalls).toBe(1)
+
+    // startWithWindows delegates to the startup service and reads back OS state.
+    expect(await fake.invoke('prefs:set', { key: 'startWithWindows', value: true })).toEqual({
+      ok: true,
+      data: null
+    })
+    const prefsAfter = await fake.invoke('prefs:getAll', {})
+    expect(prefsAfter.ok).toBe(true)
+    if (prefsAfter.ok) expect(prefsAfter.data).toMatchObject({ startWithWindows: true })
 
     // The P7 launch controls and P11 restore channels are real: unknown ids return NOT_FOUND.
     for (const [channel, input] of [
