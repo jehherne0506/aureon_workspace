@@ -193,6 +193,19 @@ export const useLaunchStore = defineStore('launch', {
         const buffer = this.pending[result.launchId] ?? emptyPending()
         buffer.result = result
         this.pending[result.launchId] = buffer
+        return
+      }
+      // Adopt a Workspace Launch started outside the main window (Quick
+      // Launcher or system tray) so the Launch panel displays its result.
+      if (!this.running && result.workspaceId !== undefined) {
+        this.launchId = result.launchId
+        this.workspaceId = result.workspaceId
+        this.sessionId = null
+        this.mode = result.mode ?? 'sequential'
+        this.steps = []
+        this.error = ''
+        this.stoppedPids = []
+        this.finish(result)
       }
     },
 

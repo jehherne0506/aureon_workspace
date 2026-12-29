@@ -94,13 +94,16 @@ export const IPC = {
     openDataFolder: 'app:openDataFolder',
     backup: 'app:backup',
     setShortcut: 'app:setShortcut',
-    quit: 'app:quit'
+    quit: 'app:quit',
+    hideLauncher: 'app:hideLauncher',
+    openMain: 'app:openMain'
   },
   events: {
     launchProgress: 'launch:progress',
     launchResult: 'launch:result',
     launcherToggle: 'launcher:toggle',
-    shortcutConflict: 'shortcut:conflict'
+    shortcutConflict: 'shortcut:conflict',
+    appNavigate: 'app:navigate'
   }
 } as const
 
@@ -225,6 +228,8 @@ export interface IpcRequests {
   'app:backup': Record<string, never>
   'app:setShortcut': { accelerator: string }
   'app:quit': Record<string, never>
+  'app:hideLauncher': Record<string, never>
+  'app:openMain': { route?: string }
 }
 
 // ---------------------------------------------------------------------------
@@ -285,6 +290,8 @@ export interface IpcResponses {
   'app:backup': BackupResult
   'app:setShortcut': ShortcutStatus
   'app:quit': null
+  'app:hideLauncher': null
+  'app:openMain': null
 }
 
 export type IpcChannel = keyof IpcRequests
@@ -310,6 +317,7 @@ export interface IpcEvents {
   'launch:result': LaunchResult
   'launcher:toggle': null
   'shortcut:conflict': ShortcutStatus
+  'app:navigate': { path: string }
 }
 
 export type IpcEventChannel = keyof IpcEvents
@@ -388,11 +396,14 @@ export interface AureonApi {
     backup: AureonInvoke<'app:backup'>
     setShortcut: AureonInvoke<'app:setShortcut'>
     quit: AureonInvoke<'app:quit'>
+    hideLauncher: AureonInvoke<'app:hideLauncher'>
+    openMain: AureonInvoke<'app:openMain'>
   }
   events: {
     onLaunchProgress: AureonSubscribe<'launch:progress'>
     onLaunchResult: AureonSubscribe<'launch:result'>
     onLauncherToggle: AureonSubscribe<'launcher:toggle'>
     onShortcutConflict: AureonSubscribe<'shortcut:conflict'>
+    onAppNavigate: AureonSubscribe<'app:navigate'>
   }
 }

@@ -1,13 +1,45 @@
 /**
- * Puts the theme preference on the document root: the <html> element carries
- * the class "dark" or "light". "system" follows the OS setting.
- *
- * P4 only sets the class; the light styles arrive with Settings (P13).
+ * Applies the user's Appearance preferences to the document root (`<html>`):
+ * - theme: "dark" | "light" class, data-theme, and color-scheme ("system" follows the OS)
+ * - accent: CSS variables (--aureon-accent, --color-sky-*) and data-accent
+ * - density: "density-comfortable" | "density-compact" class and data-density
  */
+
+export type ThemeChoice = 'system' | 'dark' | 'light'
+export type DensityChoice = 'comfortable' | 'compact'
+
+export interface AccentPalette {
+  key: string
+  label: string
+  /** Primary accent colour (swatches, active rings, primary buttons). */
+  base: string
+  /** Lighter/hover shade. */
+  light: string
+  /** Darker shade for light-mode text and pressed states. */
+  dark: string
+}
+
+export const ACCENT_PALETTES = {
+  slate: { key: 'slate', label: 'Slate', base: '#64748b', light: '#94a3b8', dark: '#475569' },
+  sky: { key: 'sky', label: 'Sky', base: '#0ea5e9', light: '#38bdf8', dark: '#0284c7' },
+  emerald: { key: 'emerald', label: 'Emerald', base: '#10b981', light: '#34d399', dark: '#059669' },
+  amber: { key: 'amber', label: 'Amber', base: '#f59e0b', light: '#fbbf24', dark: '#d97706' },
+  rose: { key: 'rose', label: 'Rose', base: '#f43f5e', light: '#fb7185', dark: '#e11d48' },
+  violet: { key: 'violet', label: 'Violet', base: '#8b5cf6', light: '#a78bfa', dark: '#7c3aed' }
+} as const satisfies Record<string, AccentPalette>
+
+export type AccentKey = keyof typeof ACCENT_PALETTES
+
+export const ACCENT_OPTIONS: readonly AccentPalette[] = Object.values(ACCENT_PALETTES)
+
+function isAccentKey(key: string): key is AccentKey {
+  return Object.prototype.hasOwnProperty.call(ACCENT_PALETTES, key)
+}
 
 export function resolveDark(theme: string): boolean {
   if (theme === 'dark') return true
   if (theme === 'light') return false
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
@@ -16,4 +48,54 @@ export function applyTheme(theme: string): void {
   const dark = resolveDark(theme)
   root.classList.toggle('dark', dark)
   root.classList.toggle('light', !dark)
+  root.dataset.theme = dark ? 'dark' : 'light'
+  root.style.colorScheme = dark ? 'dark' : 'light'
+}
+
+export function applyAccent(accent: string): void {
+  const root = document.documentElement
+  const palette = isAccentKey(accent) ? ACCENT_PALETTES[accent] : ACCENT_PALETTES.slate
+  root.dataset.accent = palette.key
+  root.style.setProperty('--aureon-accent', palette.base)
+  root.style.setProperty('--aureon-accent-light', palette.light)
+  root.style.setProperty('--aureon-accent-dark', palette.dark)
+  // Drive Tailwind v4's primary sky tokens so buttons, focus rings and active
+  // nav indicators across every screen reflect the chosen accent seamlessly.
+  root.style.setProperty('--color-sky-500', palette.base)
+  root.style.setProperty('--color-sky-400', palette.light)
+  root.style.setProperty('--color-sky-600', palette.dark)
+}
+
+export function applyDensity(density: string): void {
+  const root = document.documentElement
+  const compact = density === 'compact'
+  root.classList.toggle('density-compact', compact)
+  root.classList.toggle('density-comfortable', !compact)
+  root.dataset.density = compact ? 'compact' : 'comfortable'
+}
+
+export interface AppearanceSettings {
+  theme: string
+  accent: string
+  density: string
+}
+
+export function applyAppearance(settings: AppearanceSettings): void {
+  applyTheme(settings.theme)
+  applyAccent(settings.accent)
+  applyDensity(settings.density)
+}
+
+/**
+ * Watches the OS colour-scheme preference and invokes `onChange` whenever it
+ * flips. Returns an unsubscribe function.
+ */
+export function watchSystemTheme(onChange: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {}
+  }
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  const listener = (): void => onChange()
+  media.addEventListener('change', listener)
+  return () => media.removeEventListener('change', listener)
 }

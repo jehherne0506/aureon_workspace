@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { EventEmitter } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -191,6 +191,13 @@ describe('registered handlers', () => {
   let commandSpawn: ReturnType<typeof vi.fn<CommandSpawn>>
   let commandKill: ReturnType<typeof vi.fn<(pid: number) => Promise<void>>>
   let commandRegistry: OwnedProcesses
+  let shortcutCalls: string[]
+  let startupEnabled: boolean
+  let quitCalls: number
+  let hideLauncherCalls: number
+  let openMainRoutes: Array<string | undefined>
+  let appOpenPathCalls: string[]
+  let appOpenPathResult: string
 
   beforeEach(() => {
     dataDir = mkdtempSync(join(tmpdir(), 'aureon-ipc-'))
@@ -209,6 +216,13 @@ describe('registered handlers', () => {
     commandSpawn = vi.fn<CommandSpawn>(() => commandChild as unknown as CommandChild)
     commandKill = vi.fn(async (_pid: number) => {})
     commandRegistry = new OwnedProcesses()
+    shortcutCalls = []
+    startupEnabled = false
+    quitCalls = 0
+    hideLauncherCalls = 0
+    openMainRoutes = []
+    appOpenPathCalls = []
+    appOpenPathResult = ''
     const statKind = async (path: string): Promise<PathKind> => diskKinds[path] ?? 'directory'
     registerAllHandlers(fake.registrar, {
       db,
@@ -235,6 +249,39 @@ describe('registered handlers', () => {
       itemPathDeps: {
         statKind,
         resolveExecutable: async (exePath) => ({ ok: true, exePath, viaWhere: false })
+      },
+      shortcuts: {
+        init: () => ({ ok: true, conflict: false }),
+        setShortcut: (accelerator) => {
+          shortcutCalls.push(accelerator)
+          return accelerator === 'Control+Alt+Taken'
+            ? { ok: false, conflict: true }
+            : { ok: true, conflict: false }
+        },
+        isOk: () => true,
+        accelerator: () => 'Control+Alt+K',
+        dispose: () => {}
+      },
+      startup: {
+        isEnabled: () => startupEnabled,
+        setEnabled: (enabled) => {
+          startupEnabled = enabled
+          return startupEnabled
+        }
+      },
+      quitApp: () => {
+        quitCalls += 1
+      },
+      hideLauncher: () => {
+        hideLauncherCalls += 1
+      },
+      openMain: (route) => {
+        openMainRoutes.push(route)
+      },
+      appVersion: '0.1.0',
+      openPath: async (target) => {
+        appOpenPathCalls.push(target)
+        return appOpenPathResult
       }
     })
   })
@@ -456,15 +503,76 @@ describe('registered handlers', () => {
     if (afterSet.ok) expect(afterSet.data).toMatchObject({ theme: 'dark' })
   })
 
-  it('answers channels whose part has not landed with NOT_IMPLEMENTED', async () => {
-    for (const [channel, input] of [
-      ['app:info', {}],
-      ['app:setShortcut', { accelerator: 'Control+Alt+K' }]
-    ] as const) {
-      const result = await fake.invoke(channel, input)
-      expect(result.ok).toBe(false)
-      if (!result.ok) expect(result.error.code).toBe('NOT_IMPLEMENTED')
+  it('runs the app channels (info, openDataFolder, backup, shortcut, launcher, quit)', async () => {
+    const info = await fake.invoke('app:info', {})
+    expect(info.ok).toBe(true)
+    if (info.ok) {
+      const data = info.data as {
+        version: string
+        node: string
+        sqlite: string
+        dataDir: string
+        dbPath: string
+        shortcutOk: boolean
+      }
+      expect(data.version).toBe('0.1.0')
+      expect(data.node).toBe(process.versions.node)
+      expect(data.sqlite).toMatch(/^\d+\.\d+\.\d+/)
+      expect(data.dataDir).toBe(dataDir)
+      expect(data.dbPath).toBe(join(dataDir, 'context.db'))
+      expect(data.shortcutOk).toBe(true)
     }
+
+    const opened = await fake.invoke('app:openDataFolder', {})
+    expect(opened).toEqual({ ok: true, data: null })
+    expect(appOpenPathCalls).toEqual([dataDir])
+
+    appOpenPathResult = 'Could not open folder'
+    const openFailed = await fake.invoke('app:openDataFolder', {})
+    expect(openFailed.ok).toBe(false)
+    if (!openFailed.ok) expect(openFailed.error.code).toBe('OPEN_FAILED')
+    appOpenPathResult = ''
+
+    const backup = await fake.invoke('app:backup', {})
+    expect(backup.ok).toBe(true)
+    if (backup.ok) {
+      const { path } = backup.data as { path: string }
+      expect(path).toContain(join(dataDir, 'backups'))
+      expect(path).toMatch(/context-\d{8}-\d{6}(-\d+)?\.db$/)
+      expect(existsSync(path)).toBe(true)
+    }
+
+    // P12 app channels are real.
+    expect(await fake.invoke('app:setShortcut', { accelerator: 'Control+Alt+K' })).toEqual({
+      ok: true,
+      data: { ok: true, conflict: false }
+    })
+    expect(await fake.invoke('app:setShortcut', { accelerator: 'Control+Alt+Taken' })).toEqual({
+      ok: true,
+      data: { ok: false, conflict: true }
+    })
+    expect(shortcutCalls).toEqual(['Control+Alt+K', 'Control+Alt+Taken'])
+
+    expect(await fake.invoke('app:hideLauncher', {})).toEqual({ ok: true, data: null })
+    expect(hideLauncherCalls).toBe(1)
+
+    expect(await fake.invoke('app:openMain', { route: '/sessions/s-1?restore=1' })).toEqual({
+      ok: true,
+      data: null
+    })
+    expect(openMainRoutes).toEqual(['/sessions/s-1?restore=1'])
+
+    expect(await fake.invoke('app:quit', {})).toEqual({ ok: true, data: null })
+    expect(quitCalls).toBe(1)
+
+    // startWithWindows delegates to the startup service and reads back OS state.
+    expect(await fake.invoke('prefs:set', { key: 'startWithWindows', value: true })).toEqual({
+      ok: true,
+      data: null
+    })
+    const prefsAfter = await fake.invoke('prefs:getAll', {})
+    expect(prefsAfter.ok).toBe(true)
+    if (prefsAfter.ok) expect(prefsAfter.data).toMatchObject({ startWithWindows: true })
 
     // The P7 launch controls and P11 restore channels are real: unknown ids return NOT_FOUND.
     for (const [channel, input] of [

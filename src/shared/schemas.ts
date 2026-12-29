@@ -427,6 +427,16 @@ export const appSetShortcutSchema = z.object({
   accelerator: z.string().trim().min(1).max(100)
 })
 
+export const appOpenMainSchema = z.object({
+  route: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .refine((value) => value.startsWith('/'), { message: 'Route must start with /' })
+    .optional()
+})
+
 // ---------------------------------------------------------------------------
 // Inputs that take no parameters
 // ---------------------------------------------------------------------------

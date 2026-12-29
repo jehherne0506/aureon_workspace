@@ -56,7 +56,14 @@ import { IpcFailure, type Handle } from './handle'
  * `commands:running` lists the Owned processes (what Aureon started itself);
  * `commands:stop` kills one of those trees and refuses any other pid.
  */
-export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
+/** Controls exposed to main-process callers such as the system tray. */
+export interface LaunchHandlersApi {
+  startWorkspaceLaunch(workspaceId: string): { launchId: string } | null
+  listRunningProcesses(): ReturnType<CommandRuntime['registry']['list']>
+  stopRunningProcess(pid: number): Promise<boolean>
+}
+
+export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): LaunchHandlersApi {
   const records = new LaunchRecords()
   const events = eventSink(deps)
   const approvals = new ApprovalBroker()
@@ -124,7 +131,13 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
       canAlwaysAllow: input.persistApproval,
       onProgress: (event) => events.launchProgress(event)
     })
-      .then((result) => events.launchResult(result))
+      .then((result) =>
+        events.launchResult(
+          input.label === 'launch'
+            ? { ...result, workspaceId: input.workspaceId, mode }
+            : result
+        )
+      )
       .catch((error: unknown) => {
         console.error(`[aureon] ${input.label} failed unexpectedly:`, error)
       })
@@ -132,8 +145,11 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     return { launchId }
   }
 
-  handle(IPC.launch.start, launchStartSchema, async (input) => {
-    const workspace = getWorkspace(deps.db, input.workspaceId)
+  const launchWorkspaceById = (
+    workspaceId: string,
+    requestedMode?: LaunchMode
+  ): { launchId: string } => {
+    const workspace = getWorkspace(deps.db, workspaceId)
     if (workspace === null) {
       throw new IpcFailure('NOT_FOUND', 'Workspace not found.')
     }
@@ -153,11 +169,15 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     return startTrackedLaunch({
       workspaceId: workspace.id,
       steps,
-      requestedMode: input.mode,
+      requestedMode,
       persistApproval: true,
       label: 'launch'
     })
-  })
+  }
+
+  handle(IPC.launch.start, launchStartSchema, async (input) =>
+    launchWorkspaceById(input.workspaceId, input.mode)
+  )
 
   handle(IPC.launch.restore, launchRestoreSchema, async (input) => {
     const session = getSession(deps.db, input.sessionId)
@@ -290,4 +310,17 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     }
     return null
   })
+
+  return {
+    startWorkspaceLaunch(workspaceId: string): { launchId: string } | null {
+      try {
+        return launchWorkspaceById(workspaceId)
+      } catch (error) {
+        if (error instanceof IpcFailure) return null
+        throw error
+      }
+    },
+    listRunningProcesses: () => commandRuntime.registry.list(),
+    stopRunningProcess: (pid: number) => stopOwnedProcess(pid, commandRuntime)
+  }
 }
