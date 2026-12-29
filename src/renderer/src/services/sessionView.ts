@@ -252,3 +252,8 @@ export function groupSessionsByWorkspace(
 export function sessionCountLabel(count: number): string {
   return count === 1 ? '1 session' : `${count} sessions`
 }
+
+/** Plain-language confirmation copy when deleting a saved Session. */
+export function sessionDeleteMessage(name: string): string {
+  return `Delete saved session “${name}”? Its workspace will not be changed. Only this saved session is removed.`
+}

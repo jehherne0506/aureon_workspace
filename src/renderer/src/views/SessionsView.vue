@@ -11,7 +11,12 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SessionCard from '../components/SessionCard.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
 import { api, describeError } from '../services/api'
-import { groupSessionsByWorkspace, sessionCountLabel, workspaceBadge } from '../services/sessionView'
+import {
+  groupSessionsByWorkspace,
+  sessionCountLabel,
+  sessionDeleteMessage,
+  workspaceBadge
+} from '../services/sessionView'
 import { useWorkspacesStore } from '../stores/workspaces'
 import { chipStyle } from '../ui/workspaceStyle'
 
@@ -195,8 +200,8 @@ onBeforeUnmount(() => {
       </span>
       <h2 class="mt-4 text-lg font-medium text-slate-100">No saved sessions yet</h2>
       <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-        A session freezes a workspace's items and note at a moment in time so you can come back to
-        it later, even if the workspace changes afterwards.
+        A session saves a workspace's items and note at a point in time. Later edits to the
+        workspace never change it.
       </p>
 
       <div
@@ -382,7 +387,7 @@ onBeforeUnmount(() => {
     <ConfirmDialog
       v-if="deleteTarget !== null"
       title="Delete session"
-      :message="`Delete saved session “${deleteTarget.name}”? Its workspace will not be changed. Only this saved session is removed.`"
+      :message="sessionDeleteMessage(deleteTarget.name)"
       confirm-label="Delete session"
       @confirm="confirmDelete"
       @cancel="deleteTarget = null"

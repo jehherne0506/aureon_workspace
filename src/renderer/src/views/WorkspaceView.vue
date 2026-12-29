@@ -43,6 +43,7 @@ import SessionSaveDialog from '../components/SessionSaveDialog.vue'
 import WebsiteEditor from '../components/WebsiteEditor.vue'
 import { api, describeError } from '../services/api'
 import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
+import { sessionDeleteMessage } from '../services/sessionView'
 import { preferredLaunchMode } from '../services/launchView'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
@@ -65,6 +66,12 @@ const editor = ref<{ kind: EditorKind; item: WorkspaceItem | null } | null>(null
 const removeTarget = ref<WorkspaceItem | null>(null)
 
 const workspaceSessions = ref<SessionSummary[]>([])
+/** Overview's "Last sessions" card shows the 3 newest, regardless of pin state. */
+const recentWorkspaceSessions = computed(() =>
+  [...workspaceSessions.value]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 3)
+)
 const savingSession = ref(false)
 const sessionMenuFor = ref<string | null>(null)
 const renameSessionTarget = ref<SessionSummary | null>(null)
@@ -594,7 +601,7 @@ watch(
             </div>
 
             <ul v-else data-testid="overview-sessions-list" class="mt-3 space-y-1.5">
-              <li v-for="session in workspaceSessions.slice(0, 3)" :key="session.id">
+              <li v-for="session in recentWorkspaceSessions" :key="session.id">
                 <router-link
                   :to="{ name: 'session', params: { id: session.id } }"
                   data-testid="overview-session-link"
@@ -898,7 +905,7 @@ watch(
       <ConfirmDialog
         v-if="deleteSessionTarget !== null"
         title="Delete session"
-        :message="`Delete saved session “${deleteSessionTarget.name}”? Its workspace will not be changed. Only this saved session is removed.`"
+        :message="sessionDeleteMessage(deleteSessionTarget.name)"
         confirm-label="Delete session"
         @confirm="confirmSessionDelete"
         @cancel="deleteSessionTarget = null"

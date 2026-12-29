@@ -18,6 +18,7 @@ import { formatDateTime, formatWhen, itemCountLabel } from '../services/format'
 import {
   countSnapshotBreakdown,
   describeSnapshotItem,
+  sessionDeleteMessage,
   sortSnapshotItems,
   workspaceBadge
 } from '../services/sessionView'
@@ -444,7 +445,7 @@ watch(
                         v-if="!entry.item.enabled"
                         class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-500"
                       >
-                        Off
+                        Disabled
                       </span>
                     </div>
 
@@ -489,7 +490,7 @@ watch(
       <ConfirmDialog
         v-if="confirmingDelete"
         title="Delete session"
-        :message="`Delete saved session “${session.name}”? Its workspace will not be changed. Only this saved session is removed.`"
+        :message="sessionDeleteMessage(session.name)"
         confirm-label="Delete session"
         @confirm="confirmDelete"
         @cancel="confirmingDelete = false"

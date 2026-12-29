@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
             data-testid="session-save-description"
             rows="2"
             maxlength="2000"
-            placeholder="Context for why you saved this session…"
+            placeholder="Why you saved this session…"
             class="mt-1 w-full resize-none rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
             @keydown="onDescriptionKeydown"
           ></textarea>
@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
             <span class="text-slate-400">
               {{ itemCountLabel(breakdown.total) }}
               <template v-if="breakdown.disabled > 0">
-                ({{ breakdown.enabled }} enabled, {{ breakdown.disabled }} off)
+                ({{ breakdown.enabled }} enabled, {{ breakdown.disabled }} disabled)
               </template>
             </span>
           </div>
