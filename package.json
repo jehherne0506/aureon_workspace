@@ -29,6 +29,7 @@
     "@vitejs/plugin-vue": "6.1.2",
     "@vue/tsconfig": "0.9.1",
     "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-vite": "6.0.0",
     "jsdom": "^29.1.1",
     "tailwindcss": "4.3.5",

@@ -82,7 +82,9 @@ if (!app.requestSingleInstanceLock()) {
     // database. Migrations run here, before any window needs data.
     appDb = initDatabase(dataDir)
 
-    launcherController = createLauncherWindowController()
+    launcherController = createLauncherWindowController({
+      getDb: () => appDb?.db ?? null
+    })
     mainController = createMainWindowController({
       getDb: () => appDb?.db ?? null,
       getRunningCount: () => launchApi?.listRunningProcesses().length ?? 0,

@@ -5,7 +5,7 @@
 
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme } from 'electron'
 import { APP_NAME, MAIN_WINDOW } from '@shared/constants'
 import { IPC } from '@shared/ipc-contract'
 import { getPreference } from '../db/repositories/preferences'
@@ -78,6 +78,14 @@ export function createMainWindowController(deps: MainWindowDeps): MainWindowCont
     return true
   }
 
+  function resolveBackgroundColor(): string {
+    const db = deps.getDb()
+    const pref = db !== null ? getPreference<string>(db, 'theme', 'system') : 'system'
+    const isLight =
+      pref === 'light' || (pref !== 'dark' && !nativeTheme.shouldUseDarkColors)
+    return isLight ? '#f8fafc' : '#0b1120'
+  }
+
   function create(): BrowserWindow {
     const window = new BrowserWindow({
       width: MAIN_WINDOW.width,
@@ -87,7 +95,7 @@ export function createMainWindowController(deps: MainWindowDeps): MainWindowCont
       show: false,
       title: APP_NAME,
       icon: resolveAppIconPath(),
-      backgroundColor: '#0b1120',
+      backgroundColor: resolveBackgroundColor(),
       autoHideMenuBar: true,
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),

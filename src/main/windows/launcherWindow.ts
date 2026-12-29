@@ -5,9 +5,11 @@
  */
 
 import { join } from 'node:path'
-import { BrowserWindow, screen } from 'electron'
+import type { DatabaseSync } from 'node:sqlite'
+import { BrowserWindow, nativeTheme, screen } from 'electron'
 import { APP_NAME, LAUNCHER_WINDOW } from '@shared/constants'
 import { IPC } from '@shared/ipc-contract'
+import { getPreference } from '../db/repositories/preferences'
 import { loadWindowRoute, sendWhenReady } from './windowHelpers'
 
 export interface Rect {
@@ -54,11 +56,25 @@ export interface LauncherWindowController {
   destroy(): void
 }
 
-export function createLauncherWindowController(): LauncherWindowController {
+export interface LauncherWindowDeps {
+  getDb?: () => DatabaseSync | null
+}
+
+export function createLauncherWindowController(
+  deps: LauncherWindowDeps = {}
+): LauncherWindowController {
   let launcherWindow: BrowserWindow | null = null
   let allowClose = false
   let lastShownAt = 0
   let pendingHide: ReturnType<typeof setTimeout> | null = null
+
+  function resolveBackgroundColor(): string {
+    const db = deps.getDb?.() ?? null
+    const pref = db !== null ? getPreference<string>(db, 'theme', 'system') : 'system'
+    const isLight =
+      pref === 'light' || (pref !== 'dark' && !nativeTheme.shouldUseDarkColors)
+    return isLight ? '#f8fafc' : '#0f172a'
+  }
 
   function clearPendingHide(): void {
     if (pendingHide !== null) {
@@ -80,7 +96,7 @@ export function createLauncherWindowController(): LauncherWindowController {
       skipTaskbar: true,
       show: false,
       title: `${APP_NAME} Launcher`,
-      backgroundColor: '#0f172a',
+      backgroundColor: resolveBackgroundColor(),
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
