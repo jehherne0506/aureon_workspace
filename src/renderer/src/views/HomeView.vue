@@ -28,6 +28,8 @@ const loading = ref(true)
 const error = ref('')
 const creating = ref(false)
 const launchingId = ref<string | null>(null)
+const totalCounts = ref<Record<string, number>>({})
+const enabledCounts = ref<Record<string, number>>({})
 
 /** The most recent Session by created_at, with its Note. */
 const latest = ref<SessionDetail | null>(null)
@@ -40,12 +42,44 @@ const latestWorkspaceName = computed(() => {
   return store.all.find((workspace) => workspace.id === latest.value?.workspaceId)?.name ?? 'Unknown workspace'
 })
 
+async function loadFavouriteCounts(): Promise<void> {
+  const entries = await Promise.all(
+    store.favourites.map(async (workspace): Promise<[string, number, number]> => {
+      try {
+        const detail = await api.workspaces.get(workspace.id)
+        const enabled = detail.items.filter((item) => item.enabled).length
+        return [workspace.id, detail.items.length, enabled]
+      } catch {
+        return [workspace.id, 0, 0]
+      }
+    })
+  )
+  const nextTotal: Record<string, number> = {}
+  const nextEnabled: Record<string, number> = {}
+  for (const [id, total, enabled] of entries) {
+    nextTotal[id] = total
+    nextEnabled[id] = enabled
+  }
+  totalCounts.value = nextTotal
+  enabledCounts.value = nextEnabled
+}
+
+function canLaunchWorkspace(id: string): boolean {
+  return (enabledCounts.value[id] ?? 0) > 0
+}
+
+function launchDisabledTitle(id: string): string | undefined {
+  if (totalCounts.value[id] === 0) return 'Add an item to launch this workspace.'
+  if (enabledCounts.value[id] === 0) return 'Enable at least one item to launch this workspace.'
+  return undefined
+}
+
 async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
     await store.reload()
-    const sessions = await api.sessions.list({})
+    const [sessions] = await Promise.all([api.sessions.list({}), loadFavouriteCounts()])
     // The repository returns pinned first; Home wants the newest saved time.
     const mostRecent: SessionSummary | null =
       [...sessions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
@@ -68,7 +102,7 @@ function openSession(id: string): void {
 }
 
 async function launch(workspace: Workspace): Promise<void> {
-  if (launchingId.value !== null || launchStore.running) return
+  if (launchingId.value !== null || launchStore.running || !canLaunchWorkspace(workspace.id)) return
   error.value = ''
   launchingId.value = workspace.id
   try {
@@ -243,8 +277,9 @@ onMounted(() => {
               <button
                 type="button"
                 data-testid="favourite-launch"
-                :disabled="launchingId !== null"
-                class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                :disabled="launchingId !== null || launchStore.running || !canLaunchWorkspace(workspace.id)"
+                :title="launchDisabledTitle(workspace.id)"
+                class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
                 @click="launch(workspace)"
               >
                 {{ launchingId === workspace.id ? 'Launching…' : 'Launch' }}

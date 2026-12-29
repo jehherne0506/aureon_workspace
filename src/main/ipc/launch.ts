@@ -14,6 +14,7 @@ import {
 import type { LaunchMode, WorkspaceItem } from '@shared/types'
 import { getItem, listItemsByWorkspace, updateItem } from '../db/repositories/items'
 import { getPreference } from '../db/repositories/preferences'
+import { getSession } from '../db/repositories/sessions'
 import { getWorkspace, touchLastOpened } from '../db/repositories/workspaces'
 import { ApprovalBroker, type ApprovalDecision } from '../engine/approval'
 import {
@@ -24,6 +25,7 @@ import {
   stopShortCommands
 } from '../engine/engine'
 import { buildPlan, resolveLaunchMode, type PlanStep } from '../engine/plan'
+import { buildRestorePlan } from '../engine/restore'
 import {
   DEFAULT_COMMAND_RUNTIME,
   stopOwnedProcess,
@@ -66,6 +68,8 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     record: LaunchRecord
     steps: PlanStep[]
     abort: AbortController
+    /** False for Session Restore so "Always allow" never edits workspace_items. */
+    persistApproval: boolean
   }
 
   const launches = new Map<string, TrackedLaunch>()
@@ -92,15 +96,24 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     }
 
     const items = listItemsByWorkspace(deps.db, workspace.id)
+    const steps = buildPlan(items)
+    if (steps.length === 0) {
+      throw new IpcFailure(
+        'EMPTY_WORKSPACE',
+        items.length === 0
+          ? 'This workspace has no items to launch.'
+          : 'This workspace has no enabled items to launch.'
+      )
+    }
+
     const preferred = getPreference(deps.db, 'defaultLaunchMode', 'sequential')
     const mode: LaunchMode = resolveLaunchMode(input.mode, preferred)
-    const steps = buildPlan(items)
     touchLastOpened(deps.db, workspace.id)
 
     const launchId = randomUUID()
     const record = records.start(launchId, workspace.id, mode)
     const abort = new AbortController()
-    launches.set(launchId, { launchId, record, steps, abort })
+    launches.set(launchId, { launchId, record, steps, abort, persistApproval: true })
 
     // The reply carries the id at once; the outcome arrives on launch:result.
     void runLaunch({
@@ -123,8 +136,49 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
     return { launchId }
   })
 
-  handle(IPC.launch.restore, launchRestoreSchema, () => {
-    throw new IpcFailure('NOT_IMPLEMENTED', 'launch:restore arrives in P11 with session restore.')
+  handle(IPC.launch.restore, launchRestoreSchema, async (input) => {
+    const session = getSession(deps.db, input.sessionId)
+    if (session === null) {
+      throw new IpcFailure('NOT_FOUND', 'Session not found.')
+    }
+
+    const steps = buildRestorePlan(session)
+    if (steps.length === 0) {
+      throw new IpcFailure(
+        'EMPTY_SESSION',
+        session.snapshot.items.length === 0
+          ? 'This session has no items to restore.'
+          : 'This session has no enabled items to restore.'
+      )
+    }
+
+    const preferred = getPreference(deps.db, 'defaultLaunchMode', 'sequential')
+    const mode: LaunchMode = resolveLaunchMode(undefined, preferred)
+
+    const launchId = randomUUID()
+    const record = records.start(launchId, session.workspaceId, mode)
+    const abort = new AbortController()
+    launches.set(launchId, { launchId, record, steps, abort, persistApproval: false })
+
+    // Restore runs strictly on the saved snapshot and writes nothing back
+    // to the Workspace or the Session (GLOSSARY, ADR 0008, ADR 0013).
+    void runLaunch({
+      launchId,
+      steps,
+      mode,
+      record,
+      signal: abort.signal,
+      deps: deps.stepDeps,
+      command: commandRuntime,
+      approval: approvals,
+      onProgress: (event) => events.launchProgress(event)
+    })
+      .then((result) => events.launchResult(result))
+      .catch((error: unknown) => {
+        console.error('[aureon] restore failed unexpectedly:', error)
+      })
+
+    return { launchId }
   })
 
   handle(IPC.launch.cancel, launchCancelSchema, async (input) => {
@@ -177,7 +231,7 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): void {
       deps: deps.stepDeps,
       command: commandRuntime,
       approval: approvals,
-      onApproved: approveAlways,
+      onApproved: entry.persistApproval ? approveAlways : undefined,
       onProgress: (event) => events.launchProgress(event)
     })
       .then((result) => {

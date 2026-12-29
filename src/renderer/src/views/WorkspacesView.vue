@@ -14,7 +14,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
 import { itemCountLabel, lastOpenedLabel } from '../services/format'
-import { preferredLaunchMode } from '../services/launchView'
+import { launchStatusLabel, preferredLaunchMode, summaryText } from '../services/launchView'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
@@ -31,11 +31,13 @@ const showArchived = ref(false)
 const view = ref<'grid' | 'list'>('grid')
 
 const counts = ref<Record<string, number>>({})
+const enabledCounts = ref<Record<string, number>>({})
 const dialog = ref<{ mode: 'create' } | { mode: 'edit'; workspace: Workspace } | null>(null)
 const menuFor = ref<string | null>(null)
 const deleteTarget = ref<Workspace | null>(null)
 const actionError = ref('')
 const launchNotice = ref('')
+const launchedWorkspace = ref<{ id: string; name: string } | null>(null)
 
 const filterActive = computed(
   () => query.value.trim() !== '' || favouritesOnly.value || showArchived.value
@@ -72,18 +74,35 @@ const summaryLine = computed(() => {
 async function loadCounts(): Promise<void> {
   const ids = store.all.map((workspace) => workspace.id)
   const entries = await Promise.all(
-    ids.map(async (id): Promise<[string, number]> => {
+    ids.map(async (id): Promise<[string, number, number]> => {
       try {
         const detail = await api.workspaces.get(id)
-        return [id, detail.items.length]
+        const enabled = detail.items.filter((item) => item.enabled).length
+        return [id, detail.items.length, enabled]
       } catch {
-        return [id, 0]
+        return [id, 0, 0]
       }
     })
   )
-  const next: Record<string, number> = {}
-  for (const [id, count] of entries) next[id] = count
-  counts.value = next
+  const nextTotal: Record<string, number> = {}
+  const nextEnabled: Record<string, number> = {}
+  for (const [id, total, enabled] of entries) {
+    nextTotal[id] = total
+    nextEnabled[id] = enabled
+  }
+  counts.value = nextTotal
+  enabledCounts.value = nextEnabled
+}
+
+function canLaunchWorkspace(id: string): boolean {
+  return (enabledCounts.value[id] ?? 0) > 0
+}
+
+function launchDisabledTitle(id: string): string | undefined {
+  const total = counts.value[id]
+  if (total === 0) return 'Add an item to launch this workspace.'
+  if (enabledCounts.value[id] === 0) return 'Enable at least one item to launch this workspace.'
+  return undefined
 }
 
 function countLabel(id: string): string {
@@ -94,6 +113,7 @@ function countLabel(id: string): string {
 async function runAction(action: () => Promise<unknown>): Promise<void> {
   actionError.value = ''
   launchNotice.value = ''
+  launchedWorkspace.value = null
   try {
     await action()
   } catch (error) {
@@ -162,20 +182,45 @@ function clearFilters(): void {
   showArchived.value = false
 }
 
+function syncLaunchNotice(): void {
+  const target = launchedWorkspace.value
+  if (target === null || launchStore.workspaceId !== target.id) return
+  if (launchStore.running) {
+    launchNotice.value = `Launching ${target.name}…`
+    return
+  }
+  if (launchStore.result !== null) {
+    launchNotice.value = `${target.name} — ${launchStatusLabel(launchStore.result)} (${summaryText(launchStore.result)})`
+    return
+  }
+  launchNotice.value = ''
+}
+
 async function launch(workspace: Workspace): Promise<void> {
   menuFor.value = null
   actionError.value = ''
   launchNotice.value = ''
-  if (launchStore.running) return
+  if (launchStore.running || !canLaunchWorkspace(workspace.id)) return
+  launchedWorkspace.value = { id: workspace.id, name: workspace.name }
+  launchNotice.value = `Launching ${workspace.name}…`
   try {
     await launchStore.start(workspace.id, preferredLaunchMode(prefs.values.defaultLaunchMode))
-    launchNotice.value = `Launching ${workspace.name}…`
+    syncLaunchNotice()
     // last_opened_at moved with the Launch: the card follows.
     await store.reload()
   } catch (error) {
+    launchedWorkspace.value = null
+    launchNotice.value = ''
     actionError.value = describeError(error)
   }
 }
+
+watch(
+  () => [launchStore.running, launchStore.result] as const,
+  () => {
+    syncLaunchNotice()
+  }
+)
 
 watch(
   () => store.all.map((workspace) => workspace.id).join('|'),
@@ -421,7 +466,9 @@ onBeforeUnmount(() => {
           <button
             type="button"
             data-testid="workspace-card-launch"
-            class="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400"
+            :disabled="launchStore.running || !canLaunchWorkspace(workspace.id)"
+            :title="launchDisabledTitle(workspace.id)"
+            class="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
             @click="launch(workspace)"
           >
             Launch
@@ -456,7 +503,9 @@ onBeforeUnmount(() => {
             type="button"
             role="menuitem"
             data-testid="workspace-menu-launch"
-            class="block w-full rounded px-2.5 py-1.5 text-left text-sm text-slate-200 hover:bg-slate-800"
+            :disabled="launchStore.running || !canLaunchWorkspace(workspace.id)"
+            :title="launchDisabledTitle(workspace.id)"
+            class="block w-full rounded px-2.5 py-1.5 text-left text-sm text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
             @click="launch(workspace)"
           >
             Launch

@@ -231,4 +231,41 @@ test.describe('launch experience', () => {
 
     await quitApp(app)
   })
+
+  test('disables Launch for an empty workspace and updates the Workspaces notice when a launch finishes', async () => {
+    const { app, page } = await launchAureon(dataDir)
+    await createWorkspace(page, 'Empty first')
+
+    // Workspace overview: Launch is disabled with a clear hint.
+    await expect(page.getByTestId('launch-button')).toBeDisabled()
+    await expect(page.getByTestId('launch-empty-hint')).toContainText('Add an item to launch')
+
+    // Workspaces screen: both card Launch and menu Launch are disabled.
+    await page.getByTestId('nav-workspaces').click()
+    await expect(page.getByTestId('workspace-card-launch')).toBeDisabled()
+    await page.getByTestId('workspace-card-menu').click()
+    await expect(page.getByTestId('workspace-menu-launch')).toBeDisabled()
+
+    // Favourite it and check Home: favourite Launch is disabled too.
+    await page.getByTestId('workspace-menu-favourite').click()
+    await page.getByTestId('nav-home').click()
+    await expect(page.getByTestId('favourite-launch')).toBeDisabled()
+
+    // Add a missing app so launching finishes fast without opening an external window.
+    await page.getByTestId('nav-workspaces').click()
+    await page.getByTestId('workspace-card-open').click()
+    await addApplication(page, 'Missing app', 'C:/no/such/app.exe')
+    await page.getByTestId('workspace-tab-overview').click()
+    await expect(page.getByTestId('launch-button')).toBeEnabled()
+
+    // Launch from Workspaces: the notice updates to the finished status (never stuck on "Launching…").
+    await page.getByTestId('nav-workspaces').click()
+    await expect(page.getByTestId('workspace-card-launch')).toBeEnabled()
+    await page.getByTestId('workspace-card-launch').click()
+    await expect(page.getByTestId('workspaces-launch-notice')).toContainText('Empty first — Failed', {
+      timeout: 15_000
+    })
+
+    await quitApp(app)
+  })
 })

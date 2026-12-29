@@ -95,6 +95,13 @@ function notify(kind: 'success' | 'error', text: string, sessionId?: string): vo
 // ---------------------------------------------------------------------------
 
 const items = computed<WorkspaceItem[]>(() => workspace.value?.items ?? [])
+const enabledItemCount = computed(() => items.value.filter((item) => item.enabled).length)
+const canLaunch = computed(() => enabledItemCount.value > 0)
+const launchDisabledReason = computed(() => {
+  if (items.value.length === 0) return 'Add an item to launch this workspace.'
+  if (enabledItemCount.value === 0) return 'Enable at least one item to launch this workspace.'
+  return ''
+})
 const applications = computed(() => items.value.filter((item) => item.itemType === 'application'))
 const folders = computed(() => items.value.filter((item) => item.itemType === 'folder'))
 const websites = computed(() => items.value.filter((item) => item.itemType === 'website'))
@@ -265,7 +272,7 @@ function setMode(mode: LaunchMode): void {
 }
 
 async function startLaunch(): Promise<void> {
-  if (workspace.value === null || launchStore.running) return
+  if (workspace.value === null || launchStore.running || !canLaunch.value) return
   launchError.value = ''
   try {
     await launchStore.start(workspace.value.id, launchMode.value)
@@ -499,8 +506,9 @@ watch(
                 <button
                   type="button"
                   data-testid="launch-button"
-                  :disabled="launchStore.running"
-                  class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                  :disabled="launchStore.running || !canLaunch"
+                  :title="launchDisabledReason || undefined"
+                  class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
                   @click="startLaunch"
                 >
                   {{ launchStore.running ? 'Launching…' : 'Launch' }}
@@ -511,6 +519,9 @@ watch(
               Sequential opens the enabled items one after another; Parallel starts the
               applications, folders and websites together and runs the commands last. A command
               that has not been approved yet asks first.
+            </p>
+            <p v-if="!canLaunch" data-testid="launch-empty-hint" class="text-xs text-slate-400">
+              {{ launchDisabledReason }}
             </p>
             <p v-if="launchError" data-testid="launch-error" class="text-sm text-red-400">
               {{ launchError }}
