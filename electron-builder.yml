@@ -1,0 +1,37 @@
+appId: com.aureon.app
+productName: Aureon
+copyright: Copyright © 2026 Yeoh Jeh Herne
+
+directories:
+  output: dist
+  buildResources: resources
+
+files:
+  - out/**
+  - package.json
+
+# Copy icon.png into process.resourcesPath so the tray and window icon resolve
+# cleanly in the packaged app (see src/main/windows/icon.ts).
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+  artifactName: ${productName}-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Aureon
+  deleteAppDataOnUninstall: false
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  uninstallDisplayName: Aureon

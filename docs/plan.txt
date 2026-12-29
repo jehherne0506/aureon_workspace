@@ -870,7 +870,7 @@ NOT IN THIS PART: nothing new. v0.2 items are section 8.
 [x] P11 restore: preview, run, report
 [x] P12 tray, global shortcut, launcher window, startup
 [x] P13 settings
-[ ] P14 stabilise, package, acceptance walk
+[x] P14 stabilise, package, acceptance walk
 
 
 -------------------------------------------------------------------------------

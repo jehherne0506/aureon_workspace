@@ -192,6 +192,9 @@ export type LaunchStatus = 'completed' | 'partially-completed' | 'failed' | 'can
 
 export interface LaunchResult {
   launchId: string
+  /** Set on Workspace Launches so the main window can display results started from Quick Launcher or tray. */
+  workspaceId?: string
+  mode?: LaunchMode
   status: LaunchStatus
   steps: StepResult[]
   counts: LaunchCounts
