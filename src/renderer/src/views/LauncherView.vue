@@ -114,7 +114,28 @@ function scrollActiveIntoView(): void {
   })
 }
 
+function startPolling(): void {
+  if (pollTimer !== null) return
+  pollTimer = setInterval(() => void refreshRunning(), RUNNING_POLL_MS)
+}
+
+function stopPolling(): void {
+  if (pollTimer === null) return
+  clearInterval(pollTimer)
+  pollTimer = null
+}
+
+function onVisibilityChange(): void {
+  if (document.visibilityState === 'visible') {
+    void refreshRunning()
+    startPolling()
+  } else {
+    stopPolling()
+  }
+}
+
 async function hideLauncher(): Promise<void> {
+  stopPolling()
   try {
     await api.app.hideLauncher()
   } catch {
@@ -226,22 +247,26 @@ function onKeydown(event: KeyboardEvent): void {
 onMounted(() => {
   void refreshData()
   focusSearch()
+  if (document.visibilityState === 'visible') startPolling()
   stopToggleListener = api.events.onLauncherToggle(() => {
     query.value = ''
     activeIndex.value = 0
     error.value = ''
     void refreshData()
+    startPolling()
     focusSearch()
   })
-  pollTimer = setInterval(() => void refreshRunning(), RUNNING_POLL_MS)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('blur', stopPolling)
   window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
   stopToggleListener?.()
   stopToggleListener = null
-  if (pollTimer !== null) clearInterval(pollTimer)
-  pollTimer = null
+  stopPolling()
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  window.removeEventListener('blur', stopPolling)
   window.removeEventListener('keydown', onKeydown)
 })
 </script>

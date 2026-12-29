@@ -31,7 +31,6 @@ export function windowEventSink(options: WindowEventOptions = {}): IpcEventSink 
       broadcast(IPC.events.launchProgress, event)
     },
     launchResult: (result) => broadcast(IPC.events.launchResult, result),
-    shortcutConflict: (status) => broadcast(IPC.events.shortcutConflict, status),
-    launcherToggle: () => broadcast(IPC.events.launcherToggle, null)
+    shortcutConflict: (status) => broadcast(IPC.events.shortcutConflict, status)
   }
 }

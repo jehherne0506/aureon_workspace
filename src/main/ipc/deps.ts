@@ -16,7 +16,6 @@ export interface IpcEventSink {
   launchProgress(event: LaunchProgressEvent): void
   launchResult(result: LaunchResult): void
   shortcutConflict?(status: ShortcutStatus): void
-  launcherToggle?(): void
 }
 
 export interface IpcDeps {

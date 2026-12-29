@@ -113,11 +113,12 @@ export function createShortcutService(deps: ShortcutServiceDeps): ShortcutServic
       }
 
       // Restore the previous working chord so the user does not lose access
-      // to the launcher when a new chord conflicts or is invalid.
+      // to the launcher when a new chord conflicts or is invalid. Keep `ok`
+      // truthful about whether a working shortcut is currently registered.
       if (wasRegistered && previous !== '') {
         registered = tryRegister(deps.registrar, previous, deps.onTrigger)
       }
-      ok = false
+      ok = registered
       const status: ShortcutStatus = { ok: false, conflict: true }
       emit(status)
       return status

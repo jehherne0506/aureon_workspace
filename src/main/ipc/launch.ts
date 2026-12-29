@@ -139,8 +139,11 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): LaunchHan
     return { launchId }
   }
 
-  handle(IPC.launch.start, launchStartSchema, async (input) => {
-    const workspace = getWorkspace(deps.db, input.workspaceId)
+  const launchWorkspaceById = (
+    workspaceId: string,
+    requestedMode?: LaunchMode
+  ): { launchId: string } => {
+    const workspace = getWorkspace(deps.db, workspaceId)
     if (workspace === null) {
       throw new IpcFailure('NOT_FOUND', 'Workspace not found.')
     }
@@ -160,11 +163,15 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): LaunchHan
     return startTrackedLaunch({
       workspaceId: workspace.id,
       steps,
-      requestedMode: input.mode,
+      requestedMode,
       persistApproval: true,
       label: 'launch'
     })
-  })
+  }
+
+  handle(IPC.launch.start, launchStartSchema, async (input) =>
+    launchWorkspaceById(input.workspaceId, input.mode)
+  )
 
   handle(IPC.launch.restore, launchRestoreSchema, async (input) => {
     const session = getSession(deps.db, input.sessionId)
@@ -300,18 +307,12 @@ export function registerLaunchHandlers(handle: Handle, deps: IpcDeps): LaunchHan
 
   return {
     startWorkspaceLaunch(workspaceId: string): { launchId: string } | null {
-      const workspace = getWorkspace(deps.db, workspaceId)
-      if (workspace === null) return null
-      const items = listItemsByWorkspace(deps.db, workspace.id)
-      const steps = buildPlan(items)
-      if (steps.length === 0) return null
-      touchLastOpened(deps.db, workspace.id)
-      return startTrackedLaunch({
-        workspaceId: workspace.id,
-        steps,
-        persistApproval: true,
-        label: 'launch'
-      })
+      try {
+        return launchWorkspaceById(workspaceId)
+      } catch (error) {
+        if (error instanceof IpcFailure) return null
+        throw error
+      }
     },
     listRunningProcesses: () => commandRuntime.registry.list(),
     stopRunningProcess: (pid: number) => stopOwnedProcess(pid, commandRuntime)

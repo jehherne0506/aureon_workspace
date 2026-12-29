@@ -5,9 +5,10 @@
  */
 
 import { join } from 'node:path'
-import { app, BrowserWindow, screen } from 'electron'
+import { BrowserWindow, screen } from 'electron'
 import { APP_NAME, LAUNCHER_WINDOW } from '@shared/constants'
 import { IPC } from '@shared/ipc-contract'
+import { loadWindowRoute, sendWhenReady } from './windowHelpers'
 
 export interface Rect {
   x: number
@@ -53,19 +54,18 @@ export interface LauncherWindowController {
   destroy(): void
 }
 
-function loadLauncherRoute(window: BrowserWindow): void {
-  const rendererUrl = process.env['ELECTRON_RENDERER_URL']
-  if (!app.isPackaged && rendererUrl !== undefined && rendererUrl !== '') {
-    void window.loadURL(`${rendererUrl}#/launcher`)
-  } else {
-    void window.loadFile(join(__dirname, '../renderer/index.html'), { hash: '/launcher' })
-  }
-}
-
 export function createLauncherWindowController(): LauncherWindowController {
   let launcherWindow: BrowserWindow | null = null
   let allowClose = false
   let lastShownAt = 0
+  let pendingHide: ReturnType<typeof setTimeout> | null = null
+
+  function clearPendingHide(): void {
+    if (pendingHide !== null) {
+      clearTimeout(pendingHide)
+      pendingHide = null
+    }
+  }
 
   function create(): BrowserWindow {
     const window = new BrowserWindow({
@@ -121,7 +121,7 @@ export function createLauncherWindowController(): LauncherWindowController {
       }
     })
 
-    loadLauncherRoute(window)
+    loadWindowRoute(window, '/launcher')
     return window
   }
 
@@ -133,6 +133,7 @@ export function createLauncherWindowController(): LauncherWindowController {
   }
 
   function show(): void {
+    clearPendingHide()
     const window = ensure()
     const cursor = screen.getCursorScreenPoint()
     const display = screen.getDisplayNearestPoint(cursor)
@@ -141,27 +142,21 @@ export function createLauncherWindowController(): LauncherWindowController {
     window.setBounds(bounds)
     window.show()
     window.focus()
-    const notify = (): void => {
-      if (!window.isDestroyed()) {
-        window.webContents.send(IPC.events.launcherToggle, null)
-      }
-    }
-    if (window.webContents.isLoading()) {
-      window.webContents.once('did-finish-load', notify)
-    } else {
-      notify()
-    }
+    sendWhenReady(window, IPC.events.launcherToggle, null)
   }
 
   function hide(): void {
     const target = launcherWindow
     if (target === null || target.isDestroyed() || !target.isVisible()) return
-    // Defer one tick so any in-flight DOM click/key event finishes cleanly.
-    setImmediate(() => {
+    clearPendingHide()
+    // Short defer lets Chromium finish in-flight keyUp/click compositor acks
+    // before the window hides (imperceptible visually, avoids CDP/input stalls).
+    pendingHide = setTimeout(() => {
+      pendingHide = null
       if (!target.isDestroyed() && target.isVisible()) {
         target.hide()
       }
-    })
+    }, 40)
   }
 
   function toggle(): void {
@@ -173,6 +168,7 @@ export function createLauncherWindowController(): LauncherWindowController {
   }
 
   function destroy(): void {
+    clearPendingHide()
     allowClose = true
     if (launcherWindow !== null && !launcherWindow.isDestroyed()) {
       launcherWindow.destroy()

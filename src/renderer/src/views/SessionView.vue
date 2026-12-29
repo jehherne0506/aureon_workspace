@@ -62,16 +62,24 @@ const itemViews = computed(() =>
 
 const breakdown = computed(() => countSnapshotBreakdown(sortedItems.value))
 
+function consumeRestoreQuery(): void {
+  if (
+    route.query.restore === '1' &&
+    session.value !== null &&
+    session.value.id === props.id
+  ) {
+    restoring.value = true
+    void router.replace({ name: 'session', params: { id: props.id } })
+  }
+}
+
 async function load(): Promise<void> {
   loadError.value = ''
   actionError.value = ''
   try {
     await workspacesStore.reload()
     session.value = await api.sessions.get(props.id)
-    if (route.query.restore === '1') {
-      restoring.value = true
-      void router.replace({ name: 'session', params: { id: props.id } })
-    }
+    consumeRestoreQuery()
   } catch (error) {
     session.value = null
     loadError.value = describeError(error)
@@ -150,11 +158,8 @@ onBeforeUnmount(() => {
 
 watch(
   () => route.query.restore,
-  (restoreFlag) => {
-    if (restoreFlag === '1' && session.value !== null) {
-      restoring.value = true
-      void router.replace({ name: 'session', params: { id: props.id } })
-    }
+  () => {
+    consumeRestoreQuery()
   }
 )
 

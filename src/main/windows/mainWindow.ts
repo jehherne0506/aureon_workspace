@@ -10,6 +10,7 @@ import { APP_NAME, MAIN_WINDOW } from '@shared/constants'
 import { IPC } from '@shared/ipc-contract'
 import { getPreference } from '../db/repositories/preferences'
 import { resolveAppIconPath } from './icon'
+import { loadWindowRoute, sendWhenReady } from './windowHelpers'
 
 export interface MainWindowDeps {
   getDb: () => DatabaseSync | null
@@ -24,21 +25,6 @@ export interface MainWindowController {
   navigate(path: string): void
   markQuitting(): void
   requestQuit(): Promise<boolean>
-}
-
-function loadRendererRoute(window: BrowserWindow, hashRoute?: string): void {
-  const rendererUrl = process.env['ELECTRON_RENDERER_URL']
-  if (!app.isPackaged && rendererUrl !== undefined && rendererUrl !== '') {
-    const target = hashRoute ? `${rendererUrl}#${hashRoute}` : rendererUrl
-    void window.loadURL(target)
-  } else {
-    const filePath = join(__dirname, '../renderer/index.html')
-    if (hashRoute) {
-      void window.loadFile(filePath, { hash: hashRoute })
-    } else {
-      void window.loadFile(filePath)
-    }
-  }
 }
 
 export function createMainWindowController(deps: MainWindowDeps): MainWindowController {
@@ -72,8 +58,10 @@ export function createMainWindowController(deps: MainWindowDeps): MainWindowCont
       noLink: true
     }
 
+    // Only parent to mainWindow when it is visible; parenting to a hidden
+    // window on Windows can prevent the dialog from surfacing on Tray -> Exit.
     const result =
-      mainWindow !== null && !mainWindow.isDestroyed()
+      mainWindow !== null && !mainWindow.isDestroyed() && mainWindow.isVisible()
         ? await dialog.showMessageBox(mainWindow, options)
         : await dialog.showMessageBox(options)
 
@@ -126,7 +114,14 @@ export function createMainWindowController(deps: MainWindowDeps): MainWindowCont
       if (readBoolPref('confirmOnExit', false)) {
         event.preventDefault()
         void requestQuit()
+        return
       }
+
+      // Close-to-tray is off and no confirmation is needed: tear down any
+      // hidden auxiliary windows (such as the pre-warmed launcher) so the app
+      // really exits instead of lingering in the background.
+      quitting = true
+      deps.onBeforeQuitApp()
     })
 
     window.on('closed', () => {
@@ -136,7 +131,7 @@ export function createMainWindowController(deps: MainWindowDeps): MainWindowCont
     })
 
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    loadRendererRoute(window)
+    loadWindowRoute(window)
 
     return window
   }
@@ -153,16 +148,7 @@ export function createMainWindowController(deps: MainWindowDeps): MainWindowCont
 
   function navigate(path: string): void {
     const window = showAndFocus()
-    const send = (): void => {
-      if (!window.isDestroyed()) {
-        window.webContents.send(IPC.events.appNavigate, { path })
-      }
-    }
-    if (window.webContents.isLoading()) {
-      window.webContents.once('did-finish-load', send)
-    } else {
-      send()
-    }
+    sendWhenReady(window, IPC.events.appNavigate, { path })
   }
 
   return {

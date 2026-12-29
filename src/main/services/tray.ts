@@ -1,9 +1,9 @@
 /**
  * System tray icon and menu.
  *
- * The menu is rebuilt right before it opens so Favourite workspaces, Recent
- * sessions and any running Owned processes are always current without hooking
- * every repository write.
+ * The menu is rebuilt on every right-click (without calling setContextMenu,
+ * which on Windows caches a static menu) so Favourite workspaces, Recent
+ * sessions and running Owned processes are always current.
  */
 
 import type { DatabaseSync } from 'node:sqlite'
@@ -17,18 +17,21 @@ import { resolveAppIconPath } from '../windows/icon'
 /** Maximum number of recent Sessions shown in the tray submenu. */
 export const TRAY_RECENT_SESSION_LIMIT = 5
 
-export interface TrayMenuInput {
-  favourites: readonly Workspace[]
-  recentSessions: readonly SessionSummary[]
-  workspaceNames: Readonly<Record<string, string>>
-  runningProcesses: readonly OwnedProcess[]
-  shortcutLabel: string
+export interface TrayActions {
   onOpen: () => void
   onToggleLauncher: () => void
   onLaunchWorkspace: (workspaceId: string) => void
   onOpenSession: (sessionId: string) => void
   onStopProcess: (pid: number) => void
   onExit: () => void
+}
+
+export interface TrayMenuInput extends TrayActions {
+  favourites: readonly Workspace[]
+  recentSessions: readonly SessionSummary[]
+  workspaceNames: Readonly<Record<string, string>>
+  runningProcesses: readonly OwnedProcess[]
+  shortcutLabel: string
 }
 
 /**
@@ -101,20 +104,13 @@ export function buildTrayMenuTemplate(input: TrayMenuInput): MenuItemConstructor
   return template
 }
 
-export interface TrayServiceDeps {
+export interface TrayServiceDeps extends TrayActions {
   getDb: () => DatabaseSync | null
   getRunningProcesses: () => OwnedProcess[]
   getShortcutLabel: () => string
-  onOpen: () => void
-  onToggleLauncher: () => void
-  onLaunchWorkspace: (workspaceId: string) => void
-  onOpenSession: (sessionId: string) => void
-  onStopProcess: (pid: number) => void
-  onExit: () => void
 }
 
 export interface TrayService {
-  refresh(): void
   destroy(): void
 }
 
@@ -125,10 +121,24 @@ function formatShortcutHint(accelerator: string): string {
 function createTrayIcon() {
   const iconPath = resolveAppIconPath()
   if (iconPath === undefined) return nativeImage.createEmpty()
-  const image = nativeImage.createFromPath(iconPath)
-  if (image.isEmpty()) return image
-  // 16px on Windows taskbar stays sharp; Electron picks up DPI scaling cleanly.
-  return image.resize({ width: 16, height: 16 })
+  const source = nativeImage.createFromPath(iconPath)
+  if (source.isEmpty()) return source
+
+  // Provide both 16px (1x) and 32px (2x) representations for sharp high-DPI rendering.
+  const trayImage = nativeImage.createEmpty()
+  trayImage.addRepresentation({
+    scaleFactor: 1,
+    width: 16,
+    height: 16,
+    buffer: source.resize({ width: 16, height: 16 }).toPNG()
+  })
+  trayImage.addRepresentation({
+    scaleFactor: 2,
+    width: 32,
+    height: 32,
+    buffer: source.resize({ width: 32, height: 32 }).toPNG()
+  })
+  return trayImage
 }
 
 export function createTrayService(deps: TrayServiceDeps): TrayService {
@@ -161,22 +171,13 @@ export function createTrayService(deps: TrayServiceDeps): TrayService {
     return Menu.buildFromTemplate(template)
   }
 
-  function refresh(): void {
-    if (tray.isDestroyed()) return
-    tray.setContextMenu(buildMenu())
-  }
-
   tray.on('click', () => deps.onOpen())
   tray.on('right-click', () => {
     if (tray.isDestroyed()) return
-    const menu = buildMenu()
-    tray.popUpContextMenu(menu)
+    tray.popUpContextMenu(buildMenu())
   })
 
-  refresh()
-
   return {
-    refresh,
     destroy(): void {
       if (!tray.isDestroyed()) tray.destroy()
     }

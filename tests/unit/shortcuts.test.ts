@@ -102,7 +102,8 @@ describe('shortcut service', () => {
     service.init('Control+Alt+K')
     const taken = service.setShortcut('Control+Alt+Space')
     expect(taken).toEqual({ ok: false, conflict: true })
-    expect(service.isOk()).toBe(false)
+    // The previous chord was restored, so isOk() stays true while the status reports conflict.
+    expect(service.isOk()).toBe(true)
     expect(active.has('Control+Alt+K')).toBe(true)
     expect(onSave).not.toHaveBeenCalled()
 

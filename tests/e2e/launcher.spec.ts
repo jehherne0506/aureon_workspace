@@ -188,4 +188,22 @@ test.describe('tray, shortcut and Quick Launcher', () => {
     await page.evaluate(() => window.aureon.app.quit({}))
     await exitPromise
   })
+
+  test('closing the main window really exits when closeToTray is false', async () => {
+    const { app, page } = await launchAureon(dataDir)
+    await expect.poll(() => isMainVisible(app)).toBe(true)
+
+    await page.evaluate(() =>
+      window.aureon.prefs.set({ key: 'closeToTray', value: false })
+    )
+
+    const exitPromise = app.waitForEvent('close')
+    await app.evaluate(({ BrowserWindow }) => {
+      const main = BrowserWindow.getAllWindows().find(
+        (w) => !w.webContents.getURL().includes('#/launcher')
+      )
+      main?.close()
+    })
+    await exitPromise
+  })
 })

@@ -106,7 +106,6 @@ if (!app.requestSingleInstanceLock()) {
       },
       onSave: (accelerator) => {
         if (appDb !== null) setPreference(appDb.db, 'globalShortcut', accelerator)
-        tray?.refresh()
       }
     })
 
@@ -155,7 +154,7 @@ if (!app.requestSingleInstanceLock()) {
         mainController?.navigate(`/sessions/${sessionId}`)
       },
       onStopProcess: (pid) => {
-        void launchApi?.stopRunningProcess(pid).then(() => tray?.refresh())
+        void launchApi?.stopRunningProcess(pid)
       },
       onExit: () => {
         void mainController?.requestQuit()
@@ -167,6 +166,13 @@ if (!app.requestSingleInstanceLock()) {
     // Ctrl+Alt+K responds instantly without racing firstWindow() in tests.
     mainWindow.once('ready-to-show', () => {
       launcherController?.prepare()
+    })
+    // If initial shortcut registration failed before the main window loaded,
+    // surface the conflict once the renderer is ready to listen.
+    mainWindow.webContents.once('did-finish-load', () => {
+      if (shortcuts !== null && !shortcuts.isOk()) {
+        events.shortcutConflict?.({ ok: false, conflict: true })
+      }
     })
 
     app.on('activate', () => {
