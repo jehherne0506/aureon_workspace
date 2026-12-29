@@ -48,7 +48,13 @@ function toggleSidebar(): void {
 }
 
 onMounted(() => {
-  void prefs.load()
+  void prefs.load().then(() => {
+    // Honour the user's chosen landing screen on first load without hijacking
+    // explicit navigation or deep links.
+    if (route.path === '/' && prefs.landingScreen === 'workspaces') {
+      void router.replace({ name: 'workspaces' })
+    }
+  })
   // Every Launch, from any screen, feeds the launch store the panel reads.
   stopLaunchEvents = launch.attach()
   // Tray and Quick Launcher can ask the main window to jump to a route.
@@ -126,7 +132,10 @@ onBeforeUnmount(() => {
     </aside>
 
     <main class="min-w-0 flex-1 overflow-auto">
-      <div class="mx-auto w-full max-w-6xl px-8 py-8">
+      <div
+        class="mx-auto w-full max-w-6xl"
+        style="padding: var(--aureon-page-py) var(--aureon-page-px)"
+      >
         <router-view />
       </div>
     </main>

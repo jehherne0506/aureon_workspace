@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, globalShortcut, ipcMain } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, shell } from 'electron'
 import {
   APP_ID,
   APP_NAME,
@@ -126,7 +126,9 @@ if (!app.requestSingleInstanceLock()) {
         } else {
           mainController?.showAndFocus()
         }
-      }
+      },
+      appVersion: app.getVersion(),
+      openPath: (target) => shell.openPath(target)
     })
 
     const initialShortcut = getPreference<string>(appDb.db, 'globalShortcut', DEFAULT_HOTKEY)
