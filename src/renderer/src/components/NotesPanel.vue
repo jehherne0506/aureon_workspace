@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
             v-for="item in nextActions"
             :key="item.id"
             data-testid="next-action-item"
-            class="group flex items-center gap-2.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-2.5 py-1.5 transition-colors hover:border-[var(--aureon-border-strong)]"
+            class="group flex items-center gap-2.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-2.5 py-1.5 transition-colors hover:border-[var(--aureon-border-strong)] focus-within:border-[var(--aureon-accent)]"
           >
             <input
               type="checkbox"
