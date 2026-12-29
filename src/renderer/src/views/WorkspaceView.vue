@@ -2,22 +2,12 @@
 /**
  * Workspace detail: one header and five tabs.
  *
- *   Overview      description, Launch button + result, the Running panel, item
- *                 counts, the Notes panel and the last three Sessions
+ *   Overview      Launch control, Launch panel, Notes panel, Running panel,
+ *                 About, item counts and the last three Sessions
  *   Applications  Application items with their editor
  *   Resources     Folder and Website items with their editors
  *   Commands      Command items with their editor
  *   Sessions      this Workspace's saved Sessions
- *
- * "Save session" in the header saves any unsaved Note first, then opens the
- * Save session dialog.
- *
- * Every item row comes from ItemRow. A path that is not on disk is a warning
- * from items:validate: the row shows a badge and a "Fix path" button that
- * reopens the item's editor. The Launch button runs the P7 engine over the
- * enabled applications, folders, websites and commands (commands last); the
- * Launch panel below it shows every step, Cancel, Retry/Skip, Stop for a
- * command that is still running, and the summary line (P8).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type {
@@ -60,14 +50,12 @@ const workspace = ref<WorkspaceDetail | null>(null)
 const loadError = ref('')
 const activeTab = ref<TabKey>('overview')
 
-/** Per item id: the first path warning items:validate reported. */
 const warnings = ref<Record<string, string>>({})
 
 const editor = ref<{ kind: EditorKind; item: WorkspaceItem | null } | null>(null)
 const removeTarget = ref<WorkspaceItem | null>(null)
 
 const workspaceSessions = ref<SessionSummary[]>([])
-/** Overview's "Last sessions" card shows the 3 newest, regardless of pin state. */
 const recentWorkspaceSessions = computed(() =>
   [...workspaceSessions.value]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -91,10 +79,6 @@ function notify(kind: 'success' | 'error', text: string, sessionId?: string): vo
     toastTimer = null
   }, 4500)
 }
-
-// ---------------------------------------------------------------------------
-// Data
-// ---------------------------------------------------------------------------
 
 const items = computed<WorkspaceItem[]>(() => workspace.value?.items ?? [])
 const enabledItemCount = computed(() => items.value.filter((item) => item.enabled).length)
@@ -130,8 +114,6 @@ async function loadWarnings(): Promise<void> {
   await Promise.all(
     list.map(async (item) => {
       try {
-        // item.configuration is reactive state; Electron's structured clone
-        // rejects a Proxy, so send a plain JSON copy.
         const configuration: unknown = JSON.parse(JSON.stringify(item.configuration))
         const result = await api.items.validate(item.itemType, configuration)
         const warning = result.problems.find((problem) => problem.severity === 'warning')
@@ -163,10 +145,6 @@ async function load(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Item actions
-// ---------------------------------------------------------------------------
-
 function openEditor(kind: EditorKind, item: WorkspaceItem | null = null): void {
   editor.value = { kind, item }
 }
@@ -197,11 +175,6 @@ async function toggleItem(item: WorkspaceItem, enabled: boolean): Promise<void> 
   }
 }
 
-/**
- * Moves an item one place within its own kind. The workspace-wide order is
- * kept: the two items swap places in the full list, so items of other kinds
- * stay where they are.
- */
 async function moveItem(item: WorkspaceItem, direction: -1 | 1): Promise<void> {
   if (workspace.value === null) return
   const siblings = items.value.filter((entry) => entry.itemType === item.itemType)
@@ -244,20 +217,14 @@ async function confirmRemove(): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Launch: the mode selector here, the Launch panel below, the engine in main
-// ---------------------------------------------------------------------------
-
 const launchStore = useLaunchStore()
 const prefs = usePreferencesStore()
 const workspaces = useWorkspacesStore()
 
-/** Sequential or Parallel for the NEXT Launch; not saved (per launch only). */
 const launchMode = ref<LaunchMode>(preferredLaunchMode(prefs.values.defaultLaunchMode))
 const modeChosen = ref(false)
 const launchError = ref('')
 
-// The default comes from preferences.defaultLaunchMode once they are loaded.
 watch(
   () => prefs.loaded,
   (loaded) => {
@@ -278,7 +245,6 @@ async function startLaunch(): Promise<void> {
   launchError.value = ''
   try {
     await launchStore.start(workspace.value.id, launchMode.value)
-    // launch:start moved last_opened_at: the header and the cards follow.
     void load()
     void workspaces.reload()
   } catch (error) {
@@ -291,10 +257,6 @@ function onNoteSaved(note: Note): void {
     workspace.value.note = note
   }
 }
-
-// ---------------------------------------------------------------------------
-// Sessions: flush any unsaved Note draft before opening Save Session
-// ---------------------------------------------------------------------------
 
 async function openSaveSession(): Promise<void> {
   if (workspace.value === null) return
@@ -392,29 +354,37 @@ watch(
   <div class="space-y-6">
     <router-link
       :to="{ name: 'workspaces' }"
-      class="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-200"
+      class="inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition-colors hover:text-slate-100"
     >
       ← Workspaces
     </router-link>
 
-    <p v-if="loadError" data-testid="workspace-error" class="text-sm text-red-400">
+    <p
+      v-if="loadError"
+      data-testid="workspace-error"
+      class="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
+    >
       {{ loadError }}
     </p>
 
     <template v-if="workspace !== null">
-      <header class="flex flex-wrap items-start justify-between gap-4">
-        <div class="flex items-center gap-3">
+      <!-- Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
           <span
-            class="grid h-11 w-11 shrink-0 place-items-center rounded-lg"
+            class="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
             :style="chipStyle(workspace.icon, workspace.accent)"
           >
             <AppIcon :name="workspace.icon" class="h-5 w-5" />
           </span>
           <div>
-            <h2 data-testid="workspace-title" class="text-xl font-semibold tracking-tight text-slate-100">
+            <h2
+              data-testid="workspace-title"
+              class="text-2xl font-semibold tracking-[-0.025em] text-slate-100"
+            >
               {{ workspace.name }}
             </h2>
-            <p data-testid="workspace-meta" class="mt-0.5 text-xs text-slate-500">
+            <p data-testid="workspace-meta" class="mt-0.5 text-xs tabular-nums text-slate-500">
               {{ itemCountLabel(workspace.items.length) }} ·
               {{ lastOpenedLabel(workspace.lastOpenedAt) }}
             </p>
@@ -424,10 +394,10 @@ watch(
         <button
           type="button"
           data-testid="save-session-button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-sm font-medium text-slate-200 transition-colors hover:border-sky-500/50 hover:bg-slate-800 hover:text-white"
+          class="aureon-btn-secondary px-3.5 py-2 text-sm"
           @click="openSaveSession"
         >
-          <AppIcon name="bookmark" class="h-4 w-4 text-sky-400" />
+          <AppIcon name="bookmark" class="h-4 w-4 text-[var(--aureon-accent-ink)]" />
           Save session
         </button>
       </header>
@@ -437,7 +407,7 @@ watch(
         data-testid="workspace-tabs"
         role="tablist"
         aria-label="Workspace sections"
-        class="flex flex-wrap gap-1 border-b border-slate-800"
+        class="flex flex-wrap gap-1 border-b border-[var(--aureon-border)]"
       >
         <button
           v-for="tab in tabs"
@@ -446,18 +416,23 @@ watch(
           role="tab"
           :data-testid="`workspace-tab-${tab.key}`"
           :aria-selected="activeTab === tab.key ? 'true' : 'false'"
-          class="-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors"
+          class="-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors"
           :class="
             activeTab === tab.key
-              ? 'border-sky-400 text-slate-100'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[var(--aureon-accent)] text-slate-100'
+              : 'border-transparent text-slate-400 hover:text-slate-100'
           "
           @click="activeTab = tab.key"
         >
           {{ tab.label }}
           <span
             v-if="tab.count !== null"
-            class="rounded-full bg-slate-800 px-1.5 text-[11px] leading-5 text-slate-400"
+            class="rounded-full px-1.5 text-[11px] font-medium tabular-nums leading-5"
+            :class="
+              activeTab === tab.key
+                ? 'bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]'
+                : 'bg-[var(--aureon-surface-2)] text-slate-400'
+            "
           >
             {{ tab.count }}
           </span>
@@ -470,25 +445,28 @@ watch(
         data-testid="tab-overview"
         class="grid gap-6 lg:grid-cols-3"
       >
-        <div class="space-y-6 lg:col-span-2">
-          <section class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+        <div class="space-y-5 lg:col-span-2">
+          <!-- Launch control card -->
+          <section class="aureon-card space-y-3 p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Launch</h3>
-              <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                Launch
+              </h3>
+              <div class="flex flex-wrap items-center gap-2.5">
                 <div
                   data-testid="launch-mode"
                   role="group"
                   aria-label="Launch mode"
-                  class="inline-flex rounded-md border border-slate-700 p-0.5"
+                  class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
                 >
                   <button
                     type="button"
                     data-testid="launch-mode-sequential"
                     :aria-pressed="launchMode === 'sequential' ? 'true' : 'false'"
-                    class="rounded px-2 py-1 text-xs transition-colors"
+                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
                     :class="
                       launchMode === 'sequential'
-                        ? 'bg-slate-700 text-slate-100'
+                        ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
                         : 'text-slate-400 hover:text-slate-200'
                     "
                     @click="setMode('sequential')"
@@ -499,10 +477,10 @@ watch(
                     type="button"
                     data-testid="launch-mode-parallel"
                     :aria-pressed="launchMode === 'parallel' ? 'true' : 'false'"
-                    class="rounded px-2 py-1 text-xs transition-colors"
+                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
                     :class="
                       launchMode === 'parallel'
-                        ? 'bg-slate-700 text-slate-100'
+                        ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
                         : 'text-slate-400 hover:text-slate-200'
                     "
                     @click="setMode('parallel')"
@@ -515,14 +493,15 @@ watch(
                   data-testid="launch-button"
                   :disabled="launchStore.running || !canLaunch"
                   :title="launchDisabledReason || undefined"
-                  class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  class="aureon-btn-primary px-4 py-1.5 text-sm"
                   @click="startLaunch"
                 >
+                  <AppIcon name="play" class="h-4 w-4" />
                   {{ launchStore.running ? 'Launching…' : 'Launch' }}
                 </button>
               </div>
             </div>
-            <p class="text-xs text-slate-500">
+            <p class="text-xs leading-relaxed text-slate-500">
               Sequential opens the enabled items one after another; Parallel starts the
               applications, folders and websites together and runs the commands last. A command
               that has not been approved yet asks first.
@@ -535,10 +514,8 @@ watch(
             </p>
           </section>
 
-          <!-- The Launch in progress or just finished: steps, Cancel, Retry/Skip, Stop. -->
           <LaunchPanel :workspace-id="workspace.id" title="Launch result" />
 
-          <!-- Workspace Notes: focus objective, next actions checklist and Markdown body. -->
           <NotesPanel
             ref="notesPanelRef"
             :workspace-id="workspace.id"
@@ -546,64 +523,64 @@ watch(
             @saved="onNoteSaved"
           />
 
-          <!-- Owned processes: the commands Aureon started and may stop. -->
           <RunningPanel title="Running" />
         </div>
 
         <div class="space-y-4">
-          <section class="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-            <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">About</h3>
+          <section class="aureon-card p-4">
+            <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              About
+            </h3>
             <p
               v-if="workspace.description"
               data-testid="overview-description"
-              class="mt-2 text-sm leading-relaxed text-slate-300"
+              class="mt-2.5 text-sm leading-relaxed text-slate-300"
             >
               {{ workspace.description }}
             </p>
-            <p v-else class="mt-2 text-sm text-slate-500">
+            <p v-else class="mt-2.5 text-sm text-slate-500">
               No description yet. Edit the workspace from the Workspaces screen to add one.
             </p>
           </section>
 
-          <section class="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-            <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Items</h3>
-            <ul class="mt-3 space-y-1">
+          <section class="aureon-card p-4">
+            <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Items
+            </h3>
+            <ul class="mt-2.5 space-y-0.5">
               <li v-for="row in typeCounts" :key="row.label">
                 <button
                   type="button"
-                  class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm text-slate-300 hover:bg-slate-800/60"
+                  class="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm text-slate-300 transition-colors hover:bg-[var(--aureon-surface-2)] hover:text-slate-100"
                   @click="activeTab = row.tab"
                 >
-                  <span class="flex items-center gap-2">
+                  <span class="flex items-center gap-2.5">
                     <AppIcon :name="row.icon" class="h-4 w-4 text-slate-400" />
                     {{ row.label }}
                   </span>
-                  <span class="text-slate-500">{{ row.count }}</span>
+                  <span class="tabular-nums text-xs font-medium text-slate-500">{{ row.count }}</span>
                 </button>
               </li>
             </ul>
           </section>
 
-          <section
-            data-testid="overview-sessions"
-            class="rounded-xl border border-slate-800 bg-slate-900/40 p-4"
-          >
+          <section data-testid="overview-sessions" class="aureon-card p-4">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">
+              <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                 Last sessions
               </h3>
               <button
                 v-if="workspaceSessions.length > 0"
                 type="button"
                 data-testid="overview-sessions-view-all"
-                class="text-xs text-slate-400 hover:text-slate-200"
+                class="text-xs font-medium text-slate-400 transition-colors hover:text-slate-100"
                 @click="activeTab = 'sessions'"
               >
                 View all →
               </button>
             </div>
 
-            <div v-if="workspaceSessions.length === 0" class="mt-2.5 space-y-2.5">
+            <div v-if="workspaceSessions.length === 0" class="mt-2.5 space-y-3">
               <p class="text-xs leading-relaxed text-slate-500">
                 No sessions saved for this workspace yet. Save a session to keep the current
                 items and note.
@@ -611,7 +588,7 @@ watch(
               <button
                 type="button"
                 data-testid="overview-save-session"
-                class="rounded-md border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                class="aureon-btn-secondary px-3 py-1.5 text-xs"
                 @click="openSaveSession"
               >
                 Save session
@@ -623,7 +600,7 @@ watch(
                 <router-link
                   :to="{ name: 'session', params: { id: session.id } }"
                   data-testid="overview-session-link"
-                  class="block rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2 transition-colors hover:border-slate-700"
+                  class="block rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60 px-3 py-2.5 transition-colors hover:border-[var(--aureon-border-strong)] hover:bg-[var(--aureon-surface-2)]"
                 >
                   <div class="flex items-center justify-between gap-2">
                     <span class="truncate text-sm font-medium text-slate-200">
@@ -631,7 +608,7 @@ watch(
                     </span>
                     <span v-if="session.pinned" class="shrink-0 text-xs text-amber-400">★</span>
                   </div>
-                  <p class="mt-0.5 text-[11px] text-slate-500">
+                  <p class="mt-0.5 text-[11px] tabular-nums text-slate-500">
                     {{ formatWhen(session.createdAt) }} · {{ itemCountLabel(session.itemCount) }}
                   </p>
                 </router-link>
@@ -645,15 +622,16 @@ watch(
       <section v-else-if="activeTab === 'applications'" data-testid="tab-applications" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-medium text-slate-200">Applications</h3>
-            <p class="text-xs text-slate-500">Programs Aureon starts when the workspace launches.</p>
+            <h3 class="text-sm font-semibold text-slate-100">Applications</h3>
+            <p class="mt-0.5 text-xs text-slate-500">Programs Aureon starts when the workspace launches.</p>
           </div>
           <button
             type="button"
             data-testid="add-application-button"
-            class="rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
+            class="aureon-btn-primary px-3.5 py-1.5 text-sm"
             @click="openEditor('application')"
           >
+            <AppIcon name="plus" class="h-4 w-4" />
             Add application
           </button>
         </div>
@@ -661,7 +639,7 @@ watch(
         <p
           v-if="applications.length === 0"
           data-testid="applications-empty"
-          class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
+          class="rounded-xl border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)]/40 px-4 py-10 text-center text-sm text-slate-500"
         >
           No applications yet. Add one to open it with the workspace.
         </p>
@@ -685,23 +663,20 @@ watch(
       </section>
 
       <!-- Resources: folders and websites -->
-      <section
-        v-else-if="activeTab === 'resources'"
-        data-testid="tab-resources"
-        class="space-y-8"
-      >
+      <section v-else-if="activeTab === 'resources'" data-testid="tab-resources" class="space-y-8">
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-medium text-slate-200">Folders</h3>
-              <p class="text-xs text-slate-500">Opened in File Explorer.</p>
+              <h3 class="text-sm font-semibold text-slate-100">Folders</h3>
+              <p class="mt-0.5 text-xs text-slate-500">Opened in File Explorer.</p>
             </div>
             <button
               type="button"
               data-testid="add-folder-button"
-              class="rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
+              class="aureon-btn-primary px-3.5 py-1.5 text-sm"
               @click="openEditor('folder')"
             >
+              <AppIcon name="plus" class="h-4 w-4" />
               Add folder
             </button>
           </div>
@@ -709,7 +684,7 @@ watch(
           <p
             v-if="folders.length === 0"
             data-testid="folders-empty"
-            class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
+            class="rounded-xl border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)]/40 px-4 py-10 text-center text-sm text-slate-500"
           >
             No folders yet. Add one to open it with the workspace.
           </p>
@@ -735,15 +710,16 @@ watch(
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-medium text-slate-200">Websites</h3>
-              <p class="text-xs text-slate-500">Pages opened in a browser.</p>
+              <h3 class="text-sm font-semibold text-slate-100">Websites</h3>
+              <p class="mt-0.5 text-xs text-slate-500">Pages opened in a browser.</p>
             </div>
             <button
               type="button"
               data-testid="add-website-button"
-              class="rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
+              class="aureon-btn-primary px-3.5 py-1.5 text-sm"
               @click="openEditor('website')"
             >
+              <AppIcon name="plus" class="h-4 w-4" />
               Add website
             </button>
           </div>
@@ -751,7 +727,7 @@ watch(
           <p
             v-if="websites.length === 0"
             data-testid="websites-empty"
-            class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
+            class="rounded-xl border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)]/40 px-4 py-10 text-center text-sm text-slate-500"
           >
             No websites yet. Add one to open it with the workspace.
           </p>
@@ -779,8 +755,8 @@ watch(
       <section v-else-if="activeTab === 'commands'" data-testid="tab-commands" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-medium text-slate-200">Commands</h3>
-            <p class="text-xs text-slate-500">
+            <h3 class="text-sm font-semibold text-slate-100">Commands</h3>
+            <p class="mt-0.5 text-xs text-slate-500">
               Shell scripts that run with the workspace. The first run asks; editing the script asks
               again.
             </p>
@@ -788,9 +764,10 @@ watch(
           <button
             type="button"
             data-testid="add-command-button"
-            class="rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
+            class="aureon-btn-primary px-3.5 py-1.5 text-sm"
             @click="openEditor('command')"
           >
+            <AppIcon name="plus" class="h-4 w-4" />
             Add command
           </button>
         </div>
@@ -798,7 +775,7 @@ watch(
         <p
           v-if="commands.length === 0"
           data-testid="commands-empty"
-          class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
+          class="rounded-xl border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)]/40 px-4 py-10 text-center text-sm text-slate-500"
         >
           No commands yet. Add one to run a shell script with the workspace.
         </p>
@@ -826,8 +803,8 @@ watch(
       <section v-else data-testid="tab-sessions" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-medium text-slate-200">Sessions</h3>
-            <p class="text-xs text-slate-500">
+            <h3 class="text-sm font-semibold text-slate-100">Sessions</h3>
+            <p class="mt-0.5 text-xs text-slate-500">
               Saved sessions of this workspace's items and note. Editing the workspace never
               changes a saved session.
             </p>
@@ -835,9 +812,10 @@ watch(
           <button
             type="button"
             data-testid="tab-save-session-button"
-            class="rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
+            class="aureon-btn-secondary px-3.5 py-1.5 text-sm"
             @click="openSaveSession"
           >
+            <AppIcon name="bookmark" class="h-4 w-4 text-[var(--aureon-accent-ink)]" />
             Save session
           </button>
         </div>
@@ -845,7 +823,7 @@ watch(
         <p
           v-if="workspaceSessions.length === 0"
           data-testid="workspace-sessions-empty"
-          class="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500"
+          class="rounded-xl border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)]/40 px-4 py-10 text-center text-sm text-slate-500"
         >
           No sessions saved for {{ workspace.name }} yet. Click “Save session” to freeze the
           current items and note.
@@ -938,29 +916,35 @@ watch(
       />
     </template>
 
-    <!-- Toast: test launch results, saved sessions, and item actions -->
-    <div
-      v-if="toast !== null"
-      role="status"
-      data-testid="toast"
-      :data-kind="toast.kind"
-      class="fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm shadow-xl shadow-black/40"
-      :class="
-        toast.kind === 'success'
-          ? 'border-emerald-500/40 bg-slate-900 text-emerald-200'
-          : 'border-red-500/40 bg-slate-900 text-red-200'
-      "
-    >
-      <span>{{ toast.text }}</span>
-      <router-link
-        v-if="toast.sessionId"
-        :to="{ name: 'session', params: { id: toast.sessionId } }"
-        data-testid="toast-view-session"
-        class="shrink-0 font-medium text-sky-300 hover:underline"
-        @click="toast = null"
+    <!-- Toast -->
+    <Transition name="toast">
+      <div
+        v-if="toast !== null"
+        role="status"
+        data-testid="toast"
+        :data-kind="toast.kind"
+        class="aureon-popover fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-3 border px-4 py-2.5 text-sm"
+        :class="
+          toast.kind === 'success'
+            ? 'border-emerald-500/35 text-emerald-300'
+            : 'border-red-500/35 text-red-300'
+        "
       >
-        View →
-      </router-link>
-    </div>
+        <span
+          class="h-2 w-2 shrink-0 rounded-full"
+          :class="toast.kind === 'success' ? 'bg-emerald-400' : 'bg-red-400'"
+        ></span>
+        <span>{{ toast.text }}</span>
+        <router-link
+          v-if="toast.sessionId"
+          :to="{ name: 'session', params: { id: toast.sessionId } }"
+          data-testid="toast-view-session"
+          class="shrink-0 font-semibold text-sky-400 hover:underline"
+          @click="toast = null"
+        >
+          View →
+        </router-link>
+      </div>
+    </Transition>
   </div>
 </template>

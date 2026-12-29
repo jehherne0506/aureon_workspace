@@ -1,11 +1,6 @@
 <script setup lang="ts">
 /**
  * One Workspace item row, shared by every item tab.
- *
- * It shows the name, its kind, a warning badge when a configured path is not
- * on disk, the enabled switch, move up/down, Test launch, Edit and Remove.
- * The row performs the calls itself and tells the parent through events;
- * the parent owns the workspace reload and the toast.
  */
 import { computed, ref } from 'vue'
 import { commandConfigurationSchema } from '@shared/schemas'
@@ -24,9 +19,7 @@ const props = withDefaults(
     item: WorkspaceItem
     canMoveUp?: boolean
     canMoveDown?: boolean
-    /** A path warning from items:validate; empty when everything is present. */
     warning?: string
-    /** Commands, folders, websites and applications can all be test-launched. */
     testable?: boolean
   }>(),
   { canMoveUp: false, canMoveDown: false, warning: '', testable: true }
@@ -50,7 +43,6 @@ const summary = computed(() =>
 )
 
 const testing = ref(false)
-/** Set while an unapproved Command waits for the user's answer (ADR 0008). */
 const approval = ref<CommandApprovalRequest | null>(null)
 
 function text(value: unknown): string {
@@ -77,8 +69,6 @@ async function runTest(approved: boolean): Promise<void> {
   if (testing.value) return
   testing.value = true
   try {
-    // item.configuration is reactive state; Electron's structured clone
-    // rejects a Proxy, so only ids and plain flags cross the bridge here.
     const result = await api.items.testLaunch(props.item.id, approved)
     notifyResult(result)
   } catch (error) {
@@ -97,7 +87,6 @@ async function testLaunch(): Promise<void> {
       return
     }
     if (configuration.autoRun !== true) {
-      // The first-run dialog shows the exact script; nothing runs until answered.
       approval.value = {
         itemId: props.item.id,
         name: props.item.name,
@@ -121,7 +110,6 @@ async function alwaysAllow(): Promise<void> {
   const configuration = commandConfiguration(props.item)
   if (configuration === null) return
   try {
-    // "Always allow" is stored on the item, then the command runs silently.
     await api.items.update(props.item.id, {
       configuration: { ...configuration, autoRun: true }
     })
@@ -141,12 +129,12 @@ async function alwaysAllow(): Promise<void> {
     :data-item-type="item.itemType"
     :data-item-name="item.name"
     :data-enabled="item.enabled ? 'true' : 'false'"
-    class="rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2.5 transition-colors hover:border-slate-700"
-    :class="item.enabled ? '' : 'opacity-70'"
+    class="aureon-card px-3.5 py-3 transition-colors duration-150 hover:bg-[var(--aureon-surface-2)]"
+    :class="item.enabled ? '' : 'opacity-65'"
   >
     <div class="flex items-start gap-3">
       <span
-        class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-slate-800/70 text-slate-300"
+        class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--aureon-surface-2)] text-slate-300 ring-1 ring-inset ring-[var(--aureon-border)]"
       >
         <AppIcon :name="typeIcon" class="h-4 w-4" />
       </span>
@@ -157,14 +145,14 @@ async function alwaysAllow(): Promise<void> {
             {{ item.name }}
           </span>
           <span
-            class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-400"
+            class="rounded-md bg-[var(--aureon-surface-3)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400"
           >
             {{ typeLabel }}
           </span>
           <span
             v-if="!item.enabled"
             data-testid="item-disabled-badge"
-            class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-500"
+            class="rounded-md bg-[var(--aureon-surface-3)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500"
           >
             Off
           </span>
@@ -172,13 +160,13 @@ async function alwaysAllow(): Promise<void> {
             v-if="warning !== ''"
             data-testid="item-warning"
             :title="warning"
-            class="inline-flex max-w-[24rem] items-center gap-1 rounded bg-amber-400/10 px-1.5 py-0.5 text-[11px] text-amber-300 ring-1 ring-inset ring-amber-400/30"
+            class="inline-flex max-w-[24rem] items-center gap-1 rounded-md bg-amber-400/12 px-2 py-0.5 text-[11px] font-medium text-amber-300 ring-1 ring-inset ring-amber-400/30"
           >
             <AppIcon name="warning" class="h-3 w-3 shrink-0" />
             <span class="truncate">{{ warning }}</span>
           </span>
         </div>
-        <p data-testid="item-summary" :title="summary" class="mt-0.5 truncate text-xs text-slate-400">
+        <p data-testid="item-summary" :title="summary" class="mt-0.5 truncate font-mono text-xs text-slate-400">
           {{ summary }}
         </p>
       </div>
@@ -191,13 +179,17 @@ async function alwaysAllow(): Promise<void> {
           :aria-checked="item.enabled ? 'true' : 'false'"
           :aria-label="item.enabled ? `Disable ${item.name}` : `Enable ${item.name}`"
           :title="item.enabled ? 'Enabled — click to disable' : 'Disabled — click to enable'"
-          class="relative mr-2 h-5 w-9 rounded-full transition-colors"
-          :class="item.enabled ? 'bg-sky-500' : 'bg-slate-700'"
+          class="relative mr-2 h-5 w-9 rounded-full border transition-colors duration-150"
+          :class="
+            item.enabled
+              ? 'border-[var(--aureon-accent)] bg-[var(--aureon-accent)]'
+              : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-3)]'
+          "
           @click="emit('toggle', !item.enabled)"
         >
           <span
-            class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow"
-            :style="{ left: item.enabled ? '18px' : '2px' }"
+            class="pointer-events-none absolute top-[1.5px] h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+            :style="{ transform: item.enabled ? 'translateX(1px)' : 'translateX(-14px)' }"
           ></span>
         </button>
 
@@ -205,7 +197,7 @@ async function alwaysAllow(): Promise<void> {
           v-if="warning !== ''"
           type="button"
           data-testid="item-fix"
-          class="mr-1 rounded-md border border-amber-400/40 px-2 py-1 text-xs text-amber-300 hover:bg-amber-400/10"
+          class="mr-1 rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-400/20"
           @click="emit('fix')"
         >
           Fix path
@@ -217,7 +209,7 @@ async function alwaysAllow(): Promise<void> {
           :disabled="!canMoveUp"
           aria-label="Move up"
           title="Move up"
-          class="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-30 disabled:hover:bg-transparent"
+          class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
           @click="emit('move-up')"
         >
           <AppIcon name="arrow-up" class="h-4 w-4" />
@@ -228,7 +220,7 @@ async function alwaysAllow(): Promise<void> {
           :disabled="!canMoveDown"
           aria-label="Move down"
           title="Move down"
-          class="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-30 disabled:hover:bg-transparent"
+          class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
           @click="emit('move-down')"
         >
           <AppIcon name="arrow-down" class="h-4 w-4" />
@@ -240,7 +232,7 @@ async function alwaysAllow(): Promise<void> {
           :disabled="testing"
           :aria-label="`Test ${item.name}`"
           title="Test launch"
-          class="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-sky-300 disabled:opacity-40"
+          class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-[var(--aureon-accent-ink)] disabled:opacity-40"
           @click="testLaunch"
         >
           <AppIcon name="play" class="h-4 w-4" />
@@ -250,7 +242,7 @@ async function alwaysAllow(): Promise<void> {
           data-testid="item-edit"
           aria-label="Edit"
           title="Edit"
-          class="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+          class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
           @click="emit('edit')"
         >
           <AppIcon name="pencil" class="h-4 w-4" />
@@ -260,7 +252,7 @@ async function alwaysAllow(): Promise<void> {
           data-testid="item-remove"
           aria-label="Remove"
           title="Remove"
-          class="rounded-md p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-300"
+          class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-red-500/12 hover:text-red-300"
           @click="emit('remove')"
         >
           <AppIcon name="trash" class="h-4 w-4" />
@@ -269,7 +261,6 @@ async function alwaysAllow(): Promise<void> {
     </div>
   </li>
 
-  <!-- First-run approval for a Command; the dialog is part of this row. -->
   <CommandApprovalDialog
     v-if="approval !== null"
     :request="approval"

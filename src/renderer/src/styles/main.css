@@ -1,47 +1,131 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Design System — "Obsidian Studio" (dark) & "Alabaster Paper" (light)
+   Warm-neutral architectural surfaces with hairline borders, subtle top
+   edge highlights, crisp typography, and fast tactile motion.
+   --------------------------------------------------------------------------- */
+
 :root {
-  --aureon-bg: #0b1120;
-  --aureon-fg: #e2e8f0;
-  --aureon-accent: #64748b;
-  --aureon-accent-light: #94a3b8;
+  --aureon-bg: #0d0e11;
+  --aureon-surface-0: #111216;
+  --aureon-surface-1: #16181d;
+  --aureon-surface-2: #1c1f26;
+  --aureon-surface-3: #22262f;
+  --aureon-border: rgba(255, 255, 255, 0.075);
+  --aureon-border-strong: rgba(255, 255, 255, 0.14);
+  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --aureon-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--aureon-border);
+  --aureon-shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.38), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--aureon-border-strong);
+
+  --aureon-fg: #f2f3f5;
+  --aureon-fg-muted: #a6adb9;
+  --aureon-fg-subtle: #6d7482;
+
+  --aureon-accent: #94a3b8;
+  --aureon-accent-light: #cbd5e1;
   --aureon-accent-dark: #475569;
-  --aureon-page-px: 2rem;
+  --aureon-accent-ink: var(--aureon-accent-light);
+  --aureon-accent-fg: #0d0e11;
+  --aureon-accent-soft: rgba(148, 163, 184, 0.14);
+
+  --aureon-mark-dark: #5a6478;
+  --aureon-mark-mid: #9aa4b6;
+  --aureon-mark-light: #e6eaf2;
+  --aureon-mark-edge: #464f62;
+
+  --aureon-page-px: 2.25rem;
   --aureon-page-py: 2rem;
-  --aureon-md-heading: #f1f5f9;
-  --aureon-md-strong: #f8fafc;
-  --aureon-md-code-bg: #1e293b;
-  --aureon-md-pre-bg: #0f172a;
-  --aureon-md-quote-border: #475569;
-  --aureon-md-quote-fg: #94a3b8;
+
+  /* Remap Tailwind v4 slate scale to warm-neutral obsidian/graphite steps
+     so every view loses generic blue-slate tinting consistently. */
+  --color-slate-950: #0d0e11;
+  --color-slate-900: #16181d;
+  --color-slate-800: #22252d;
+  --color-slate-700: #313540;
+  --color-slate-600: #4b5160;
+  --color-slate-500: #6d7482;
+  --color-slate-400: #969dab;
+  --color-slate-300: #c3c8d2;
+  --color-slate-200: #e2e5ea;
+  --color-slate-100: #f2f3f5;
+  --color-slate-50: #fafbfc;
+
+  --aureon-md-heading: #f2f3f5;
+  --aureon-md-strong: #fafbfc;
+  --aureon-md-code-bg: #22252d;
+  --aureon-md-pre-bg: #0d0e11;
+  --aureon-md-quote-border: #3d4350;
+  --aureon-md-quote-fg: #969dab;
+
+  --aureon-kbd-bg: #1e2128;
+  --aureon-kbd-border: rgba(255, 255, 255, 0.11);
+  --aureon-kbd-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.25);
+
+  --aureon-scrollbar: rgba(255, 255, 255, 0.14);
+  --aureon-scrollbar-hover: rgba(255, 255, 255, 0.24);
 }
 
-/* Light theme remaps the Tailwind v4 slate palette and semantic tokens cleanly
-   so every view, dialog, and the Quick Launcher share a crisp light palette. */
+/* Light theme — "Alabaster Paper" */
 html.light {
-  --aureon-bg: #f8fafc;
-  --aureon-fg: #1e293b;
-  --color-slate-950: #f8fafc;
+  --aureon-bg: #f6f5f2;
+  --aureon-surface-0: #efede8;
+  --aureon-surface-1: #ffffff;
+  --aureon-surface-2: #f9f8f5;
+  --aureon-surface-3: #efede8;
+  --aureon-border: rgba(20, 21, 24, 0.09);
+  --aureon-border-strong: rgba(20, 21, 24, 0.16);
+  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --aureon-shadow-card: 0 1px 2px rgba(20, 21, 24, 0.05), 0 0 0 1px var(--aureon-border);
+  --aureon-shadow-card-hover: 0 8px 20px rgba(20, 21, 24, 0.09), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-popover: 0 12px 32px rgba(20, 21, 24, 0.14), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-dialog: 0 24px 60px rgba(20, 21, 24, 0.22), 0 0 0 1px var(--aureon-border-strong);
+
+  --aureon-fg: #141518;
+  --aureon-fg-muted: #5c606a;
+  --aureon-fg-subtle: #8a8f9b;
+  --aureon-accent-ink: var(--aureon-accent-dark);
+
+  --aureon-mark-dark: #2f3542;
+  --aureon-mark-mid: #636b7d;
+  --aureon-mark-light: #b6bdc9;
+  --aureon-mark-edge: #232732;
+
+  --color-slate-950: #f6f5f2;
   --color-slate-900: #ffffff;
-  --color-slate-800: #e2e8f0;
-  --color-slate-700: #cbd5e1;
-  --color-slate-600: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-400: #475569;
-  --color-slate-300: #334155;
-  --color-slate-200: #1e293b;
-  --color-slate-100: #0f172a;
-  --color-slate-50: #020617;
+  --color-slate-800: #e6e4de;
+  --color-slate-700: #d5d2ca;
+  --color-slate-600: #9da1ab;
+  --color-slate-500: #6e727c;
+  --color-slate-400: #525660;
+  --color-slate-300: #363942;
+  --color-slate-200: #1f2126;
+  --color-slate-100: #141518;
+  --color-slate-50: #0a0b0d;
+
   --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
   --color-amber-300: #b45309;
+  --color-amber-400: #d97706;
   --color-emerald-300: #047857;
   --color-emerald-400: #059669;
-  --aureon-md-heading: #0f172a;
-  --aureon-md-strong: #020617;
-  --aureon-md-code-bg: #e2e8f0;
-  --aureon-md-pre-bg: #f1f5f9;
-  --aureon-md-quote-border: #cbd5e1;
-  --aureon-md-quote-fg: #475569;
+  --color-sky-300: var(--aureon-accent-dark);
+
+  --aureon-md-heading: #141518;
+  --aureon-md-strong: #0a0b0d;
+  --aureon-md-code-bg: #ebe9e3;
+  --aureon-md-pre-bg: #efede8;
+  --aureon-md-quote-border: #d5d2ca;
+  --aureon-md-quote-fg: #5c606a;
+
+  --aureon-kbd-bg: #ffffff;
+  --aureon-kbd-border: rgba(20, 21, 24, 0.14);
+  --aureon-kbd-shadow: inset 0 -1px 0 rgba(20, 21, 24, 0.08), 0 1px 1px rgba(20, 21, 24, 0.05);
+
+  --aureon-scrollbar: rgba(20, 21, 24, 0.16);
+  --aureon-scrollbar-hover: rgba(20, 21, 24, 0.28);
 }
 
 /* Compact density gently tightens scale and outer page rhythm. */
@@ -62,17 +146,35 @@ body {
   background-color: var(--aureon-bg);
   color: var(--aureon-fg);
   font-family:
+    "Segoe UI Variable Text",
+    "Segoe UI Variable",
     "Segoe UI",
     system-ui,
     -apple-system,
     sans-serif;
-  transition: background-color 140ms ease, color 140ms ease;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+code,
+pre,
+kbd,
+.font-mono {
+  font-family:
+    "Cascadia Code",
+    "Cascadia Mono",
+    Consolas,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
 }
 
 /* Subtle, theme-aware scrollbars for Windows desktop polish. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+  scrollbar-color: var(--aureon-scrollbar) transparent;
 }
 ::-webkit-scrollbar {
   width: 8px;
@@ -83,12 +185,12 @@ body {
 }
 ::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background-color: rgba(100, 116, 139, 0.32);
+  background-color: var(--aureon-scrollbar);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.55);
+  background-color: var(--aureon-scrollbar-hover);
 }
 
 /* Crisp keyboard focus ring that respects the chosen accent colour. */
@@ -97,35 +199,261 @@ body {
   outline-offset: 2px;
 }
 
-/* Fast, subtle route transitions (disabled when reduced motion is preferred). */
+/* ---------------------------------------------------------------------------
+   Reusable Design System Primitives
+   --------------------------------------------------------------------------- */
+
+.aureon-card {
+  background-color: var(--aureon-surface-1);
+  border-radius: 0.75rem;
+  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
+}
+
+.aureon-card-interactive {
+  background-color: var(--aureon-surface-1);
+  border-radius: 0.75rem;
+  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
+  transition:
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease;
+}
+.aureon-card-interactive:hover {
+  background-color: var(--aureon-surface-2);
+  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card-hover);
+  transform: translateY(-1px);
+}
+
+.aureon-popover {
+  background-color: var(--aureon-surface-2);
+  border-radius: 0.625rem;
+  box-shadow: var(--aureon-highlight), var(--aureon-shadow-popover);
+}
+
+.aureon-dialog {
+  background-color: var(--aureon-surface-1);
+  border-radius: 0.875rem;
+  box-shadow: var(--aureon-highlight), var(--aureon-shadow-dialog);
+}
+
+.aureon-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.3rem;
+  border: 1px solid var(--aureon-kbd-border);
+  background-color: var(--aureon-kbd-bg);
+  box-shadow: var(--aureon-kbd-shadow);
+  padding: 0.1rem 0.35rem;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--aureon-fg-muted);
+}
+
+.aureon-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  background-color: var(--aureon-accent);
+  color: var(--aureon-accent-fg);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition:
+    filter 140ms ease,
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 140ms ease;
+}
+.aureon-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.aureon-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.aureon-btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.aureon-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--aureon-border-strong);
+  background-color: var(--aureon-surface-2);
+  color: var(--aureon-fg);
+  font-weight: 500;
+  box-shadow: var(--aureon-highlight);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 140ms ease;
+}
+.aureon-btn-secondary:hover:not(:disabled) {
+  background-color: var(--aureon-surface-3);
+}
+.aureon-btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.aureon-btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.aureon-input {
+  border-radius: 0.5rem;
+  border: 1px solid var(--aureon-border-strong);
+  background-color: var(--aureon-bg);
+  color: var(--aureon-fg);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+.aureon-input::placeholder {
+  color: var(--aureon-fg-subtle);
+}
+.aureon-input:focus {
+  border-color: var(--aureon-accent);
+  box-shadow: 0 0 0 3px var(--aureon-accent-soft);
+  outline: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion & Transitions
+   --------------------------------------------------------------------------- */
+
 .page-enter-active,
 .page-leave-active {
-  transition: opacity 110ms ease, transform 110ms ease;
+  transition:
+    opacity 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(5px);
 }
 .page-leave-to {
   opacity: 0;
+  transform: translateY(-2px);
 }
-@media (prefers-reduced-motion: reduce) {
-  .page-enter-active,
-  .page-leave-active {
-    transition: none;
+
+.dialog-enter-active,
+.dialog-leave-active {
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dialog-enter-active > *,
+.dialog-leave-active > * {
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dialog-enter-from,
+.dialog-leave-to {
+  opacity: 0;
+}
+.dialog-enter-from > *,
+.dialog-leave-to > * {
+  opacity: 0;
+  transform: scale(0.96) translateY(6px);
+}
+
+.menu-enter-active,
+.menu-leave-active {
+  transform-origin: top right;
+  transition:
+    opacity 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.menu-enter-from,
+.menu-leave-to {
+  opacity: 0;
+  transform: scale(0.96) translateY(-4px);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition:
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+@keyframes aureon-progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
   }
-  .page-enter-from,
-  .page-leave-to {
-    transform: none;
+  100% {
+    transform: translateX(350%);
   }
 }
 
-/* Basic Markdown typography inside NotesPanel preview. */
+.aureon-progress-bar {
+  position: relative;
+  overflow: hidden;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--aureon-border);
+}
+.aureon-progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  border-radius: 9999px;
+  background-color: var(--aureon-accent);
+  animation: aureon-progress-indeterminate 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active,
+  .dialog-enter-active,
+  .dialog-leave-active,
+  .dialog-enter-active > *,
+  .dialog-leave-active > *,
+  .menu-enter-active,
+  .menu-leave-active,
+  .toast-enter-active,
+  .toast-leave-active,
+  .aureon-card-interactive,
+  .aureon-btn-primary,
+  .aureon-btn-secondary {
+    transition: none;
+  }
+  .page-enter-from,
+  .page-leave-to,
+  .dialog-enter-from > *,
+  .dialog-leave-to > *,
+  .menu-enter-from,
+  .menu-leave-to,
+  .toast-enter-from,
+  .toast-leave-to,
+  .aureon-card-interactive:hover {
+    transform: none;
+  }
+  .aureon-progress-bar::after {
+    animation: none;
+    width: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Markdown typography inside NotesPanel preview
+   --------------------------------------------------------------------------- */
+
 .aureon-markdown h1,
 .aureon-markdown h2,
 .aureon-markdown h3 {
   margin: 0.75rem 0 0.35rem;
   font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--aureon-md-heading);
 }
 .aureon-markdown h1 { font-size: 1.125rem; }
@@ -139,7 +467,7 @@ body {
 }
 .aureon-markdown p {
   margin: 0.4rem 0;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 .aureon-markdown ul,
 .aureon-markdown ol {
@@ -150,19 +478,19 @@ body {
 .aureon-markdown ol { list-style-type: decimal; }
 .aureon-markdown li { margin: 0.15rem 0; }
 .aureon-markdown code {
-  border-radius: 0.25rem;
+  border-radius: 0.3rem;
   background-color: var(--aureon-md-code-bg);
-  padding: 0.1rem 0.3rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 0.1rem 0.35rem;
   font-size: 0.85em;
   color: var(--aureon-fg);
 }
 .aureon-markdown pre {
   margin: 0.5rem 0;
   overflow-x: auto;
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--aureon-border);
   background-color: var(--aureon-md-pre-bg);
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.85rem;
 }
 .aureon-markdown pre code {
   background-color: transparent;
@@ -171,12 +499,13 @@ body {
 .aureon-markdown blockquote {
   margin: 0.5rem 0;
   border-left: 2px solid var(--aureon-md-quote-border);
-  padding-left: 0.75rem;
+  padding-left: 0.85rem;
   color: var(--aureon-md-quote-fg);
 }
 .aureon-markdown a {
-  color: var(--aureon-accent-light);
+  color: var(--aureon-accent-ink);
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .aureon-markdown strong {
   font-weight: 600;

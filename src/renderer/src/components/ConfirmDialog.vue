@@ -29,41 +29,43 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div
-    data-testid="confirm-dialog"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    @click.self="emit('cancel')"
-  >
+  <Transition name="dialog" appear>
     <div
-      role="alertdialog"
-      aria-modal="true"
-      class="w-[420px] max-w-full rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl shadow-black/50"
+      data-testid="confirm-dialog"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      @click.self="emit('cancel')"
     >
-      <h2 class="text-base font-medium text-slate-100">{{ title }}</h2>
-      <p class="mt-2 text-sm leading-relaxed text-slate-400">{{ message }}</p>
-      <div class="mt-5 flex justify-end gap-2">
-        <button
-          type="button"
-          data-testid="confirm-cancel"
-          class="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
-          @click="emit('cancel')"
-        >
-          {{ cancelLabel }}
-        </button>
-        <button
-          type="button"
-          data-testid="confirm-accept"
-          class="rounded-md px-3 py-1.5 text-sm font-medium"
-          :class="
-            danger
-              ? 'bg-red-500 text-slate-950 hover:bg-red-400'
-              : 'bg-sky-500 text-slate-950 hover:bg-sky-400'
-          "
-          @click="emit('confirm')"
-        >
-          {{ confirmLabel }}
-        </button>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        class="aureon-dialog w-[420px] max-w-full p-5"
+      >
+        <h2 class="text-base font-semibold tracking-[-0.015em] text-slate-100">{{ title }}</h2>
+        <p class="mt-2 text-sm leading-relaxed text-slate-400">{{ message }}</p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            data-testid="confirm-cancel"
+            class="aureon-btn-secondary px-3.5 py-1.5 text-sm"
+            @click="emit('cancel')"
+          >
+            {{ cancelLabel }}
+          </button>
+          <button
+            type="button"
+            data-testid="confirm-accept"
+            class="rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-all active:scale-[0.98]"
+            :class="
+              danger
+                ? 'bg-red-500 text-white hover:bg-red-400'
+                : 'aureon-btn-primary'
+            "
+            @click="emit('confirm')"
+          >
+            {{ confirmLabel }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Transition>
 </template>

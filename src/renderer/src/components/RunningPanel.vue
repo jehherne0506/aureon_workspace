@@ -1,12 +1,7 @@
 <script setup lang="ts">
 /**
  * The Running panel: every process Aureon started itself (an Owned process)
- * with the folder it runs in and a Stop button. A Stop asks the main process
- * to kill that process tree; a pid Aureon did not start is never listed and
- * never stopped.
- *
- * It polls commands:running because a short command drops out of the
- * registry when it exits.
+ * with the folder it runs in and a Stop button.
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { OwnedProcess } from '@shared/types'
@@ -14,7 +9,6 @@ import { api, describeError } from '../services/api'
 import { formatWhen } from '../services/format'
 import AppIcon from './AppIcon.vue'
 
-/** How often the panel refreshes while it is on screen. */
 const POLL_MS = 1500
 
 const props = withDefaults(defineProps<{ title?: string }>(), { title: 'Running' })
@@ -59,18 +53,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section
-    data-testid="running-panel"
-    class="rounded-xl border border-slate-800 bg-slate-900/40 p-4"
-  >
+  <section data-testid="running-panel" class="aureon-card p-4">
     <div class="flex items-center justify-between gap-3">
-      <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ props.title }}</h3>
-      <span data-testid="running-count" class="text-xs text-slate-500">{{ processes.length }}</span>
+      <h3 class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+        <span
+          v-if="processes.length > 0"
+          class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"
+          aria-hidden="true"
+        ></span>
+        {{ props.title }}
+      </h3>
+      <span
+        data-testid="running-count"
+        class="rounded-full bg-[var(--aureon-surface-2)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
+      >
+        {{ processes.length }}
+      </span>
     </div>
 
     <p v-if="error" data-testid="running-error" class="mt-2 text-xs text-red-400">{{ error }}</p>
 
-    <p v-if="processes.length === 0" data-testid="running-empty" class="mt-2 text-sm text-slate-500">
+    <p v-if="processes.length === 0" data-testid="running-empty" class="mt-2.5 text-sm text-slate-500">
       No commands are running.
     </p>
 
@@ -81,9 +84,9 @@ onBeforeUnmount(() => {
         data-testid="running-row"
         :data-pid="process.pid"
         :data-item-name="process.name"
-        class="flex items-start gap-3 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2"
+        class="flex items-start gap-3 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60 px-3 py-2.5"
       >
-        <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-slate-800/70 text-slate-300">
+        <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[var(--aureon-surface-2)] text-slate-300 ring-1 ring-inset ring-[var(--aureon-border)]">
           <AppIcon name="terminal" class="h-4 w-4" />
         </span>
         <div class="min-w-0 flex-1">
@@ -93,17 +96,17 @@ onBeforeUnmount(() => {
             </span>
             <span
               data-testid="running-enabled-badge"
-              class="rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wide"
+              class="rounded-md px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
               :class="
                 process.keepRunning
-                  ? 'bg-emerald-400/10 text-emerald-300'
-                  : 'bg-slate-800 text-slate-400'
+                  ? 'bg-emerald-500/12 text-emerald-300'
+                  : 'bg-[var(--aureon-surface-3)] text-slate-400'
               "
             >
               {{ process.keepRunning ? 'Stays after exit' : 'Ends with Aureon' }}
             </span>
           </p>
-          <p data-testid="running-meta" class="mt-0.5 truncate text-xs text-slate-400">
+          <p data-testid="running-meta" class="mt-0.5 truncate font-mono text-xs tabular-nums text-slate-400">
             pid {{ process.pid }} · started {{ formatWhen(process.startedAt) }}
             <template v-if="process.cwd !== ''"> · {{ process.cwd }}</template>
           </p>
@@ -112,7 +115,7 @@ onBeforeUnmount(() => {
           type="button"
           data-testid="running-stop"
           :disabled="stopping === process.pid"
-          class="shrink-0 rounded-md border border-red-500/40 px-2.5 py-1 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+          class="shrink-0 rounded-md border border-red-500/40 px-2.5 py-1 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/12 disabled:opacity-50"
           @click="stop(process.pid)"
         >
           {{ stopping === process.pid ? 'Stopping…' : 'Stop' }}

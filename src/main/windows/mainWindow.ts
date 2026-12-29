@@ -83,7 +83,7 @@ export function createMainWindowController(deps: MainWindowDeps): MainWindowCont
     const pref = db !== null ? getPreference<string>(db, 'theme', 'system') : 'system'
     const isLight =
       pref === 'light' || (pref !== 'dark' && !nativeTheme.shouldUseDarkColors)
-    return isLight ? '#f8fafc' : '#0b1120'
+    return isLight ? '#f6f5f2' : '#0d0e11'
   }
 
   function create(): BrowserWindow {

@@ -486,13 +486,13 @@ onBeforeUnmount(() => {
   <section
     data-testid="notes-panel"
     :data-readonly="props.readonly ? 'true' : 'false'"
-    class="rounded-xl border border-slate-800 bg-slate-900/40 p-4"
+    :class="props.readonly ? 'rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/60 p-4' : 'aureon-card p-4'"
     @keydown="onPanelKeydown"
   >
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <h3 class="text-xs font-medium uppercase tracking-wider text-slate-500">Notes</h3>
+        <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Notes</h3>
 
         <template v-if="!props.readonly">
           <span
@@ -526,13 +526,13 @@ onBeforeUnmount(() => {
         v-if="!isReadonlyEmpty"
         role="group"
         aria-label="Notes view mode"
-        class="inline-flex rounded-md border border-slate-700/80 bg-slate-950/60 p-0.5"
+        class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
       >
         <button
           type="button"
           :aria-pressed="!preview ? 'true' : 'false'"
-          class="rounded px-2 py-0.5 text-xs transition-colors"
-          :class="!preview ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'"
+          class="rounded-md px-2.5 py-0.5 text-xs font-medium transition-colors"
+          :class="!preview ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]' : 'text-slate-400 hover:text-slate-100'"
           @click="preview && togglePreview()"
         >
           Plain text
@@ -542,8 +542,8 @@ onBeforeUnmount(() => {
           data-testid="notes-preview-toggle"
           :aria-pressed="preview ? 'true' : 'false'"
           title="Toggle Markdown preview (Ctrl+E)"
-          class="rounded px-2 py-0.5 text-xs transition-colors"
-          :class="preview ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'"
+          class="rounded-md px-2.5 py-0.5 text-xs font-medium transition-colors"
+          :class="preview ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]' : 'text-slate-400 hover:text-slate-100'"
           @click="togglePreview"
         >
           Preview
@@ -568,9 +568,9 @@ onBeforeUnmount(() => {
     <div v-else-if="props.readonly" class="mt-3 space-y-3">
       <div
         v-if="currentObjective.trim() !== ''"
-        class="rounded-lg border border-sky-500/20 bg-sky-500/[0.06] px-3 py-2"
+        class="rounded-lg border-l-[3px] border-[var(--aureon-accent)] bg-[var(--aureon-accent-soft)]/50 px-3.5 py-2.5"
       >
-        <p class="text-[11px] font-medium uppercase tracking-wider text-sky-400/80">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--aureon-accent-ink)]">
           Current objective
         </p>
         <p data-testid="notes-objective" class="mt-0.5 text-sm font-medium text-slate-100">
@@ -590,7 +590,7 @@ onBeforeUnmount(() => {
             :class="item.done ? 'text-slate-500 line-through' : 'text-slate-200'"
           >
             <span
-              class="mt-1 inline-block h-3.5 w-3.5 shrink-0 rounded border text-center text-[10px] leading-3"
+              class="mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded border text-[9px] font-bold leading-none"
               :class="
                 item.done
                   ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300'
@@ -626,12 +626,12 @@ onBeforeUnmount(() => {
 
     <!-- Editable view (Workspace Overview) -->
     <div v-else class="mt-3 space-y-4">
-      <!-- Current objective: focus callout -->
+      <!-- Current objective: calm focus callout -->
       <div
-        class="rounded-lg border border-sky-500/20 bg-sky-500/[0.06] px-3.5 py-2.5 focus-within:border-sky-400/60"
+        class="rounded-lg border border-[var(--aureon-border)] border-l-[3px] border-l-[var(--aureon-accent)] bg-[var(--aureon-accent-soft)]/40 px-3.5 py-2.5 transition-colors focus-within:border-[var(--aureon-accent)]/60"
       >
         <label class="block">
-          <span class="text-[11px] font-medium uppercase tracking-wider text-sky-400/90">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--aureon-accent-ink)]">
             Current objective
           </span>
           <textarea
@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
             v-for="item in nextActions"
             :key="item.id"
             data-testid="next-action-item"
-            class="group flex items-center gap-2 rounded-md border border-slate-800/80 bg-slate-950/50 px-2.5 py-1.5"
+            class="group flex items-center gap-2.5 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60 px-2.5 py-1.5 transition-colors hover:border-[var(--aureon-border-strong)]"
           >
             <input
               type="checkbox"
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
         </ul>
 
         <div
-          class="flex items-center gap-2 rounded-md border border-dashed border-slate-700/80 bg-slate-950/40 px-2.5 py-1.5 focus-within:border-sky-500/70 focus-within:border-solid"
+          class="flex items-center gap-2 rounded-lg border border-dashed border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)]/40 px-2.5 py-1.5 transition-colors focus-within:border-solid focus-within:border-[var(--aureon-accent)]"
         >
           <span class="text-xs text-slate-500">+</span>
           <input
@@ -782,7 +782,7 @@ onBeforeUnmount(() => {
           v-if="preview"
           ref="previewEl"
           data-testid="notes-preview"
-          class="aureon-markdown min-h-40 cursor-text rounded-lg border border-slate-800 bg-slate-950/50 px-3.5 py-2.5 text-sm text-slate-200 hover:border-slate-700"
+          class="aureon-markdown min-h-40 cursor-text rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/60 px-3.5 py-2.5 text-sm text-slate-200 transition-colors hover:border-[var(--aureon-border-strong)]"
           @click="onPreviewClick"
         >
           <div v-if="renderedMarkdown !== ''" v-html="renderedMarkdown" />
@@ -797,7 +797,7 @@ onBeforeUnmount(() => {
           maxlength="200000"
           data-testid="notes-content"
           placeholder="Where you left off. Supports plain text, Markdown, bullets (- ), and tasks (- [ ] )."
-          class="block w-full resize-y rounded-lg border border-slate-700/80 bg-slate-950/70 px-3 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+          class="aureon-input block w-full resize-y px-3 py-2.5 text-sm leading-relaxed"
           @input="scheduleSave"
           @keydown="onContentKeydown"
           @blur="onBlur"

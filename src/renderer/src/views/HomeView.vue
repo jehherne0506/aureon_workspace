@@ -7,8 +7,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { SessionDetail, SessionSummary, Workspace } from '@shared/types'
-import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
+import BrandMark from '../components/BrandMark.vue'
 import NotesPanel from '../components/NotesPanel.vue'
 import RestoreDialog from '../components/RestoreDialog.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
@@ -130,7 +130,7 @@ onMounted(() => {
     <p
       v-if="error"
       data-testid="home-error"
-      class="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+      class="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
     >
       {{ error }}
     </p>
@@ -139,31 +139,50 @@ onMounted(() => {
     <section
       v-if="isEmpty"
       data-testid="home-empty-state"
-      class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-8 py-14 text-center"
+      class="aureon-card px-8 py-16 text-center"
     >
-      <img :src="logoUrl" alt="" class="mx-auto block h-14 w-14 object-contain" />
-      <h1 class="mt-5 text-xl font-semibold tracking-tight text-slate-100">
+      <div class="mx-auto grid h-20 w-20 place-items-center rounded-2xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-2)] shadow-[var(--aureon-highlight)]">
+        <BrandMark size="xl" />
+      </div>
+      <h1 class="mt-6 text-2xl font-semibold tracking-[-0.025em] text-slate-100">
         Create your first workspace
       </h1>
-      <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-400">
+      <p class="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-slate-400">
         A workspace groups everything one activity needs: the applications, folders, websites and
         commands you open together. One Launch opens the whole set, and a Note keeps where you left
         off.
       </p>
+
+      <div class="mx-auto mt-7 flex max-w-md flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
+        <span class="inline-flex items-center gap-1.5">
+          <AppIcon name="workspaces" class="h-3.5 w-3.5 text-[var(--aureon-accent-ink)]" />
+          Organise
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <AppIcon name="play" class="h-3.5 w-3.5 text-[var(--aureon-accent-ink)]" />
+          Launch
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <AppIcon name="bookmark" class="h-3.5 w-3.5 text-[var(--aureon-accent-ink)]" />
+          Snapshot
+        </span>
+      </div>
+
       <button
         type="button"
         data-testid="home-empty-create"
-        class="mt-6 rounded-md bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400"
+        class="aureon-btn-primary mt-8 px-4 py-2 text-sm"
         @click="creating = true"
       >
+        <AppIcon name="plus" class="h-4 w-4" />
         Create a workspace
       </button>
     </section>
 
     <template v-else-if="store.loaded">
-      <header class="flex flex-wrap items-start justify-between gap-4">
+      <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight text-slate-100">Home</h1>
+          <h1 class="text-[26px] font-semibold tracking-[-0.03em] text-slate-100">Home</h1>
           <p class="mt-1 text-sm text-slate-400">
             Pick up where you left off, or launch a workspace you use often.
           </p>
@@ -171,34 +190,49 @@ onMounted(() => {
         <button
           type="button"
           data-testid="home-new-workspace"
-          class="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:border-slate-600 hover:bg-slate-800"
+          class="aureon-btn-secondary px-3.5 py-2 text-sm"
           @click="creating = true"
         >
+          <AppIcon name="plus" class="h-4 w-4 text-slate-400" />
           New workspace
         </button>
       </header>
 
       <!-- (a) Continue working: the most recent Session. -->
       <section class="space-y-3">
-        <h2 class="text-xs font-medium uppercase tracking-wider text-slate-500">Continue working</h2>
+        <h2 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+          Continue working
+        </h2>
 
         <article
           v-if="latest !== null"
           data-testid="continue-card"
-          class="rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+          class="aureon-card relative overflow-hidden p-6"
         >
+          <span
+            class="absolute inset-y-0 left-0 w-[3px] bg-[var(--aureon-accent)]"
+            aria-hidden="true"
+          ></span>
+
           <div class="flex flex-wrap items-start justify-between gap-6">
             <div class="min-w-0 flex-1">
-              <p class="text-xs text-slate-500">
-                {{ latestWorkspaceName }} · saved {{ formatWhen(latest.createdAt) }} ·
-                {{ itemCountLabel(latest.items.length) }}
-              </p>
-              <h3 data-testid="continue-name" class="mt-1 truncate text-lg font-medium text-slate-100">
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span class="rounded-md bg-[var(--aureon-surface-2)] px-2 py-0.5 font-medium text-slate-200 ring-1 ring-inset ring-[var(--aureon-border)]">
+                  {{ latestWorkspaceName }}
+                </span>
+                <span class="tabular-nums">saved {{ formatWhen(latest.createdAt) }}</span>
+                <span class="text-slate-600">·</span>
+                <span class="tabular-nums">{{ itemCountLabel(latest.items.length) }}</span>
+              </div>
+              <h3
+                data-testid="continue-name"
+                class="mt-2 truncate text-xl font-semibold tracking-[-0.02em] text-slate-100"
+              >
                 {{ latest.name }}
               </h3>
               <p
                 v-if="latest.description"
-                class="mt-1 text-sm text-slate-400"
+                class="mt-1 text-sm leading-relaxed text-slate-400"
               >
                 {{ latest.description }}
               </p>
@@ -207,20 +241,21 @@ onMounted(() => {
               </div>
             </div>
 
-            <div class="flex shrink-0 flex-col items-end gap-2">
+            <div class="flex shrink-0 flex-col items-end gap-2.5">
               <button
                 type="button"
                 data-testid="continue-restore"
-                class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400"
+                class="aureon-btn-primary px-4 py-2 text-sm"
                 @click="openRestore(latest.id)"
               >
+                <AppIcon name="play" class="h-4 w-4" />
                 Restore
               </button>
               <router-link
                 :to="{ name: 'session', params: { id: latest.id } }"
-                class="text-xs text-slate-400 hover:text-slate-200"
+                class="text-xs font-medium text-slate-400 transition-colors hover:text-slate-100"
               >
-                View session
+                View session →
               </router-link>
             </div>
           </div>
@@ -229,7 +264,7 @@ onMounted(() => {
         <p
           v-else
           data-testid="continue-empty"
-          class="rounded-xl border border-slate-800 bg-slate-900/30 px-5 py-4 text-sm text-slate-500"
+          class="aureon-card px-5 py-4 text-sm text-slate-400"
         >
           No saved sessions yet. Open a workspace and save a session to come back to it later.
         </p>
@@ -238,24 +273,24 @@ onMounted(() => {
       <!-- (b) Workspace shortcuts: favourite Workspaces. -->
       <section v-if="favourites.length > 0" class="space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-medium uppercase tracking-wider text-slate-500">
+          <h2 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
             Workspace shortcuts
           </h2>
           <router-link
             :to="{ name: 'workspaces' }"
-            class="text-xs text-slate-400 hover:text-slate-200"
+            class="text-xs font-medium text-slate-400 transition-colors hover:text-slate-100"
           >
             All workspaces →
           </router-link>
         </div>
 
-        <div data-testid="home-shortcuts" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-testid="home-shortcuts" class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           <article
             v-for="workspace in favourites"
             :key="workspace.id"
             data-testid="favourite-card"
             :data-workspace-name="workspace.name"
-            class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+            class="aureon-card-interactive flex flex-col p-4"
           >
             <div class="flex items-center gap-3">
               <span
@@ -264,31 +299,35 @@ onMounted(() => {
               >
                 <AppIcon :name="workspace.icon" class="h-5 w-5" />
               </span>
-              <h3 class="min-w-0 flex-1 truncate text-sm font-medium text-slate-100">
+              <h3 class="min-w-0 flex-1 truncate text-sm font-semibold tracking-[-0.01em] text-slate-100">
                 {{ workspace.name }}
               </h3>
+              <span class="shrink-0 text-xs text-amber-400" title="Favourite">★</span>
             </div>
 
-            <p v-if="workspace.description" class="mt-2 line-clamp-2 text-xs text-slate-400">
+            <p v-if="workspace.description" class="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-400">
               {{ workspace.description }}
             </p>
 
-            <p class="mt-2 text-xs text-slate-500">{{ lastOpenedLabel(workspace.lastOpenedAt) }}</p>
+            <p class="mt-2.5 text-xs tabular-nums text-slate-500">
+              {{ lastOpenedLabel(workspace.lastOpenedAt) }}
+            </p>
 
-            <div class="mt-4 flex items-center gap-2">
+            <div class="mt-auto flex items-center gap-2 pt-4">
               <button
                 type="button"
                 data-testid="favourite-launch"
                 :disabled="launchingId !== null || launchStore.running || !canLaunchWorkspace(workspace.id)"
                 :title="launchDisabledTitle(workspace.id)"
-                class="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+                class="aureon-btn-primary px-3 py-1.5 text-xs"
                 @click="launch(workspace)"
               >
+                <AppIcon name="play" class="h-3.5 w-3.5" />
                 {{ launchingId === workspace.id ? 'Launching…' : 'Launch' }}
               </button>
               <router-link
                 :to="{ name: 'workspace', params: { id: workspace.id } }"
-                class="rounded-md px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                class="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
               >
                 Open
               </router-link>

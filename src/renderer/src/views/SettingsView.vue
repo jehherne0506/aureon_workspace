@@ -9,8 +9,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { APP_NAME, DEFAULT_HOTKEY, type PreferenceKey } from '@shared/constants'
 import type { AppInfo, LaunchMode } from '@shared/types'
-import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
+import BrandMark from '../components/BrandMark.vue'
 import ToggleSwitch from '../components/ToggleSwitch.vue'
 import { api, describeError } from '../services/api'
 import {
@@ -41,11 +41,10 @@ const THEME_OPTIONS: ReadonlyArray<{
   value: ThemeChoice
   label: string
   hint: string
-  icon: string
 }> = [
-  { value: 'system', label: 'System', hint: 'Match Windows', icon: 'computer' },
-  { value: 'dark', label: 'Dark', hint: 'Low-glare slate', icon: 'moon' },
-  { value: 'light', label: 'Light', hint: 'Bright surface', icon: 'sun' }
+  { value: 'system', label: 'System', hint: 'Match Windows' },
+  { value: 'dark', label: 'Dark', hint: 'Obsidian studio' },
+  { value: 'light', label: 'Light', hint: 'Alabaster paper' }
 ]
 
 const DENSITY_OPTIONS: ReadonlyArray<{
@@ -80,11 +79,9 @@ const sessionCount = ref<number | null>(null)
 const workspaceCount = ref<number | null>(null)
 const loadError = ref('')
 
-// Subtle saved indicator pill
 const savedNotice = ref('')
 let savedTimer: ReturnType<typeof setTimeout> | null = null
 
-// Shortcut recorder state
 const recording = ref(false)
 const recorderEl = ref<HTMLDivElement | null>(null)
 const shortcutOk = ref(true)
@@ -94,7 +91,6 @@ const failedAccelerator = ref<string | null>(null)
 const savingShortcut = ref(false)
 let stopConflictEvents: (() => void) | null = null
 
-// Storage actions state
 const openingFolder = ref(false)
 const backingUp = ref(false)
 const backupPath = ref('')
@@ -161,8 +157,6 @@ async function applyShortcut(accelerator: string): Promise<void> {
       await prefs.refresh()
       flashSaved('Shortcut updated')
     } else {
-      // Refresh shortcutOk from main so the status pill stays truthful if the
-      // previous working shortcut was restored.
       try {
         const info = await api.app.info()
         appInfo.value = info
@@ -277,8 +271,6 @@ async function load(): Promise<void> {
 onMounted(() => {
   void load()
   stopConflictEvents = api.events.onShortcutConflict((status) => {
-    // Only overwrite shortcutOk when not mid-applyShortcut (which reconciles
-    // against app:info to stay truthful if the previous shortcut was restored).
     if (!savingShortcut.value) {
       shortcutOk.value = status.ok
     }
@@ -303,22 +295,24 @@ onBeforeUnmount(() => {
 <template>
   <div data-testid="settings-view" class="space-y-6">
     <!-- Header -->
-    <header class="flex flex-wrap items-start justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-slate-100">Settings</h1>
+        <h1 class="text-[26px] font-semibold tracking-[-0.03em] text-slate-100">Settings</h1>
         <p class="mt-1 text-sm text-slate-400">
           Tailor how {{ APP_NAME }} looks, launches your workspaces, and stores local data.
         </p>
       </div>
 
-      <div
-        v-if="savedNotice"
-        data-testid="settings-saved-pill"
-        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300"
-      >
-        <AppIcon name="check" class="h-3.5 w-3.5" />
-        <span>{{ savedNotice }}</span>
-      </div>
+      <Transition name="toast">
+        <div
+          v-if="savedNotice"
+          data-testid="settings-saved-pill"
+          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-xs font-medium text-emerald-300"
+        >
+          <AppIcon name="check" class="h-3.5 w-3.5" />
+          <span>{{ savedNotice }}</span>
+        </div>
+      </Transition>
     </header>
 
     <p
@@ -329,23 +323,32 @@ onBeforeUnmount(() => {
       {{ loadError }}
     </p>
 
-    <div class="grid gap-8 lg:grid-cols-[190px_minmax(0,1fr)]">
-      <!-- Section navigation -->
+    <div class="grid gap-8 lg:grid-cols-[196px_minmax(0,1fr)]">
+      <!-- Sticky section navigation -->
       <nav aria-label="Settings sections" class="lg:sticky lg:top-6 lg:self-start">
         <ul class="flex flex-wrap gap-1 lg:flex-col">
           <li v-for="section in SECTIONS" :key="section.id">
             <button
               type="button"
               :data-testid="`settings-nav-${section.id}`"
-              class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors"
+              class="relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] font-medium transition-colors"
               :class="
                 activeSection === section.id
-                  ? 'bg-slate-800/90 font-medium text-slate-100'
-                  : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+                  ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
+                  : 'text-slate-400 hover:bg-[var(--aureon-surface-1)] hover:text-slate-100'
               "
               @click="jumpToSection(section.id)"
             >
-              <AppIcon :name="section.icon" class="h-4 w-4 shrink-0" />
+              <span
+                v-if="activeSection === section.id"
+                class="hidden lg:block absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--aureon-accent)]"
+                aria-hidden="true"
+              ></span>
+              <AppIcon
+                :name="section.icon"
+                class="h-4 w-4 shrink-0"
+                :class="activeSection === section.id ? 'text-[var(--aureon-accent-ink)]' : 'text-slate-400'"
+              />
               <span>{{ section.label }}</span>
             </button>
           </li>
@@ -358,16 +361,16 @@ onBeforeUnmount(() => {
         <section
           id="settings-general"
           data-testid="settings-section-general"
-          class="rounded-xl border border-slate-800 bg-slate-900/50"
+          class="aureon-card overflow-hidden"
         >
-          <div class="border-b border-slate-800/80 px-5 py-3.5">
+          <div class="border-b border-[var(--aureon-border)] px-5 py-4">
             <h2 class="text-sm font-semibold text-slate-100">General</h2>
             <p class="mt-0.5 text-xs text-slate-400">
               Startup, window closing, and where you land when {{ APP_NAME }} opens.
             </p>
           </div>
 
-          <div class="divide-y divide-slate-800/80 px-5">
+          <div class="divide-y divide-[var(--aureon-border)] px-5">
             <div class="flex items-center justify-between gap-4 py-4">
               <div class="min-w-0">
                 <p class="text-sm font-medium text-slate-100">Start with Windows</p>
@@ -422,7 +425,7 @@ onBeforeUnmount(() => {
               </div>
               <div
                 data-testid="pref-landingScreen"
-                class="inline-flex rounded-lg border border-slate-800 bg-slate-950/70 p-0.5"
+                class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
               >
                 <button
                   v-for="option in LANDING_OPTIONS"
@@ -433,8 +436,8 @@ onBeforeUnmount(() => {
                   class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                   :class="
                     prefs.landingScreen === option.value
-                      ? 'bg-sky-500 text-slate-950'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--aureon-accent)] text-[var(--aureon-accent-fg)]'
+                      : 'text-slate-400 hover:text-slate-100'
                   "
                   @click="updatePref('landingScreen', option.value)"
                 >
@@ -449,49 +452,94 @@ onBeforeUnmount(() => {
         <section
           id="settings-appearance"
           data-testid="settings-section-appearance"
-          class="rounded-xl border border-slate-800 bg-slate-900/50"
+          class="aureon-card overflow-hidden"
         >
-          <div class="border-b border-slate-800/80 px-5 py-3.5">
+          <div class="border-b border-[var(--aureon-border)] px-5 py-4">
             <h2 class="text-sm font-semibold text-slate-100">Appearance</h2>
             <p class="mt-0.5 text-xs text-slate-400">
               Changes apply live across the main window and the Quick Launcher.
             </p>
           </div>
 
-          <div class="divide-y divide-slate-800/80 px-5">
-            <!-- Theme -->
+          <div class="divide-y divide-[var(--aureon-border)] px-5">
+            <!-- Theme with mini visual UI preview thumbnails -->
             <div class="py-4">
               <p class="text-sm font-medium text-slate-100">Theme</p>
               <p class="mt-0.5 text-xs text-slate-400">
                 Choose a fixed colour mode or follow your Windows setting.
               </p>
 
-              <div
-                data-testid="pref-theme"
-                class="mt-3 grid gap-2.5 sm:grid-cols-3"
-              >
+              <div data-testid="pref-theme" class="mt-3 grid gap-3 sm:grid-cols-3">
                 <button
                   v-for="option in THEME_OPTIONS"
                   :key="option.value"
                   type="button"
                   :data-testid="`pref-theme-${option.value}`"
                   :aria-pressed="prefs.theme === option.value"
-                  class="flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-all"
+                  class="group overflow-hidden rounded-xl border p-2.5 text-left transition-all"
                   :class="
                     prefs.theme === option.value
-                      ? 'border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/40'
-                      : 'border-slate-800 bg-slate-950/50 hover:border-slate-700'
+                      ? 'border-[var(--aureon-accent)] bg-[var(--aureon-accent-soft)] ring-1 ring-[var(--aureon-accent)]/40'
+                      : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)]/60 hover:bg-[var(--aureon-surface-2)]'
                   "
                   @click="updatePref('theme', option.value)"
                 >
-                  <span
-                    class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-slate-800 bg-slate-900 text-slate-200"
-                  >
-                    <AppIcon :name="option.icon" class="h-4 w-4" />
-                  </span>
-                  <div class="min-w-0">
-                    <p class="text-sm font-medium text-slate-100">{{ option.label }}</p>
-                    <p class="text-[11px] text-slate-400">{{ option.hint }}</p>
+                  <!-- Mini desktop preview window -->
+                  <div class="mb-2.5 flex h-14 overflow-hidden rounded-lg border border-black/15">
+                    <template v-if="option.value === 'system'">
+                      <div class="flex w-1/2 bg-[#0d0e11]">
+                        <div class="w-3 bg-[#16181d] border-r border-white/10"></div>
+                        <div class="flex-1 p-1.5 space-y-1">
+                          <div class="h-1.5 w-6 rounded-full bg-white/25"></div>
+                          <div class="h-5 rounded bg-[#16181d] border border-white/10"></div>
+                        </div>
+                      </div>
+                      <div class="flex w-1/2 bg-[#f6f5f2]">
+                        <div class="flex-1 p-1.5 space-y-1">
+                          <div class="h-1.5 w-6 rounded-full bg-black/25"></div>
+                          <div class="h-5 rounded bg-white border border-black/10"></div>
+                        </div>
+                      </div>
+                    </template>
+                    <template v-else-if="option.value === 'dark'">
+                      <div class="flex w-full bg-[#0d0e11]">
+                        <div class="w-7 bg-[#111216] border-r border-white/10 p-1.5 space-y-1">
+                          <div class="h-1.5 w-full rounded-full bg-white/25"></div>
+                          <div class="h-1 w-3 rounded-full bg-white/10"></div>
+                          <div class="h-1 w-4 rounded-full bg-white/10"></div>
+                        </div>
+                        <div class="flex-1 p-2 space-y-1.5">
+                          <div class="h-1.5 w-10 rounded-full bg-white/30"></div>
+                          <div class="h-6 rounded bg-[#16181d] border border-white/10"></div>
+                        </div>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <div class="flex w-full bg-[#f6f5f2]">
+                        <div class="w-7 bg-[#efede8] border-r border-black/10 p-1.5 space-y-1">
+                          <div class="h-1.5 w-full rounded-full bg-black/25"></div>
+                          <div class="h-1 w-3 rounded-full bg-black/12"></div>
+                          <div class="h-1 w-4 rounded-full bg-black/12"></div>
+                        </div>
+                        <div class="flex-1 p-2 space-y-1.5">
+                          <div class="h-1.5 w-10 rounded-full bg-black/25"></div>
+                          <div class="h-6 rounded bg-white border border-black/10"></div>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2 px-0.5">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-slate-100">{{ option.label }}</p>
+                      <p class="text-[11px] text-slate-400">{{ option.hint }}</p>
+                    </div>
+                    <span
+                      v-if="prefs.theme === option.value"
+                      class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[var(--aureon-accent)] text-[var(--aureon-accent-fg)]"
+                    >
+                      <AppIcon name="check" class="h-3 w-3" />
+                    </span>
                   </div>
                 </button>
               </div>
@@ -504,10 +552,7 @@ onBeforeUnmount(() => {
                 Used for primary actions, active toggles, and highlights.
               </p>
 
-              <div
-                data-testid="pref-accent"
-                class="mt-3 flex flex-wrap gap-2"
-              >
+              <div data-testid="pref-accent" class="mt-3 flex flex-wrap gap-2">
                 <button
                   v-for="option in ACCENT_OPTIONS"
                   :key="option.key"
@@ -517,15 +562,22 @@ onBeforeUnmount(() => {
                   class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all"
                   :class="
                     prefs.accent === option.key
-                      ? 'border-sky-500 bg-slate-800 text-slate-100 ring-1 ring-sky-500/40'
-                      : 'border-slate-800 bg-slate-950/50 text-slate-300 hover:border-slate-700'
+                      ? 'border-[var(--aureon-accent)] bg-[var(--aureon-surface-2)] text-slate-100 ring-1 ring-[var(--aureon-accent)]/40'
+                      : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)]/60 text-slate-300 hover:bg-[var(--aureon-surface-2)]'
                   "
                   @click="updatePref('accent', option.key)"
                 >
                   <span
-                    class="h-3 w-3 rounded-full"
+                    class="grid h-3.5 w-3.5 place-items-center rounded-full shadow-inner"
                     :style="{ backgroundColor: option.base }"
-                  ></span>
+                  >
+                    <AppIcon
+                      v-if="prefs.accent === option.key"
+                      name="check"
+                      class="h-2.5 w-2.5"
+                      :style="{ color: option.fg }"
+                    />
+                  </span>
                   <span>{{ option.label }}</span>
                 </button>
               </div>
@@ -541,7 +593,7 @@ onBeforeUnmount(() => {
               </div>
               <div
                 data-testid="pref-density"
-                class="inline-flex rounded-lg border border-slate-800 bg-slate-950/70 p-0.5"
+                class="inline-flex rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-0)] p-0.5"
               >
                 <button
                   v-for="option in DENSITY_OPTIONS"
@@ -553,8 +605,8 @@ onBeforeUnmount(() => {
                   class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                   :class="
                     prefs.density === option.value
-                      ? 'bg-sky-500 text-slate-950'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--aureon-accent)] text-[var(--aureon-accent-fg)]'
+                      : 'text-slate-400 hover:text-slate-100'
                   "
                   @click="updatePref('density', option.value)"
                 >
@@ -585,9 +637,9 @@ onBeforeUnmount(() => {
         <section
           id="settings-shortcuts"
           data-testid="settings-section-shortcuts"
-          class="rounded-xl border border-slate-800 bg-slate-900/50"
+          class="aureon-card overflow-hidden"
         >
-          <div class="border-b border-slate-800/80 px-5 py-3.5">
+          <div class="border-b border-[var(--aureon-border)] px-5 py-4">
             <h2 class="text-sm font-semibold text-slate-100">Shortcuts</h2>
             <p class="mt-0.5 text-xs text-slate-400">
               Open the Quick Launcher from anywhere on Windows.
@@ -602,14 +654,14 @@ onBeforeUnmount(() => {
                   <span
                     v-if="shortcutOk"
                     data-testid="shortcut-status-active"
-                    class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300"
+                    class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-medium text-emerald-300"
                   >
                     Active
                   </span>
                   <span
                     v-else
                     data-testid="shortcut-status-conflict"
-                    class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300"
+                    class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-300"
                   >
                     Conflict
                   </span>
@@ -621,31 +673,23 @@ onBeforeUnmount(() => {
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
-                <!-- Live recorder box -->
                 <div
                   v-if="recording"
                   ref="recorderEl"
                   tabindex="0"
                   data-testid="shortcut-recorder"
-                  class="flex items-center gap-2 rounded-lg border border-sky-500 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-slate-100 outline-none ring-2 ring-sky-500/30"
+                  class="flex items-center gap-2 rounded-lg border border-[var(--aureon-accent)] bg-[var(--aureon-accent-soft)] px-3 py-1.5 text-xs font-medium text-slate-100 outline-none ring-2 ring-[var(--aureon-accent)]/30"
                   @keydown="onRecorderKeydown"
                   @blur="cancelRecording"
                 >
-                  <span class="h-2 w-2 animate-pulse rounded-full bg-sky-400"></span>
+                  <span class="h-2 w-2 animate-pulse rounded-full bg-[var(--aureon-accent)]"></span>
                   <span>Press keys… (Esc to cancel)</span>
                 </div>
 
-                <!-- Current keycaps -->
-                <div
-                  v-else
-                  data-testid="shortcut-current"
-                  class="flex items-center gap-1"
-                >
+                <div v-else data-testid="shortcut-current" class="flex items-center gap-1">
                   <template v-for="(part, idx) in shortcutParts" :key="`${part}-${idx}`">
                     <span v-if="idx > 0" class="text-xs text-slate-500">+</span>
-                    <kbd
-                      class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-xs font-medium text-slate-200"
-                    >
+                    <kbd class="aureon-kbd px-2 py-1 font-mono text-xs text-slate-100">
                       {{ part }}
                     </kbd>
                   </template>
@@ -656,7 +700,7 @@ onBeforeUnmount(() => {
                   type="button"
                   data-testid="shortcut-change-btn"
                   :disabled="savingShortcut"
-                  class="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800 disabled:opacity-50"
+                  class="aureon-btn-secondary px-3 py-1.5 text-xs"
                   @click="startRecording"
                 >
                   Change
@@ -665,7 +709,7 @@ onBeforeUnmount(() => {
                   v-else
                   type="button"
                   data-testid="shortcut-cancel-btn"
-                  class="rounded-md border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+                  class="aureon-btn-secondary px-3 py-1.5 text-xs"
                   @click="cancelRecording"
                 >
                   Cancel
@@ -676,7 +720,7 @@ onBeforeUnmount(() => {
                   type="button"
                   data-testid="shortcut-reset-btn"
                   :disabled="savingShortcut"
-                  class="rounded-md px-2.5 py-1.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                  class="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
                   @click="resetShortcut"
                 >
                   Reset
@@ -684,11 +728,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <p
-              v-if="shortcutHint"
-              data-testid="shortcut-hint"
-              class="text-xs text-amber-300"
-            >
+            <p v-if="shortcutHint" data-testid="shortcut-hint" class="text-xs text-amber-300">
               {{ shortcutHint }}
             </p>
 
@@ -709,7 +749,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 data-testid="shortcut-conflict-retry"
-                class="shrink-0 rounded border border-amber-500/40 px-2.5 py-1 text-[11px] font-medium hover:bg-amber-500/15"
+                class="shrink-0 rounded-md border border-amber-500/40 px-2.5 py-1 text-[11px] font-medium hover:bg-amber-500/15"
                 @click="applyShortcut(failedAccelerator ?? prefs.globalShortcut)"
               >
                 Retry
@@ -722,41 +762,38 @@ onBeforeUnmount(() => {
         <section
           id="settings-launch"
           data-testid="settings-section-launch"
-          class="rounded-xl border border-slate-800 bg-slate-900/50"
+          class="aureon-card overflow-hidden"
         >
-          <div class="border-b border-slate-800/80 px-5 py-3.5">
+          <div class="border-b border-[var(--aureon-border)] px-5 py-4">
             <h2 class="text-sm font-semibold text-slate-100">Launch behaviour</h2>
             <p class="mt-0.5 text-xs text-slate-400">
               Defaults used when you launch a Workspace.
             </p>
           </div>
 
-          <div class="divide-y divide-slate-800/80 px-5">
+          <div class="divide-y divide-[var(--aureon-border)] px-5">
             <div class="py-4">
               <p class="text-sm font-medium text-slate-100">Default launch mode</p>
               <p class="mt-0.5 text-xs text-slate-400">
                 You can still switch modes for an individual Launch on the Workspace screen.
               </p>
 
-              <div
-                data-testid="pref-defaultLaunchMode"
-                class="mt-3 grid gap-2.5 sm:grid-cols-2"
-              >
+              <div data-testid="pref-defaultLaunchMode" class="mt-3 grid gap-2.5 sm:grid-cols-2">
                 <button
                   v-for="option in LAUNCH_MODE_OPTIONS"
                   :key="option.value"
                   type="button"
                   :data-testid="`pref-defaultLaunchMode-${option.value}`"
                   :aria-pressed="prefs.defaultLaunchMode === option.value"
-                  class="rounded-lg border px-3.5 py-2.5 text-left transition-all"
+                  class="rounded-xl border px-3.5 py-3 text-left transition-all"
                   :class="
                     prefs.defaultLaunchMode === option.value
-                      ? 'border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/40'
-                      : 'border-slate-800 bg-slate-950/50 hover:border-slate-700'
+                      ? 'border-[var(--aureon-accent)] bg-[var(--aureon-accent-soft)] ring-1 ring-[var(--aureon-accent)]/40'
+                      : 'border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)]/60 hover:bg-[var(--aureon-surface-2)]'
                   "
                   @click="updatePref('defaultLaunchMode', option.value)"
                 >
-                  <p class="text-sm font-medium text-slate-100">{{ option.label }}</p>
+                  <p class="text-sm font-semibold text-slate-100">{{ option.label }}</p>
                   <p class="mt-0.5 text-xs text-slate-400">{{ option.hint }}</p>
                 </button>
               </div>
@@ -772,7 +809,7 @@ onBeforeUnmount(() => {
               </div>
               <span
                 data-testid="command-approval-readonly"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-700 bg-slate-950/70 px-2.5 py-1 text-xs font-medium text-slate-300"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)]/70 px-3 py-1.5 text-xs font-medium text-slate-300"
               >
                 <AppIcon name="lock" class="h-3.5 w-3.5 text-slate-400" />
                 Always ask
@@ -785,9 +822,9 @@ onBeforeUnmount(() => {
         <section
           id="settings-storage"
           data-testid="settings-section-storage"
-          class="rounded-xl border border-slate-800 bg-slate-900/50"
+          class="aureon-card overflow-hidden"
         >
-          <div class="border-b border-slate-800/80 px-5 py-3.5">
+          <div class="border-b border-[var(--aureon-border)] px-5 py-4">
             <h2 class="text-sm font-semibold text-slate-100">Storage</h2>
             <p class="mt-0.5 text-xs text-slate-400">
               All workspaces, notes, and sessions stay local on this machine.
@@ -795,22 +832,21 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="space-y-4 px-5 py-4">
-            <!-- Data folder -->
             <div>
-              <p class="text-xs font-medium uppercase tracking-wider text-slate-500">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                 Data folder
               </p>
-              <div class="mt-1.5 flex flex-wrap items-center gap-2">
+              <div class="mt-2 flex flex-wrap items-center gap-2">
                 <code
                   data-testid="storage-data-dir"
-                  class="min-w-0 flex-1 truncate rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 font-mono text-xs text-slate-200"
+                  class="min-w-0 flex-1 truncate rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)] px-3 py-2 font-mono text-xs text-slate-200"
                 >
                   {{ appInfo?.dataDir ?? 'Loading…' }}
                 </code>
                 <button
                   type="button"
                   data-testid="storage-copy-path"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800"
+                  class="aureon-btn-secondary px-3 py-2 text-xs"
                   @click="copyDataPath"
                 >
                   <AppIcon :name="copiedPath ? 'check' : 'copy'" class="h-3.5 w-3.5" />
@@ -820,7 +856,7 @@ onBeforeUnmount(() => {
                   type="button"
                   data-testid="storage-open-folder"
                   :disabled="openingFolder"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800 disabled:opacity-50"
+                  class="aureon-btn-secondary px-3 py-2 text-xs"
                   @click="openDataFolder"
                 >
                   <AppIcon name="folder" class="h-3.5 w-3.5" />
@@ -829,14 +865,13 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <!-- Counts + Backup action -->
-            <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800/80 pt-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--aureon-border)] pt-4">
               <div class="flex flex-wrap items-center gap-4 text-xs text-slate-400">
                 <div class="flex items-center gap-1.5">
                   <span class="text-slate-500">Saved sessions:</span>
                   <span
                     data-testid="storage-session-count"
-                    class="rounded-md bg-slate-800 px-2 py-0.5 font-medium text-slate-100"
+                    class="rounded-md bg-[var(--aureon-surface-2)] px-2 py-0.5 font-semibold tabular-nums text-slate-100 ring-1 ring-inset ring-[var(--aureon-border)]"
                   >
                     {{ sessionCount ?? '—' }}
                   </span>
@@ -845,7 +880,7 @@ onBeforeUnmount(() => {
                   <span class="text-slate-500">Workspaces:</span>
                   <span
                     data-testid="storage-workspace-count"
-                    class="rounded-md bg-slate-800 px-2 py-0.5 font-medium text-slate-100"
+                    class="rounded-md bg-[var(--aureon-surface-2)] px-2 py-0.5 font-semibold tabular-nums text-slate-100 ring-1 ring-inset ring-[var(--aureon-border)]"
                   >
                     {{ workspaceCount ?? '—' }}
                   </span>
@@ -856,7 +891,7 @@ onBeforeUnmount(() => {
                 type="button"
                 data-testid="storage-backup-btn"
                 :disabled="backingUp"
-                class="rounded-md bg-sky-500 px-3.5 py-1.5 text-xs font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                class="aureon-btn-primary px-3.5 py-1.5 text-xs"
                 @click="backupNow"
               >
                 {{ backingUp ? 'Backing up…' : 'Back up database now' }}
@@ -888,16 +923,20 @@ onBeforeUnmount(() => {
         <section
           id="settings-about"
           data-testid="settings-section-about"
-          class="rounded-xl border border-slate-800 bg-slate-900/50"
+          class="aureon-card overflow-hidden"
         >
-          <div class="flex items-center gap-3.5 border-b border-slate-800/80 px-5 py-4">
-            <img :src="logoUrl" alt="" class="h-10 w-10 shrink-0 object-contain" />
+          <div class="flex items-center gap-4 border-b border-[var(--aureon-border)] px-5 py-4">
+            <div class="grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-2)] shadow-[var(--aureon-highlight)]">
+              <BrandMark size="lg" />
+            </div>
             <div>
               <div class="flex items-center gap-2">
-                <h2 class="text-base font-semibold text-slate-100">{{ APP_NAME }}</h2>
+                <h2 class="text-base font-semibold tracking-[-0.015em] text-slate-100">
+                  {{ APP_NAME }}
+                </h2>
                 <span
                   data-testid="about-version"
-                  class="rounded-full border border-slate-700 bg-slate-950/70 px-2 py-0.5 font-mono text-[11px] text-slate-300"
+                  class="rounded-full border border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)] px-2 py-0.5 font-mono text-[11px] text-slate-300"
                 >
                   v{{ appInfo?.version ?? '0.1.0' }}
                 </span>
@@ -910,27 +949,27 @@ onBeforeUnmount(() => {
 
           <div class="space-y-4 px-5 py-4">
             <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2">
+              <div class="rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/70 px-3 py-2.5">
                 <dt class="text-[11px] text-slate-500">Electron</dt>
-                <dd data-testid="about-electron" class="mt-0.5 font-mono text-xs text-slate-200">
+                <dd data-testid="about-electron" class="mt-0.5 font-mono text-xs tabular-nums text-slate-200">
                   {{ appInfo?.electron || '—' }}
                 </dd>
               </div>
-              <div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2">
+              <div class="rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/70 px-3 py-2.5">
                 <dt class="text-[11px] text-slate-500">Chrome</dt>
-                <dd data-testid="about-chrome" class="mt-0.5 font-mono text-xs text-slate-200">
+                <dd data-testid="about-chrome" class="mt-0.5 font-mono text-xs tabular-nums text-slate-200">
                   {{ appInfo?.chrome || '—' }}
                 </dd>
               </div>
-              <div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2">
+              <div class="rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/70 px-3 py-2.5">
                 <dt class="text-[11px] text-slate-500">Node</dt>
-                <dd data-testid="about-node" class="mt-0.5 font-mono text-xs text-slate-200">
+                <dd data-testid="about-node" class="mt-0.5 font-mono text-xs tabular-nums text-slate-200">
                   {{ appInfo?.node || '—' }}
                 </dd>
               </div>
-              <div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-3 py-2">
+              <div class="rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-bg)]/70 px-3 py-2.5">
                 <dt class="text-[11px] text-slate-500">SQLite</dt>
-                <dd data-testid="about-sqlite" class="mt-0.5 font-mono text-xs text-slate-200">
+                <dd data-testid="about-sqlite" class="mt-0.5 font-mono text-xs tabular-nums text-slate-200">
                   {{ appInfo?.sqlite || '—' }}
                 </dd>
               </div>
