@@ -15,7 +15,7 @@ import {
   formatItemConfigurationSummary,
   ITEM_TYPE_ICON,
   ITEM_TYPE_LABEL
-} from '../services/sessionView'
+} from '../services/itemView'
 import AppIcon from './AppIcon.vue'
 import CommandApprovalDialog from './CommandApprovalDialog.vue'
 

@@ -3,11 +3,14 @@
  * Workspace detail: one header and five tabs.
  *
  *   Overview      description, Launch button + result, the Running panel, item
- *                 counts, the Notes panel and the last-sessions placeholder
+ *                 counts, the Notes panel and the last three Sessions
  *   Applications  Application items with their editor
  *   Resources     Folder and Website items with their editors
  *   Commands      Command items with their editor
- *   Sessions      placeholder until P10
+ *   Sessions      this Workspace's saved Sessions
+ *
+ * "Save session" in the header saves any unsaved Note first, then opens the
+ * Save session dialog.
  *
  * Every item row comes from ItemRow. A path that is not on disk is a warning
  * from items:validate: the row shows a badge and a "Fix path" button that
@@ -66,7 +69,7 @@ const savingSession = ref(false)
 const sessionMenuFor = ref<string | null>(null)
 const renameSessionTarget = ref<SessionSummary | null>(null)
 const deleteSessionTarget = ref<SessionSummary | null>(null)
-const notesPanelRef = ref<{ flush: () => Promise<void> } | null>(null)
+const notesPanelRef = ref<{ commitAndFlush: () => Promise<void> } | null>(null)
 
 const toast = ref<{ kind: 'success' | 'error'; text: string; sessionId?: string } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
@@ -280,7 +283,7 @@ function onNoteSaved(note: Note): void {
 async function openSaveSession(): Promise<void> {
   if (workspace.value === null) return
   sessionMenuFor.value = null
-  await notesPanelRef.value?.flush()
+  await notesPanelRef.value?.commitAndFlush()
   savingSession.value = true
 }
 
@@ -577,7 +580,7 @@ watch(
 
             <div v-if="workspaceSessions.length === 0" class="mt-2.5 space-y-2.5">
               <p class="text-xs leading-relaxed text-slate-500">
-                No sessions saved for this workspace yet. Save a snapshot to freeze your current
+                No sessions saved for this workspace yet. Save a session to keep the current
                 items and note.
               </p>
               <button
@@ -800,7 +803,7 @@ watch(
           <div>
             <h3 class="text-sm font-medium text-slate-200">Sessions</h3>
             <p class="text-xs text-slate-500">
-              Saved snapshots of this workspace's items and note. Editing the workspace never
+              Saved sessions of this workspace's items and note. Editing the workspace never
               changes a saved session.
             </p>
           </div>
@@ -895,7 +898,7 @@ watch(
       <ConfirmDialog
         v-if="deleteSessionTarget !== null"
         title="Delete session"
-        :message="`Delete saved session “${deleteSessionTarget.name}”? Its workspace will not be changed, only this saved snapshot is removed.`"
+        :message="`Delete saved session “${deleteSessionTarget.name}”? Its workspace will not be changed. Only this saved session is removed.`"
         confirm-label="Delete session"
         @confirm="confirmSessionDelete"
         @cancel="deleteSessionTarget = null"

@@ -7,9 +7,10 @@
  * of the items and Note that will be frozen into this Session.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import type { Session, WorkspaceDetail } from '@shared/types'
+import type { ItemType, Session, WorkspaceDetail } from '@shared/types'
 import { api, describeError } from '../services/api'
 import { excerpt, itemCountLabel } from '../services/format'
+import { ITEM_TYPE_ICON, ITEM_TYPE_PLURAL } from '../services/itemView'
 import {
   countSnapshotBreakdown,
   suggestSessionName,
@@ -66,35 +67,20 @@ const noteSummary = computed(() => {
   return `Note: ${excerpt(note.content, 68)}`
 })
 
-const kindChips = computed(() => {
-  const b = breakdown.value
-  const chips: Array<{ label: string; icon: string }> = []
-  if (b.applications > 0) {
-    chips.push({
-      label: b.applications === 1 ? '1 application' : `${b.applications} applications`,
-      icon: 'app-window'
-    })
-  }
-  if (b.folders > 0) {
-    chips.push({
-      label: b.folders === 1 ? '1 folder' : `${b.folders} folders`,
-      icon: 'folder'
-    })
-  }
-  if (b.websites > 0) {
-    chips.push({
-      label: b.websites === 1 ? '1 website' : `${b.websites} websites`,
-      icon: 'globe'
-    })
-  }
-  if (b.commands > 0) {
-    chips.push({
-      label: b.commands === 1 ? '1 command' : `${b.commands} commands`,
-      icon: 'terminal'
-    })
-  }
-  return chips
-})
+const KIND_COUNTS: Array<[ItemType, 'applications' | 'folders' | 'websites' | 'commands']> = [
+  ['application', 'applications'],
+  ['folder', 'folders'],
+  ['website', 'websites'],
+  ['command', 'commands']
+]
+
+const kindChips = computed(() =>
+  KIND_COUNTS.filter(([, key]) => breakdown.value[key] > 0).map(([kind, key]) => {
+    const count = breakdown.value[key]
+    const [singular, plural] = ITEM_TYPE_PLURAL[kind]
+    return { label: `${count} ${count === 1 ? singular : plural}`, icon: ITEM_TYPE_ICON[kind] }
+  })
+)
 
 function pickSuggestion(value: string): void {
   form.name = value
@@ -176,7 +162,7 @@ onBeforeUnmount(() => {
             Save session
           </h2>
           <p class="truncate text-xs text-slate-400">
-            Freezes a snapshot of {{ workspace.name }} as it stands right now.
+            Saves the items and note of {{ workspace.name }} as they are right now.
           </p>
         </div>
       </header>
@@ -237,7 +223,7 @@ onBeforeUnmount(() => {
           <div class="flex items-center justify-between gap-2 text-xs">
             <span class="flex items-center gap-1.5 font-medium text-slate-300">
               <AppIcon name="lock" class="h-3.5 w-3.5 text-sky-400" />
-              Frozen snapshot
+              What this session will keep
             </span>
             <span class="text-slate-400">
               {{ itemCountLabel(breakdown.total) }}

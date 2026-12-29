@@ -1,24 +1,16 @@
 /**
- * Pure presentation helpers for Sessions and frozen items: suggested names,
- * item target summaries, capability lines, snapshot breakdown counts, and
- * workspace grouping.
+ * Presentation helpers for Sessions. They suggest Session names, say what
+ * Restore will do with each frozen item, count the frozen items by kind, and
+ * group Sessions by Workspace.
  */
-import type { ItemConfiguration, ItemType, SessionSummary, SnapshotItem, Workspace } from '@shared/types'
+import type { SessionSummary, SnapshotItem, Workspace } from '@shared/types'
+import { excerpt, formatTime } from './format'
+import { formatItemConfigurationSummary, ITEM_TYPE_ICON, ITEM_TYPE_LABEL } from './itemView'
 
-export const ITEM_TYPE_LABEL: Record<ItemType, string> = {
-  application: 'Application',
-  folder: 'Folder',
-  website: 'Website',
-  command: 'Command'
-}
-
-export const ITEM_TYPE_ICON: Record<ItemType, string> = {
-  application: 'app-window',
-  folder: 'folder',
-  website: 'globe',
-  command: 'terminal'
-}
-
+/**
+ * Fixed English month names, so the suggested name reads "27 Dec" on every
+ * machine, as the plan asks, whatever the system locale is.
+ */
 const SHORT_MONTHS = [
   'Jan',
   'Feb',
@@ -34,92 +26,47 @@ const SHORT_MONTHS = [
   'Dec'
 ] as const
 
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
+/** The longest name sessions:create accepts. */
+const MAX_SESSION_NAME = 120
 
 function formatDayMonth(date: Date): string {
-  const day = date.getDate()
   const month = SHORT_MONTHS[date.getMonth()] ?? 'Jan'
-  return `${day} ${month}`
+  return `${date.getDate()} ${month}`
 }
 
-function formatHoursMinutes(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, '0')
-  const mm = String(date.getMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
-}
-
-function clampName(text: string, max = 120): string {
-  if (text.length <= max) return text
-  return `${text.slice(0, max - 1).trimEnd()}…`
+function workspaceLabel(workspaceName: string): string {
+  return workspaceName.trim() || 'Workspace'
 }
 
 /** Default suggested name: "<Workspace> — <d MMM>" (for example, "Development — 27 Dec"). */
 export function suggestSessionName(workspaceName: string, now: Date = new Date()): string {
-  const base = workspaceName.trim() || 'Workspace'
-  return clampName(`${base} — ${formatDayMonth(now)}`)
+  return excerpt(`${workspaceLabel(workspaceName)} — ${formatDayMonth(now)}`, MAX_SESSION_NAME)
 }
 
 /**
- * Quick-pick session name suggestions:
- * 1. "<Workspace> — <d MMM>" (default)
- * 2. "<Workspace> — <Current objective>" (when the workspace has a non-empty objective)
- * 3. "<Workspace> — <d MMM>, <HH:MM>" (helpful when saving multiple sessions on one day)
+ * Quick-pick Session names, default first:
+ * 1. "<Workspace> — <d MMM>"
+ * 2. "<Workspace> — <Current objective>", when the Note has an objective
+ * 3. "<Workspace> — <d MMM>, <HH:MM>", useful for several Sessions in one day
  */
 export function suggestSessionNames(
   workspaceName: string,
   currentObjective = '',
   now: Date = new Date()
 ): string[] {
-  const base = workspaceName.trim() || 'Workspace'
+  const base = workspaceLabel(workspaceName)
   const dayMonth = formatDayMonth(now)
-  const candidates: string[] = [clampName(`${base} — ${dayMonth}`)]
+  const candidates: string[] = [suggestSessionName(workspaceName, now)]
 
-  const cleanObjective = currentObjective.replace(/\s+/g, ' ').trim()
-  if (cleanObjective !== '') {
-    const shortObjective =
-      cleanObjective.length > 56 ? `${cleanObjective.slice(0, 55).trimEnd()}…` : cleanObjective
-    candidates.push(clampName(`${base} — ${shortObjective}`))
+  const objective = excerpt(currentObjective, 56)
+  if (objective !== '') {
+    candidates.push(excerpt(`${base} — ${objective}`, MAX_SESSION_NAME))
   }
 
-  candidates.push(clampName(`${base} — ${dayMonth}, ${formatHoursMinutes(now)}`))
+  candidates.push(
+    excerpt(`${base} — ${dayMonth}, ${formatTime(now.toISOString())}`, MAX_SESSION_NAME)
+  )
   return Array.from(new Set(candidates))
-}
-
-/** Formats one item's configuration into a concise, scannable summary line. */
-export function formatItemConfigurationSummary(
-  itemType: ItemType,
-  configuration: ItemConfiguration
-): string {
-  switch (itemType) {
-    case 'application': {
-      const exePath = asText(configuration.exePath)
-      const args = Array.isArray(configuration.args) ? configuration.args.map(String) : []
-      const delay = typeof configuration.delayMs === 'number' ? configuration.delayMs : 0
-      const line = [exePath, ...args].filter((part) => part !== '').join(' ')
-      return delay > 0 ? `${line} · ${delay} ms delay` : line
-    }
-    case 'folder': {
-      const path = asText(configuration.path)
-      const description = asText(configuration.description)
-      return description === '' ? path : `${path} — ${description}`
-    }
-    case 'website': {
-      const url = asText(configuration.url)
-      const browser = asText(configuration.browser)
-      return browser === '' || browser === 'default' ? url : `${url} · ${browser}`
-    }
-    case 'command': {
-      const shell = asText(configuration.shell)
-      const script = asText(configuration.script)
-      const approvalLabel = configuration.autoRun === true ? 'always allowed' : 'asks first'
-      const lifeLabel = configuration.keepRunning === true ? 'keeps running' : 'ends with Aureon'
-      const timeout =
-        typeof configuration.timeoutMs === 'number' ? ` · ${configuration.timeoutMs} ms timeout` : ''
-      return `${shell}: ${script} · ${approvalLabel} · ${lifeLabel}${timeout}`
-    }
-  }
 }
 
 export type CapabilityTone = 'ready' | 'ask' | 'disabled'
@@ -132,7 +79,7 @@ export interface SnapshotItemView {
   capabilityTone: CapabilityTone
 }
 
-/** Describes a frozen SnapshotItem and what Restore will do with it. */
+/** Describes a frozen item and what Restore will do with it. */
 export function describeSnapshotItem(item: SnapshotItem): SnapshotItemView {
   const typeLabel = ITEM_TYPE_LABEL[item.itemType]
   const typeIcon = ITEM_TYPE_ICON[item.itemType]
@@ -159,16 +106,10 @@ export function describeSnapshotItem(item: SnapshotItem): SnapshotItemView {
     }
   }
 
-  return {
-    typeLabel,
-    typeIcon,
-    summary,
-    capability: 'Reopens',
-    capabilityTone: 'ready'
-  }
+  return { typeLabel, typeIcon, summary, capability: 'Reopens', capabilityTone: 'ready' }
 }
 
-/** Returns a new copy of frozen snapshot items ordered by sortOrder ascending. */
+/** A copy of the frozen items in their saved order. */
 export function sortSnapshotItems(items: readonly SnapshotItem[]): SnapshotItem[] {
   return [...items].sort((a, b) => a.sortOrder - b.sortOrder)
 }
@@ -185,6 +126,13 @@ export interface SnapshotBreakdown {
   websites: number
   commands: number
 }
+
+const KIND_KEY = {
+  application: 'applications',
+  folder: 'folders',
+  website: 'websites',
+  command: 'commands'
+} as const
 
 export function countSnapshotBreakdown(
   items: ReadonlyArray<Pick<SnapshotItem, 'itemType' | 'enabled' | 'configuration'>>
@@ -203,10 +151,7 @@ export function countSnapshotBreakdown(
   }
 
   for (const item of items) {
-    if (item.itemType === 'application') result.applications += 1
-    else if (item.itemType === 'folder') result.folders += 1
-    else if (item.itemType === 'website') result.websites += 1
-    else if (item.itemType === 'command') result.commands += 1
+    result[KIND_KEY[item.itemType]] += 1
 
     if (!item.enabled) {
       result.disabled += 1
@@ -225,6 +170,21 @@ export function countSnapshotBreakdown(
   return result
 }
 
+/** How a Workspace is shown next to its Sessions, with safe fallbacks. */
+export interface WorkspaceBadge {
+  name: string
+  icon: string
+  accent: string
+}
+
+export function workspaceBadge(workspace: Workspace | null | undefined): WorkspaceBadge {
+  return {
+    name: workspace?.name ?? 'Unknown workspace',
+    icon: workspace?.icon ?? 'folder',
+    accent: workspace?.accent ?? 'slate'
+  }
+}
+
 export interface SessionWorkspaceGroup {
   workspaceId: string
   workspaceName: string
@@ -241,9 +201,9 @@ function compareSessions(a: SessionSummary, b: SessionSummary): number {
 }
 
 /**
- * Groups Sessions by Workspace. Inside each group, pinned Sessions appear
- * first, then newest first. Groups with a pinned Session come first, then
- * groups ordered by their newest Session, then by Workspace name.
+ * Groups Sessions by Workspace. Inside a group, pinned Sessions come first,
+ * then the newest. Groups that hold a pinned Session come first, then groups
+ * with the newest Session, then by Workspace name.
  */
 export function groupSessionsByWorkspace(
   sessions: readonly SessionSummary[],
@@ -254,25 +214,22 @@ export function groupSessionsByWorkspace(
 
   for (const session of sessions) {
     const bucket = buckets.get(session.workspaceId)
-    if (bucket === undefined) {
-      buckets.set(session.workspaceId, [session])
-    } else {
-      bucket.push(session)
-    }
+    if (bucket === undefined) buckets.set(session.workspaceId, [session])
+    else bucket.push(session)
   }
 
   const groups: SessionWorkspaceGroup[] = []
   for (const [workspaceId, list] of buckets.entries()) {
     const workspace = workspaceById.get(workspaceId)
-    const sorted = [...list].sort(compareSessions)
+    const badge = workspaceBadge(workspace)
     groups.push({
       workspaceId,
-      workspaceName: workspace?.name ?? 'Unknown workspace',
-      icon: workspace?.icon ?? 'folder',
-      accent: workspace?.accent ?? 'slate',
+      workspaceName: badge.name,
+      icon: badge.icon,
+      accent: badge.accent,
       archived: workspace !== undefined && workspace.archivedAt !== null,
       workspaceExists: workspace !== undefined,
-      sessions: sorted
+      sessions: [...list].sort(compareSessions)
     })
   }
 

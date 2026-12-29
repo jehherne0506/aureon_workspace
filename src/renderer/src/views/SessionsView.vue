@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Sessions list (/sessions): every saved Session grouped by Workspace, with
- * search by name or description, workspace filter pills, a Pinned filter,
- * one-click Pin/Unpin, Rename, Delete, and navigation to Session detail.
+ * Sessions list (/sessions). It shows every saved Session, grouped by
+ * Workspace. You can search by name or description, filter by Workspace or by
+ * pinned, and pin, rename, delete or open a Session.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SessionSummary } from '@shared/types'
@@ -11,7 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SessionCard from '../components/SessionCard.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
 import { api, describeError } from '../services/api'
-import { groupSessionsByWorkspace, sessionCountLabel } from '../services/sessionView'
+import { groupSessionsByWorkspace, sessionCountLabel, workspaceBadge } from '../services/sessionView'
 import { useWorkspacesStore } from '../stores/workspaces'
 import { chipStyle } from '../ui/workspaceStyle'
 
@@ -39,16 +39,11 @@ const workspacesWithSessions = computed(() => {
   for (const session of allSessions.value) {
     counts.set(session.workspaceId, (counts.get(session.workspaceId) ?? 0) + 1)
   }
-  return Array.from(counts.entries()).map(([workspaceId, count]) => {
-    const ws = workspacesStore.find(workspaceId)
-    return {
-      id: workspaceId,
-      name: ws?.name ?? 'Unknown workspace',
-      icon: ws?.icon ?? 'folder',
-      accent: ws?.accent ?? 'slate',
-      count
-    }
-  })
+  return Array.from(counts.entries()).map(([workspaceId, count]) => ({
+    id: workspaceId,
+    ...workspaceBadge(workspacesStore.find(workspaceId)),
+    count
+  }))
 })
 
 const filteredSessions = computed<SessionSummary[]>(() => {
@@ -387,7 +382,7 @@ onBeforeUnmount(() => {
     <ConfirmDialog
       v-if="deleteTarget !== null"
       title="Delete session"
-      :message="`Delete saved session “${deleteTarget.name}”? Its workspace will not be changed, only this saved snapshot is removed.`"
+      :message="`Delete saved session “${deleteTarget.name}”? Its workspace will not be changed. Only this saved session is removed.`"
       confirm-label="Delete session"
       @confirm="confirmDelete"
       @cancel="deleteTarget = null"

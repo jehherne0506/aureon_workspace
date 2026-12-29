@@ -185,9 +185,6 @@ async function flush(
   snapshot?: DraftSnapshot
 ): Promise<void> {
   if (props.readonly) return
-  if (snapshot === undefined && newActionText.value.trim() !== '') {
-    addAction()
-  }
   clearDebounce()
   if (snapshot !== undefined) {
     await persist(targetWorkspaceId, snapshot)
@@ -202,7 +199,15 @@ async function flush(
 }
 
 defineExpose({
-  flush: () => flush(activeWorkspaceId)
+  /**
+   * Used before saving a Session: keeps a half-typed next action as a list
+   * item, then writes every pending edit.
+   */
+  commitAndFlush: async (): Promise<void> => {
+    if (props.readonly) return
+    if (newActionText.value.trim() !== '') addAction()
+    await flush(activeWorkspaceId)
+  }
 })
 
 function scheduleSave(): void {

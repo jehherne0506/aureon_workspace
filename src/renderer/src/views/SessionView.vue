@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * Session detail (/sessions/:id): shows the frozen Session name, associated
- * Workspace, saved date, item count, read-only Note, and frozen item list with
- * each item's kind and restoration capability indicator, plus Restore and the
- * More menu (Rename, Pin/Unpin, Delete).
+ * Session detail (/sessions/:id). It shows one saved Session: its name, its
+ * Workspace, when it was saved and how many items it holds. Below that come
+ * the Session's Note (read-only) and its frozen items. Each item says what
+ * Restore will do with it. The header has Restore, Pin and a More menu
+ * (Rename, Pin, Delete).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -17,7 +18,8 @@ import { formatDateTime, formatWhen, itemCountLabel } from '../services/format'
 import {
   countSnapshotBreakdown,
   describeSnapshotItem,
-  sortSnapshotItems
+  sortSnapshotItems,
+  workspaceBadge
 } from '../services/sessionView'
 import { useWorkspacesStore } from '../stores/workspaces'
 import { chipStyle } from '../ui/workspaceStyle'
@@ -41,9 +43,10 @@ const workspace = computed(() => {
   return workspacesStore.find(session.value.workspaceId)
 })
 
-const workspaceName = computed(() => workspace.value?.name ?? 'Unknown workspace')
-const workspaceIcon = computed(() => workspace.value?.icon ?? 'folder')
-const workspaceAccent = computed(() => workspace.value?.accent ?? 'slate')
+const badge = computed(() => workspaceBadge(workspace.value))
+const workspaceName = computed(() => badge.value.name)
+const workspaceIcon = computed(() => badge.value.icon)
+const workspaceAccent = computed(() => badge.value.accent)
 
 const sortedItems = computed(() => sortSnapshotItems(session.value?.items ?? []))
 
@@ -124,9 +127,9 @@ async function confirmDelete(): Promise<void> {
 }
 
 function onRestoreClick(): void {
-  // Restore preview & execution arrive in P11; show a clean notice without throwing.
+  // Restore arrives in the next build step; until then, say so plainly.
   restoreNotice.value =
-    'Restore preview and execution arrive in P11. Your frozen items and note below are ready.'
+    'Restore is not available yet. It is coming in the next update. The items and note below are saved and ready.'
 }
 
 onMounted(() => {
@@ -237,7 +240,7 @@ watch(
             <p data-testid="session-meta" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
               <span class="font-medium text-slate-300">{{ workspaceName }}</span>
               <span>·</span>
-              <span :title="session.createdAt">
+              <span>
                 Saved {{ formatDateTime(session.createdAt) }} ({{ formatWhen(session.createdAt) }})
               </span>
               <span>·</span>
@@ -340,8 +343,8 @@ watch(
       >
         <AppIcon name="lock" class="h-3.5 w-3.5 shrink-0 text-sky-400" />
         <span>
-          Frozen snapshot — later changes to {{ workspaceName }} never edit or remove the items and
-          note stored here.
+          This session is frozen. Later changes to {{ workspaceName }} never edit or remove the
+          items and note saved here.
         </span>
       </div>
 
@@ -363,7 +366,7 @@ watch(
                 Frozen items
               </h2>
               <p class="mt-0.5 text-xs text-slate-400">
-                What this session recorded and how Restore handles each entry.
+                What this session saved, and what Restore will do with each item.
               </p>
             </div>
 
@@ -486,7 +489,7 @@ watch(
       <ConfirmDialog
         v-if="confirmingDelete"
         title="Delete session"
-        :message="`Delete saved session “${session.name}”? Its workspace will not be changed, only this saved snapshot is removed.`"
+        :message="`Delete saved session “${session.name}”? Its workspace will not be changed. Only this saved session is removed.`"
         confirm-label="Delete session"
         @confirm="confirmDelete"
         @cancel="confirmingDelete = false"
