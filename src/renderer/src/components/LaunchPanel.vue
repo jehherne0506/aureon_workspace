@@ -23,7 +23,7 @@ import {
 import { useLaunchStore } from '../stores/launch'
 import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ workspaceId?: string; title?: string }>()
+const props = defineProps<{ workspaceId?: string; sessionId?: string; title?: string }>()
 
 const launch = useLaunchStore()
 
@@ -37,10 +37,12 @@ watch(
   }
 )
 
-const visible = computed(
-  () =>
-    launch.active && (props.workspaceId === undefined || launch.workspaceId === props.workspaceId)
-)
+const visible = computed(() => {
+  if (!launch.active) return false
+  if (props.workspaceId !== undefined) return launch.workspaceId === props.workspaceId
+  if (props.sessionId !== undefined) return launch.sessionId === props.sessionId
+  return true
+})
 
 /** The status word, and a stable key for the chip's colour. */
 const status = computed<{ word: string; key: string }>(() => {

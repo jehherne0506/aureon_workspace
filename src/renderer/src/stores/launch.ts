@@ -16,7 +16,7 @@
  */
 
 import { defineStore } from 'pinia'
-import type { LaunchMode, LaunchProgressEvent, LaunchResult } from '@shared/types'
+import type { LaunchMode, LaunchProgressEvent, LaunchResult, Session } from '@shared/types'
 import { api, describeError } from '../services/api'
 import {
   applyProgress,
@@ -33,8 +33,10 @@ interface PendingLaunch {
 interface LaunchState {
   /** null while the launchId is still on its way back. */
   launchId: string | null
-  /** The workspace this Launch belongs to. */
+  /** The workspace this Launch belongs to, or null for a Session Restore. */
   workspaceId: string | null
+  /** The session this Restore belongs to, or null for a Workspace Launch. */
+  sessionId: string | null
   mode: LaunchMode
   steps: LaunchStepView[]
   running: boolean
@@ -59,6 +61,7 @@ export const useLaunchStore = defineStore('launch', {
   state: (): LaunchState => ({
     launchId: null,
     workspaceId: null,
+    sessionId: null,
     mode: 'sequential',
     steps: [],
     running: false,
@@ -103,6 +106,7 @@ export const useLaunchStore = defineStore('launch', {
 
       this.launchId = null
       this.workspaceId = detail.id
+      this.sessionId = null
       this.mode = mode
       this.steps = draftSteps(detail.items)
       this.result = null
@@ -116,6 +120,39 @@ export const useLaunchStore = defineStore('launch', {
 
       try {
         const started = await api.launch.start({ workspaceId: detail.id, mode })
+        this.claim(started.launchId)
+      } catch (error) {
+        this.running = false
+        this.launchId = null
+        this.pending = {}
+        throw error
+      }
+    },
+
+    /**
+     * Restores one saved Session from its frozen snapshot. Throws if
+     * `launch:restore` rejects; otherwise progress and result arrive through
+     * the same events as a Workspace Launch.
+     */
+    async restore(session: Session, mode: LaunchMode = 'sequential'): Promise<void> {
+      if (this.running) return
+
+      this.launchId = null
+      this.workspaceId = null
+      this.sessionId = session.id
+      this.mode = mode
+      this.steps = draftSteps(session.snapshot.items)
+      this.result = null
+      this.error = ''
+      this.cancelling = false
+      this.stopping = null
+      this.stoppedPids = []
+      this.pending = {}
+      this.startedAtMs = Date.now()
+      this.running = true
+
+      try {
+        const started = await api.launch.restore(session.id)
         this.claim(started.launchId)
       } catch (error) {
         this.running = false

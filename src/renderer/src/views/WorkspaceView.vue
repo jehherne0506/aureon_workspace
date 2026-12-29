@@ -36,6 +36,7 @@ import FolderEditor from '../components/FolderEditor.vue'
 import ItemRow from '../components/ItemRow.vue'
 import LaunchPanel from '../components/LaunchPanel.vue'
 import NotesPanel from '../components/NotesPanel.vue'
+import RestoreDialog from '../components/RestoreDialog.vue'
 import RunningPanel from '../components/RunningPanel.vue'
 import SessionCard from '../components/SessionCard.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
@@ -74,6 +75,7 @@ const recentWorkspaceSessions = computed(() =>
 )
 const savingSession = ref(false)
 const sessionMenuFor = ref<string | null>(null)
+const restoreSessionId = ref<string | null>(null)
 const renameSessionTarget = ref<SessionSummary | null>(null)
 const deleteSessionTarget = ref<SessionSummary | null>(null)
 const notesPanelRef = ref<{ commitAndFlush: () => Promise<void> } | null>(null)
@@ -853,6 +855,7 @@ watch(
             @toggle-menu="toggleSessionMenu(session.id)"
             @close-menu="closeSessionMenu"
             @toggle-pin="toggleSessionPin(session)"
+            @restore="sessionMenuFor = null; restoreSessionId = session.id"
             @rename="openSessionRename(session)"
             @delete="askSessionDelete(session)"
           />
@@ -920,6 +923,13 @@ watch(
         confirm-label="Delete session"
         @confirm="confirmSessionDelete"
         @cancel="deleteSessionTarget = null"
+      />
+
+      <RestoreDialog
+        v-if="restoreSessionId !== null"
+        :session-id="restoreSessionId"
+        show-view-session-link
+        @close="restoreSessionId = null"
       />
     </template>
 

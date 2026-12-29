@@ -10,7 +10,7 @@
  * and the words the panel shows. They never touch the bridge or Vue state.
  */
 
-import { orderPlan } from '@shared/plan'
+import { orderPlan, type PlanCandidate } from '@shared/plan'
 import type {
   CommandApprovalRequest,
   ItemType,
@@ -19,8 +19,7 @@ import type {
   LaunchResult,
   LaunchStatus,
   StepError,
-  StepState,
-  WorkspaceItem
+  StepState
 } from '@shared/types'
 
 /** One row of the Launch panel: a step and where it is right now. */
@@ -52,10 +51,13 @@ function emptyStep(index: number, name: string, itemType: ItemType | null): Laun
 }
 
 /**
- * The steps a Launch of these items will run, all pending: the enabled items
- * in plan order (Commands last), the same order `buildPlan` gives the engine.
+ * The steps a Launch or Restore of these items will run, all pending: the
+ * enabled items in plan order (Commands last), the same order `buildPlan`
+ * gives the engine.
  */
-export function draftSteps(items: readonly WorkspaceItem[]): LaunchStepView[] {
+export function draftSteps(
+  items: readonly (PlanCandidate & { name: string })[]
+): LaunchStepView[] {
   return orderPlan(items).map((item, index) => emptyStep(index, item.name, item.itemType))
 }
 
