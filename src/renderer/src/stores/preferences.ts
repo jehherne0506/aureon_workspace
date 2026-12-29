@@ -99,8 +99,8 @@ export const usePreferencesStore = defineStore('preferences', {
       this.applyAllAppearance()
     },
 
-    /** Saves one preference. `value` is validated by the main process. */
-    async set(key: PreferenceKey, value: unknown): Promise<void> {
+    /** Saves one preference. Returns true on success; rolls back and returns false on failure. */
+    async set(key: PreferenceKey, value: unknown): Promise<boolean> {
       this.values[key] = value
       if (key === 'theme') applyTheme(String(value))
       if (key === 'accent') applyAccent(String(value))
@@ -111,8 +111,10 @@ export const usePreferencesStore = defineStore('preferences', {
         if (key === 'startWithWindows') {
           await this.refresh()
         }
+        return true
       } catch {
         await this.refresh()
+        return false
       }
     }
   }

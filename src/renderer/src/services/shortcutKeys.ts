@@ -100,7 +100,7 @@ export function keyEventToAccelerator(event: KeyLikeEvent): ShortcutCaptureResul
   if (!hasModifier) {
     return {
       kind: 'invalid',
-      message: 'Include at least one modifier key (Ctrl, Alt, or Shift).'
+      message: 'Include at least one modifier key (Ctrl, Alt, Shift, or Win).'
     }
   }
 

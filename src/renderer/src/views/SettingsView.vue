@@ -90,6 +90,7 @@ const recorderEl = ref<HTMLDivElement | null>(null)
 const shortcutOk = ref(true)
 const shortcutHint = ref('')
 const shortcutConflictMessage = ref('')
+const failedAccelerator = ref<string | null>(null)
 const savingShortcut = ref(false)
 let stopConflictEvents: (() => void) | null = null
 
@@ -117,8 +118,13 @@ function flashSaved(label = 'Saved'): void {
 }
 
 async function updatePref(key: PreferenceKey, value: unknown): Promise<void> {
-  await prefs.set(key, value)
-  flashSaved()
+  loadError.value = ''
+  const ok = await prefs.set(key, value)
+  if (ok) {
+    flashSaved()
+  } else {
+    loadError.value = 'Could not save that setting. The previous value was restored.'
+  }
 }
 
 function jumpToSection(id: SectionId): void {
@@ -130,6 +136,7 @@ function jumpToSection(id: SectionId): void {
 async function startRecording(): Promise<void> {
   shortcutHint.value = ''
   shortcutConflictMessage.value = ''
+  failedAccelerator.value = null
   recording.value = true
   await nextTick()
   recorderEl.value?.focus()
@@ -149,14 +156,27 @@ async function applyShortcut(accelerator: string): Promise<void> {
     if (status.ok && !status.conflict) {
       shortcutOk.value = true
       shortcutConflictMessage.value = ''
+      failedAccelerator.value = null
       recording.value = false
       await prefs.refresh()
       flashSaved('Shortcut updated')
     } else {
-      shortcutConflictMessage.value = `Could not register ${formatAcceleratorParts(accelerator).join(' + ')}. Another app may already use it, or the shortcut is not valid.`
+      // Refresh shortcutOk from main so the status pill stays truthful if the
+      // previous working shortcut was restored.
+      try {
+        const info = await api.app.info()
+        appInfo.value = info
+        shortcutOk.value = info.shortcutOk
+      } catch {
+        shortcutOk.value = false
+      }
+      failedAccelerator.value = accelerator
+      const keptNote = shortcutOk.value ? ' Your previous shortcut is still active.' : ''
+      shortcutConflictMessage.value = `Could not use ${formatAcceleratorParts(accelerator).join(' + ')}. Another app may already use it, or the shortcut is not valid.${keptNote}`
       recording.value = false
     }
   } catch (error) {
+    failedAccelerator.value = accelerator
     shortcutConflictMessage.value = describeError(error)
     recording.value = false
   } finally {
@@ -257,12 +277,17 @@ async function load(): Promise<void> {
 onMounted(() => {
   void load()
   stopConflictEvents = api.events.onShortcutConflict((status) => {
-    shortcutOk.value = status.ok
+    // Only overwrite shortcutOk when not mid-applyShortcut (which reconciles
+    // against app:info to stay truthful if the previous shortcut was restored).
+    if (!savingShortcut.value) {
+      shortcutOk.value = status.ok
+    }
     if (status.conflict && shortcutConflictMessage.value === '') {
       shortcutConflictMessage.value =
-        'The global shortcut could not be registered. Another app may already be using it.'
+        'This global shortcut is not available. Another app may already be using it.'
     } else if (status.ok && !status.conflict) {
       shortcutConflictMessage.value = ''
+      failedAccelerator.value = null
     }
   })
 })
@@ -543,7 +568,7 @@ onBeforeUnmount(() => {
               <div class="min-w-0">
                 <p class="text-sm font-medium text-slate-100">Collapse sidebar</p>
                 <p class="mt-0.5 text-xs text-slate-400">
-                  Show icons only in the navigation rail for extra horizontal space.
+                  Show icons only in the sidebar for extra horizontal space.
                 </p>
               </div>
               <ToggleSwitch
@@ -575,7 +600,7 @@ onBeforeUnmount(() => {
                 <div class="flex items-center gap-2">
                   <p class="text-sm font-medium text-slate-100">Quick Launcher shortcut</p>
                   <span
-                    v-if="shortcutOk && !showConflictWarning"
+                    v-if="shortcutOk"
                     data-testid="shortcut-status-active"
                     class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300"
                   >
@@ -685,7 +710,7 @@ onBeforeUnmount(() => {
                 type="button"
                 data-testid="shortcut-conflict-retry"
                 class="shrink-0 rounded border border-amber-500/40 px-2.5 py-1 text-[11px] font-medium hover:bg-amber-500/15"
-                @click="applyShortcut(prefs.globalShortcut)"
+                @click="applyShortcut(failedAccelerator ?? prefs.globalShortcut)"
               >
                 Retry
               </button>
@@ -741,8 +766,8 @@ onBeforeUnmount(() => {
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium text-slate-100">Command approval default</p>
                 <p class="mt-0.5 text-xs text-slate-400">
-                  Every new or edited Command asks before it runs. You can approve individual
-                  commands as Approved commands when prompted.
+                  Every new or edited command asks before it runs. You can mark individual commands
+                  as approved when prompted.
                 </p>
               </div>
               <span
