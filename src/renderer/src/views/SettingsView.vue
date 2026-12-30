@@ -409,6 +409,14 @@ onBeforeUnmount(() => {
                 <p class="mt-0.5 text-xs text-slate-400">
                   Show a confirmation dialog before quitting {{ APP_NAME }}.
                 </p>
+                <p
+                  v-if="prefs.closeToTray"
+                  data-testid="pref-confirmOnExit-tray-hint"
+                  class="mt-1 text-xs text-amber-300"
+                >
+                  Close to system tray is on, so closing the window only hides it. This dialog
+                  appears when you exit from the system tray.
+                </p>
               </div>
               <ToggleSwitch
                 data-testid="pref-confirmOnExit"
