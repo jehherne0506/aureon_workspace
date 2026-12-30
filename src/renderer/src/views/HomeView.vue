@@ -11,6 +11,7 @@ import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
 import NotesPanel from '../components/NotesPanel.vue'
 import RestoreDialog from '../components/RestoreDialog.vue'
+import WorkspaceBadge from '../components/WorkspaceBadge.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
 import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
@@ -18,7 +19,6 @@ import { preferredLaunchMode } from '../services/launchView'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
 
 const router = useRouter()
 const store = useWorkspacesStore()
@@ -126,11 +126,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-10">
+  <div class="space-y-12">
     <p
       v-if="error"
       data-testid="home-error"
-      class="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
+      class="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
     >
       {{ error }}
     </p>
@@ -139,55 +139,49 @@ onMounted(() => {
     <section
       v-if="isEmpty"
       data-testid="home-empty-state"
-      class="aureon-hero-card px-8 py-16 text-center"
+      class="aureon-hero-card mx-auto max-w-2xl px-8 py-14 sm:px-12"
     >
-      <div class="mx-auto grid h-24 w-24 place-items-center rounded-3xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_40px_-14px_var(--aureon-accent-glow)]">
-        <img
-          :src="logoUrl"
-          alt=""
-          class="h-14 w-14 object-contain drop-shadow-[0_6px_18px_rgba(123,147,201,0.35)]"
-        />
-      </div>
-      <p class="mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--aureon-accent-ink)]">
-        Welcome to Aureon
-      </p>
-      <h1 class="mt-2 text-[30px] font-semibold tracking-[-0.035em] text-slate-100">
+      <img
+        :src="logoUrl"
+        alt=""
+        class="h-11 w-11 object-contain"
+      />
+      <h1 class="font-display mt-6 text-[34px] font-medium leading-[1.12] tracking-[-0.03em] text-slate-100">
         Create your first workspace
       </h1>
-      <p class="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-400">
+      <p class="mt-3 max-w-lg text-[15px] leading-relaxed text-slate-400">
         A workspace groups everything one activity needs: the applications, folders, websites and
-        commands you open together. One Launch opens the whole set, and a Note keeps where you left
-        off.
+        commands you open together. One Launch opens the whole set.
       </p>
 
-      <div class="mx-auto mt-8 grid max-w-xl gap-3 text-left sm:grid-cols-3">
-        <div class="rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/70 p-3.5 shadow-[var(--aureon-highlight)]">
-          <span class="grid h-8 w-8 place-items-center rounded-lg bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]">
-            <AppIcon name="workspaces" class="h-4 w-4" />
-          </span>
-          <p class="mt-2.5 text-xs font-semibold text-slate-100">Organise</p>
-          <p class="mt-0.5 text-[11px] leading-relaxed text-slate-400">Group apps, folders, sites and scripts per task.</p>
-        </div>
-        <div class="rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/70 p-3.5 shadow-[var(--aureon-highlight)]">
-          <span class="grid h-8 w-8 place-items-center rounded-lg bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]">
-            <AppIcon name="play" class="h-4 w-4" />
-          </span>
-          <p class="mt-2.5 text-xs font-semibold text-slate-100">Launch</p>
-          <p class="mt-0.5 text-[11px] leading-relaxed text-slate-400">Start everything in sequence or together in one click.</p>
-        </div>
-        <div class="rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/70 p-3.5 shadow-[var(--aureon-highlight)]">
-          <span class="grid h-8 w-8 place-items-center rounded-lg bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]">
-            <AppIcon name="bookmark" class="h-4 w-4" />
-          </span>
-          <p class="mt-2.5 text-xs font-semibold text-slate-100">Snapshot</p>
-          <p class="mt-0.5 text-[11px] leading-relaxed text-slate-400">Freeze your items and note into a restorable session.</p>
-        </div>
-      </div>
+      <ol class="mt-8 divide-y divide-[var(--aureon-border)] border-y border-[var(--aureon-border)]">
+        <li class="flex items-baseline gap-4 py-3.5">
+          <span class="font-mono text-xs text-slate-500">01</span>
+          <div>
+            <span class="text-sm font-medium text-slate-100">Organise</span>
+            <span class="ml-2 text-sm text-slate-400">Group apps, folders, sites and scripts per activity.</span>
+          </div>
+        </li>
+        <li class="flex items-baseline gap-4 py-3.5">
+          <span class="font-mono text-xs text-slate-500">02</span>
+          <div>
+            <span class="text-sm font-medium text-slate-100">Launch</span>
+            <span class="ml-2 text-sm text-slate-400">Start everything in sequence or together in one click.</span>
+          </div>
+        </li>
+        <li class="flex items-baseline gap-4 py-3.5">
+          <span class="font-mono text-xs text-slate-500">03</span>
+          <div>
+            <span class="text-sm font-medium text-slate-100">Snapshot</span>
+            <span class="ml-2 text-sm text-slate-400">Freeze your items and notes into a restorable session.</span>
+          </div>
+        </li>
+      </ol>
 
       <button
         type="button"
         data-testid="home-empty-create"
-        class="aureon-btn-primary mt-9 px-5 py-2.5 text-sm"
+        class="aureon-btn-primary mt-8 px-5 py-2.5 text-sm"
         @click="creating = true"
       >
         <AppIcon name="plus" class="h-4 w-4" />
@@ -196,15 +190,12 @@ onMounted(() => {
     </section>
 
     <template v-else-if="store.loaded">
-      <header class="flex flex-wrap items-end justify-between gap-4">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--aureon-border)] pb-6">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--aureon-accent-ink)]">
-            Workspace Studio
-          </p>
-          <h1 class="mt-1 text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+          <h1 class="font-display text-[38px] font-medium leading-[1.08] tracking-[-0.03em] text-slate-100">
             Home
           </h1>
-          <p class="mt-1 text-sm text-slate-400">
+          <p class="mt-2 text-[14.5px] text-slate-400">
             Pick up where you left off, or launch a workspace you use often.
           </p>
         </div>
@@ -220,13 +211,10 @@ onMounted(() => {
       </header>
 
       <!-- (a) Continue working: the most recent Session. -->
-      <section class="space-y-3">
-        <div class="flex items-center gap-3">
-          <h2 class="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-            Continue working
-          </h2>
-          <div class="h-px flex-1 bg-[var(--aureon-border)]"></div>
-        </div>
+      <section class="space-y-4">
+        <h2 class="text-xs font-medium uppercase tracking-[0.09em] text-slate-500">
+          Continue working
+        </h2>
 
         <article
           v-if="latest !== null"
@@ -235,23 +223,24 @@ onMounted(() => {
         >
           <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--aureon-accent-soft)] px-2.5 py-0.5 font-medium text-[var(--aureon-accent-ink)] ring-1 ring-inset ring-[var(--aureon-accent)]/25">
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-400">
+                <span class="font-medium text-[var(--aureon-accent-ink)]">
                   {{ latestWorkspaceName }}
                 </span>
+                <span class="text-slate-600">·</span>
                 <span class="tabular-nums">saved {{ formatWhen(latest.createdAt) }}</span>
                 <span class="text-slate-600">·</span>
                 <span class="tabular-nums">{{ itemCountLabel(latest.items.length) }}</span>
               </div>
               <h3
                 data-testid="continue-name"
-                class="mt-3 truncate text-2xl font-semibold tracking-[-0.025em] text-slate-100"
+                class="font-display mt-2.5 truncate text-[26px] font-medium leading-tight tracking-[-0.025em] text-slate-100"
               >
                 {{ latest.name }}
               </h3>
               <p
                 v-if="latest.description"
-                class="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-400"
+                class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400"
               >
                 {{ latest.description }}
               </p>
@@ -260,7 +249,7 @@ onMounted(() => {
               </div>
             </div>
 
-            <div class="flex shrink-0 flex-row items-center gap-2.5 lg:flex-col lg:items-stretch lg:min-w-[148px]">
+            <div class="flex shrink-0 flex-row items-center gap-2.5 lg:min-w-[152px] lg:flex-col lg:items-stretch">
               <button
                 type="button"
                 data-testid="continue-restore"
@@ -283,21 +272,18 @@ onMounted(() => {
         <p
           v-else
           data-testid="continue-empty"
-          class="aureon-card px-5 py-5 text-sm text-slate-400"
+          class="aureon-card px-6 py-6 text-sm text-slate-400"
         >
           No saved sessions yet. Open a workspace and save a session to come back to it later.
         </p>
       </section>
 
       <!-- (b) Workspace shortcuts: favourite Workspaces. -->
-      <section v-if="favourites.length > 0" class="space-y-3">
+      <section v-if="favourites.length > 0" class="space-y-4">
         <div class="flex items-center justify-between gap-4">
-          <div class="flex min-w-0 flex-1 items-center gap-3">
-            <h2 class="shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-              Workspace shortcuts
-            </h2>
-            <div class="h-px flex-1 bg-[var(--aureon-border)]"></div>
-          </div>
+          <h2 class="text-xs font-medium uppercase tracking-[0.09em] text-slate-500">
+            Workspace shortcuts
+          </h2>
           <router-link
             :to="{ name: 'workspaces' }"
             class="shrink-0 text-xs font-medium text-slate-400 transition-colors hover:text-[var(--aureon-accent-ink)]"
@@ -312,33 +298,16 @@ onMounted(() => {
             :key="workspace.id"
             data-testid="favourite-card"
             :data-workspace-name="workspace.name"
-            class="aureon-card-interactive relative flex flex-col overflow-hidden"
+            class="aureon-card-interactive flex flex-col overflow-hidden"
           >
-            <!-- Top accent bar + soft corner radial wash -->
-            <span
-              class="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-              :style="cardTopBarStyle(workspace.accent)"
-              aria-hidden="true"
-            ></span>
-            <div
-              class="pointer-events-none absolute inset-0"
-              :style="cardAccentWash(workspace.accent)"
-              aria-hidden="true"
-            ></div>
-
-            <div class="relative flex flex-1 flex-col p-4 pb-3.5">
+            <div class="flex flex-1 flex-col p-5">
               <div class="flex items-center gap-3.5">
-                <span
-                  class="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
-                  :style="chipStyle(workspace.icon, workspace.accent)"
-                >
-                  <AppIcon :name="workspace.icon" class="h-5 w-5" />
-                </span>
+                <WorkspaceBadge :icon="workspace.icon" :accent="workspace.accent" size="md" />
                 <div class="min-w-0 flex-1">
-                  <h3 class="truncate text-[15px] font-semibold tracking-[-0.015em] text-slate-100">
+                  <h3 class="truncate text-[15.5px] font-semibold tracking-[-0.015em] text-slate-100">
                     {{ workspace.name }}
                   </h3>
-                  <p class="mt-0.5 truncate text-[11px] tabular-nums text-slate-500">
+                  <p class="mt-1 truncate text-xs tabular-nums text-slate-500">
                     {{ lastOpenedLabel(workspace.lastOpenedAt) }}
                   </p>
                 </div>
@@ -347,13 +316,13 @@ onMounted(() => {
 
               <p
                 v-if="workspace.description"
-                class="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-400"
+                class="mt-3.5 line-clamp-2 text-[13px] leading-relaxed text-slate-400"
               >
                 {{ workspace.description }}
               </p>
             </div>
 
-            <div class="relative flex items-center justify-between gap-2 border-t border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/60 px-4 py-2.5">
+            <div class="flex items-center justify-between gap-2 border-t border-[var(--aureon-border)] px-5 py-3">
               <router-link
                 :to="{ name: 'workspace', params: { id: workspace.id } }"
                 class="aureon-btn-ghost px-2.5 py-1.5 text-xs"

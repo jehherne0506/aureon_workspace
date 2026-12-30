@@ -106,7 +106,7 @@ test.describe('session restore: preview, run, and report', () => {
     await expect(page.getByTestId('command-editor')).toHaveCount(0)
 
     // 4. Fill Note and save a Session
-    await page.getByTestId('workspace-tab-overview').click()
+    await page.getByTestId('workspace-tab-notes').click()
     const notes = page.getByTestId('notes-panel')
     await notes.getByTestId('notes-objective').fill('Finish P11 restore')
     await notes.getByTestId('notes-next-action').fill('Check restore report')

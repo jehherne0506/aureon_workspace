@@ -61,8 +61,8 @@ test.describe('sessions: save, list, detail, and snapshot isolation', () => {
     await page.getByTestId('command-editor-save').click()
     await expect(page.getByTestId('command-editor')).toHaveCount(0)
 
-    // 4. Fill Note on Overview and immediately click "Save session" without waiting 500 ms
-    await page.getByTestId('workspace-tab-overview').click()
+    // 4. Fill Note on Notes tab and immediately click "Save session" without waiting 500 ms
+    await page.getByTestId('workspace-tab-notes').click()
     const notes = page.getByTestId('notes-panel')
     await notes.getByTestId('notes-objective').fill('Ship P10')
     await notes.getByTestId('notes-next-action').fill('Verify frozen Notepad')
@@ -84,6 +84,7 @@ test.describe('sessions: save, list, detail, and snapshot isolation', () => {
     await expect(saveDialog).toHaveCount(0)
 
     // Overview "Last sessions" card and Sessions tab reflect the saved session
+    await page.getByTestId('workspace-tab-overview').click()
     await expect(page.getByTestId('overview-sessions-list')).toContainText(
       'Development — First freeze'
     )
@@ -101,7 +102,7 @@ test.describe('sessions: save, list, detail, and snapshot isolation', () => {
     await page.getByTestId('confirm-accept').click()
     await expect(page.getByTestId('applications-empty')).toBeVisible()
 
-    await page.getByTestId('workspace-tab-overview').click()
+    await page.getByTestId('workspace-tab-notes').click()
     await notes.getByTestId('notes-objective').fill('Post-delete objective')
 
     // Save a second session after the edits so we can test pinned ordering too

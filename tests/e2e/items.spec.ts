@@ -46,12 +46,13 @@ test.describe('workspace items', () => {
     const page = first.page
     await createWorkspace(page, 'P5 items')
 
-    // The detail view has the five tabs.
-    for (const tab of ['overview', 'applications', 'resources', 'commands', 'sessions']) {
+    // The detail view has the six tabs.
+    for (const tab of ['overview', 'applications', 'resources', 'commands', 'notes', 'sessions']) {
       await expect(page.getByTestId(`workspace-tab-${tab}`)).toBeVisible()
     }
-    await expect(page.getByTestId('notes-panel')).toBeVisible()
     await expect(page.getByTestId('overview-sessions')).toBeVisible()
+    await page.getByTestId('workspace-tab-notes').click()
+    await expect(page.getByTestId('notes-panel')).toBeVisible()
 
     // --- Applications -----------------------------------------------------
     await page.getByTestId('workspace-tab-applications').click()

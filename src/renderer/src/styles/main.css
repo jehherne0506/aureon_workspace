@@ -21,134 +21,144 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Design System — "Midnight Atelier" (dark) & "Porcelain Studio" (light)
-   Sapphire-tinted obsidian surfaces harmonized with logo.webp, luminous
-   hairlines, subtle ambient lighting, crisp typography, and tactile motion.
+   Design System — "Warm Editorial Studio"
+   Matte warm-charcoal (dark) & archival paper (light) surfaces, crisp
+   hairline borders, Fraunces display typography, Plus Jakarta Sans UI text,
+   and JetBrains Mono code/metadata. Zero neon glows or glossy gradients.
    --------------------------------------------------------------------------- */
 
 :root {
-  --aureon-bg: #090b10;
-  --aureon-surface-0: #0d1017;
-  --aureon-surface-1: #121620;
-  --aureon-surface-2: #181d2a;
-  --aureon-surface-3: #202738;
-  --aureon-surface-well: #0a0c12;
-  --aureon-border: rgba(255, 255, 255, 0.075);
-  --aureon-border-strong: rgba(255, 255, 255, 0.14);
-  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.065);
-  --aureon-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0) 45%);
-  --aureon-shadow-card: 0 2px 6px rgba(0, 0, 0, 0.36), 0 0 0 1px var(--aureon-border);
-  --aureon-shadow-card-hover: 0 12px 28px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-popover: 0 16px 38px rgba(0, 0, 0, 0.62), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-dialog: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --aureon-font-sans:
+    "Plus Jakarta Sans",
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  --aureon-font-mono:
+    "JetBrains Mono",
+    "Cascadia Code",
+    Consolas,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
 
-  --aureon-fg: #f1f4f9;
-  --aureon-fg-muted: #939eb6;
-  --aureon-fg-subtle: #6b7690;
+  --aureon-bg: #141311;
+  --aureon-surface-0: #100f0d;
+  --aureon-surface-1: #1c1a17;
+  --aureon-surface-2: #24211d;
+  --aureon-surface-3: #2e2a25;
+  --aureon-surface-well: #161412;
+  --aureon-border: rgba(243, 236, 226, 0.085);
+  --aureon-border-strong: rgba(243, 236, 226, 0.16);
+  --aureon-shadow-popover: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--aureon-border-strong);
 
-  --aureon-accent: #7b93c9;
-  --aureon-accent-light: #a3b8e6;
-  --aureon-accent-dark: #4a6294;
+  --aureon-fg: #f3efe8;
+  --aureon-fg-muted: #a8a095;
+  --aureon-fg-subtle: #787166;
+
+  --aureon-accent: #8c9bb0;
+  --aureon-accent-light: #b2bfd1;
+  --aureon-accent-dark: #5f6f85;
   --aureon-accent-ink: var(--aureon-accent-light);
-  --aureon-accent-fg: #090b10;
-  --aureon-accent-soft: rgba(123, 147, 201, 0.16);
-  --aureon-accent-glow: rgba(123, 147, 201, 0.30);
-  --aureon-ambient-glow: rgba(123, 147, 201, 0.12);
-  --aureon-gold: #f5a623;
+  --aureon-accent-fg: #141311;
+  --aureon-accent-soft: rgba(140, 155, 176, 0.14);
+  --aureon-accent-glow: rgba(140, 155, 176, 0.18);
+  --aureon-ambient-glow: transparent;
+  --aureon-gold: #d4942a;
 
-  --aureon-page-px: 2.25rem;
-  --aureon-page-py: 2rem;
+  --aureon-page-px: 2.75rem;
+  --aureon-page-py: 2.5rem;
 
-  /* Remap Tailwind v4 slate scale to cool-sapphire obsidian steps. */
-  --color-slate-950: #090b10;
-  --color-slate-900: #121620;
-  --color-slate-800: #1d2332;
-  --color-slate-700: #2c3448;
-  --color-slate-600: #465069;
-  --color-slate-500: #6b7690;
-  --color-slate-400: #939eb6;
-  --color-slate-300: #c2cadb;
-  --color-slate-200: #e0e5ef;
-  --color-slate-100: #f1f4f9;
-  --color-slate-50: #f9fafc;
+  /* Remap Tailwind v4 slate scale to warm charcoal / stone steps. */
+  --color-slate-950: #141311;
+  --color-slate-900: #1c1a17;
+  --color-slate-800: #26231f;
+  --color-slate-700: #38332d;
+  --color-slate-600: #544e46;
+  --color-slate-500: #787166;
+  --color-slate-400: #a8a095;
+  --color-slate-300: #cfc8be;
+  --color-slate-200: #e6e0d6;
+  --color-slate-100: #f3efe8;
+  --color-slate-50: #faf7f2;
 
-  --aureon-md-heading: #f1f4f9;
-  --aureon-md-strong: #f9fafc;
-  --aureon-md-code-bg: #1d2332;
-  --aureon-md-pre-bg: #0a0c12;
-  --aureon-md-quote-border: #3a445d;
-  --aureon-md-quote-fg: #939eb6;
+  --aureon-md-heading: #f3efe8;
+  --aureon-md-strong: #faf7f2;
+  --aureon-md-code-bg: #26231f;
+  --aureon-md-pre-bg: #161412;
+  --aureon-md-quote-border: #544e46;
+  --aureon-md-quote-fg: #a8a095;
 
-  --aureon-kbd-bg: #181d2a;
-  --aureon-kbd-border: rgba(255, 255, 255, 0.12);
-  --aureon-kbd-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.28);
+  --aureon-kbd-bg: #24211d;
+  --aureon-kbd-border: rgba(243, 236, 226, 0.14);
+  --aureon-kbd-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
 
-  --aureon-scrollbar: rgba(255, 255, 255, 0.14);
-  --aureon-scrollbar-hover: rgba(255, 255, 255, 0.25);
+  --aureon-scrollbar: rgba(243, 236, 226, 0.14);
+  --aureon-scrollbar-hover: rgba(243, 236, 226, 0.26);
 }
 
-/* Light theme — "Porcelain Studio" */
+/* Light theme — "Warm Archival Paper" */
 html.light {
-  --aureon-bg: #f4f5f8;
-  --aureon-surface-0: #eceef3;
-  --aureon-surface-1: #ffffff;
-  --aureon-surface-2: #f8f9fb;
-  --aureon-surface-3: #e8ebf1;
-  --aureon-surface-well: #e9ecf2;
-  --aureon-border: rgba(15, 23, 42, 0.08);
-  --aureon-border-strong: rgba(15, 23, 42, 0.15);
-  --aureon-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --aureon-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 40%);
-  --aureon-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px -10px rgba(15, 23, 42, 0.09), 0 0 0 1px var(--aureon-border);
-  --aureon-shadow-card-hover: 0 10px 26px -8px rgba(15, 23, 42, 0.14), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-popover: 0 14px 34px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--aureon-border-strong);
-  --aureon-shadow-dialog: 0 26px 64px rgba(15, 23, 42, 0.22), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-bg: #f6f3ee;
+  --aureon-surface-0: #eee9e1;
+  --aureon-surface-1: #fcfaf6;
+  --aureon-surface-2: #f2ede5;
+  --aureon-surface-3: #e7e0d6;
+  --aureon-surface-well: #ede8df;
+  --aureon-border: rgba(34, 29, 23, 0.09);
+  --aureon-border-strong: rgba(34, 29, 23, 0.18);
+  --aureon-shadow-popover: 0 12px 28px rgba(34, 29, 23, 0.12), 0 0 0 1px var(--aureon-border-strong);
+  --aureon-shadow-dialog: 0 24px 56px rgba(34, 29, 23, 0.18), 0 0 0 1px var(--aureon-border-strong);
 
-  --aureon-fg: #0f1420;
-  --aureon-fg-muted: #525b6e;
-  --aureon-fg-subtle: #7c869a;
+  --aureon-fg: #1d1a16;
+  --aureon-fg-muted: #615a50;
+  --aureon-fg-subtle: #8b8377;
   --aureon-accent-ink: var(--aureon-accent-dark);
 
-  --color-slate-950: #f4f5f8;
-  --color-slate-900: #ffffff;
-  --color-slate-800: #e5e8ef;
-  --color-slate-700: #cfd4df;
-  --color-slate-600: #939bae;
-  --color-slate-500: #687185;
-  --color-slate-400: #4c5567;
-  --color-slate-300: #313847;
-  --color-slate-200: #1b202b;
-  --color-slate-100: #0f1420;
-  --color-slate-50: #07090f;
+  --color-slate-950: #f6f3ee;
+  --color-slate-900: #fcfaf6;
+  --color-slate-800: #e7e0d6;
+  --color-slate-700: #d1c9bd;
+  --color-slate-600: #9f968a;
+  --color-slate-500: #756d62;
+  --color-slate-400: #615a50;
+  --color-slate-300: #3d3730;
+  --color-slate-200: #29241e;
+  --color-slate-100: #1d1a16;
+  --color-slate-50: #12100d;
 
-  --color-red-300: #b91c1c;
-  --color-red-400: #dc2626;
-  --color-amber-300: #b45309;
-  --color-amber-400: #d97706;
-  --color-emerald-300: #047857;
-  --color-emerald-400: #059669;
+  --color-red-300: #b42318;
+  --color-red-400: #c93326;
+  --color-amber-300: #9a5b13;
+  --color-amber-400: #b86e14;
+  --color-emerald-300: #1d6f55;
+  --color-emerald-400: #238365;
   --color-sky-300: var(--aureon-accent-dark);
 
-  --aureon-md-heading: #0f1420;
-  --aureon-md-strong: #07090f;
-  --aureon-md-code-bg: #e9ecf2;
-  --aureon-md-pre-bg: #eceef3;
-  --aureon-md-quote-border: #cfd4df;
-  --aureon-md-quote-fg: #525b6e;
+  --aureon-md-heading: #1d1a16;
+  --aureon-md-strong: #12100d;
+  --aureon-md-code-bg: #ede8df;
+  --aureon-md-pre-bg: #eee9e1;
+  --aureon-md-quote-border: #d1c9bd;
+  --aureon-md-quote-fg: #615a50;
 
-  --aureon-kbd-bg: #ffffff;
-  --aureon-kbd-border: rgba(15, 23, 42, 0.14);
-  --aureon-kbd-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.05);
+  --aureon-kbd-bg: #fcfaf6;
+  --aureon-kbd-border: rgba(34, 29, 23, 0.16);
+  --aureon-kbd-shadow: inset 0 -1px 0 rgba(34, 29, 23, 0.08);
 
-  --aureon-scrollbar: rgba(15, 23, 42, 0.16);
-  --aureon-scrollbar-hover: rgba(15, 23, 42, 0.28);
+  --aureon-scrollbar: rgba(34, 29, 23, 0.16);
+  --aureon-scrollbar-hover: rgba(34, 29, 23, 0.28);
 }
 
 /* Compact density gently tightens scale and outer page rhythm. */
 html.density-compact {
   font-size: 14.5px;
-  --aureon-page-px: 1.5rem;
-  --aureon-page-py: 1.25rem;
+  --aureon-page-px: 1.75rem;
+  --aureon-page-py: 1.5rem;
 }
 
 html,
@@ -161,30 +171,23 @@ body {
   margin: 0;
   background-color: var(--aureon-bg);
   color: var(--aureon-fg);
-  font-family:
-    "Segoe UI Variable Text",
-    "Segoe UI Variable",
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--aureon-font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition: background-color 160ms ease, color 160ms ease;
+}
+
+.font-display {
+  font-family: var(--aureon-font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
 }
 
 code,
 pre,
 kbd,
 .font-mono {
-  font-family:
-    "Cascadia Code",
-    "Cascadia Mono",
-    Consolas,
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font-family: var(--aureon-font-mono);
 }
 
 /* Subtle, theme-aware scrollbars for Windows desktop polish. */
@@ -212,108 +215,79 @@ kbd,
 /* Crisp keyboard focus ring that respects the chosen accent colour. */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--aureon-accent-light);
+    outline: 2px solid var(--aureon-accent);
     outline-offset: 2px;
   }
 }
 
 /* ---------------------------------------------------------------------------
-   Reusable Design System Primitives
+   Reusable Design System Primitives (Matte Editorial)
    --------------------------------------------------------------------------- */
 
 .aureon-canvas {
   background-color: var(--aureon-bg);
-  background-image: radial-gradient(
-    ellipse 75% 42% at 50% -8%,
-    var(--aureon-ambient-glow),
-    transparent 70%
-  );
-  background-attachment: local;
 }
 
 .aureon-card {
   background-color: var(--aureon-surface-1);
-  background-image: var(--aureon-card-sheen);
-  border-radius: 0.875rem;
-  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
+  border: 1px solid var(--aureon-border);
+  border-radius: 0.75rem;
 }
 
 .aureon-card-interactive {
   background-color: var(--aureon-surface-1);
-  background-image: var(--aureon-card-sheen);
-  border-radius: 0.875rem;
-  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
+  border: 1px solid var(--aureon-border);
+  border-radius: 0.75rem;
   transition:
-    box-shadow 190ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 160ms ease;
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 .aureon-card-interactive:hover {
   background-color: var(--aureon-surface-2);
-  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card-hover);
-  transform: translateY(-2px);
+  border-color: var(--aureon-border-strong);
 }
 
 .aureon-hero-card {
   position: relative;
   overflow: hidden;
   background-color: var(--aureon-surface-1);
-  background-image:
-    radial-gradient(ellipse 60% 80% at 0% 0%, var(--aureon-ambient-glow), transparent 62%),
-    var(--aureon-card-sheen);
-  border-radius: 1rem;
-  box-shadow: var(--aureon-highlight), var(--aureon-shadow-card);
-}
-.aureon-hero-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--aureon-accent-light) 22%,
-    rgba(255, 255, 255, 0.22) 50%,
-    transparent 100%
-  );
-  opacity: 0.45;
+  border: 1px solid var(--aureon-border);
+  border-radius: 0.875rem;
 }
 
 .aureon-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  border-radius: 0.875rem;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
   border: 1px solid var(--aureon-border);
-  background-color: color-mix(in srgb, var(--aureon-surface-1) 88%, transparent);
-  padding: 0.5rem;
-  box-shadow: var(--aureon-highlight);
+  background-color: var(--aureon-surface-1);
+  padding: 0.625rem 0.75rem;
 }
 
 .aureon-popover {
   background-color: var(--aureon-surface-2);
-  border-radius: 0.75rem;
-  box-shadow: var(--aureon-highlight), var(--aureon-shadow-popover);
+  border-radius: 0.625rem;
+  box-shadow: var(--aureon-shadow-popover);
 }
 
 .aureon-dialog {
   background-color: var(--aureon-surface-1);
-  background-image: var(--aureon-card-sheen);
-  border-radius: 1rem;
-  box-shadow: var(--aureon-highlight), var(--aureon-shadow-dialog);
+  border: 1px solid var(--aureon-border-strong);
+  border-radius: 0.875rem;
+  box-shadow: var(--aureon-shadow-dialog);
 }
 
 .aureon-kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.35rem;
+  border-radius: 0.3rem;
   border: 1px solid var(--aureon-kbd-border);
   background-color: var(--aureon-kbd-bg);
   box-shadow: var(--aureon-kbd-shadow);
-  padding: 0.12rem 0.38rem;
+  padding: 0.12rem 0.4rem;
   font-size: 10px;
   font-weight: 500;
   line-height: 1.3;
@@ -325,33 +299,25 @@ kbd,
   cursor: pointer;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
-  border-radius: 0.55rem;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
   background-color: var(--aureon-accent);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
   color: var(--aureon-accent-fg);
   font-weight: 600;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 4px 14px -4px var(--aureon-accent-glow),
-    0 1px 2px rgba(0, 0, 0, 0.25);
   transition:
     filter 140ms ease,
-    transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 140ms ease,
-    opacity 140ms ease;
+    opacity 140ms ease,
+    transform 100ms ease;
 }
 .aureon-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-0.5px);
+  filter: brightness(1.06);
 }
 .aureon-btn-primary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 .aureon-btn-primary:disabled {
   cursor: not-allowed;
-  opacity: 0.48;
-  box-shadow: none;
+  opacity: 0.45;
 }
 
 .aureon-btn-secondary {
@@ -359,30 +325,23 @@ kbd,
   cursor: pointer;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
-  border-radius: 0.55rem;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--aureon-border-strong);
   background-color: var(--aureon-surface-2);
-  background-image: var(--aureon-card-sheen);
   color: var(--aureon-fg);
   font-weight: 500;
-  box-shadow: var(--aureon-highlight);
   transition:
     background-color 140ms ease,
     border-color 140ms ease,
-    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 140ms ease;
 }
 .aureon-btn-secondary:hover:not(:disabled) {
   background-color: var(--aureon-surface-3);
-  border-color: color-mix(in srgb, var(--aureon-border-strong) 140%, white);
-}
-.aureon-btn-secondary:active:not(:disabled) {
-  transform: scale(0.98);
 }
 .aureon-btn-secondary:disabled {
   cursor: not-allowed;
-  opacity: 0.48;
+  opacity: 0.45;
 }
 
 .aureon-btn-ghost {
@@ -391,7 +350,7 @@ kbd,
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  border-radius: 0.5rem;
+  border-radius: 0.45rem;
   color: var(--aureon-fg-muted);
   font-weight: 500;
   transition:
@@ -408,7 +367,7 @@ kbd,
 }
 
 .aureon-input {
-  border-radius: 0.55rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--aureon-border-strong);
   background-color: var(--aureon-surface-well);
   color: var(--aureon-fg);
@@ -430,12 +389,12 @@ kbd,
 .page-enter-active,
 .page-leave-active {
   transition:
-    opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(4px);
 }
 .page-leave-to {
   opacity: 0;
@@ -444,13 +403,13 @@ kbd,
 
 .dialog-enter-active,
 .dialog-leave-active {
-  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .dialog-enter-active > *,
 .dialog-leave-active > * {
   transition:
-    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .dialog-enter-from,
 .dialog-leave-to {
@@ -459,32 +418,32 @@ kbd,
 .dialog-enter-from > *,
 .dialog-leave-to > * {
   opacity: 0;
-  transform: scale(0.96) translateY(6px);
+  transform: scale(0.97) translateY(4px);
 }
 
 .menu-enter-active,
 .menu-leave-active {
   transform-origin: top right;
   transition:
-    opacity 120ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 110ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .menu-enter-from,
 .menu-leave-to {
   opacity: 0;
-  transform: scale(0.96) translateY(-4px);
+  transform: scale(0.97) translateY(-3px);
 }
 
 .toast-enter-active,
 .toast-leave-active {
   transition:
-    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateY(10px) scale(0.98);
+  transform: translateY(8px);
 }
 
 @keyframes aureon-progress-indeterminate {
@@ -537,9 +496,7 @@ kbd,
   .menu-enter-from,
   .menu-leave-to,
   .toast-enter-from,
-  .toast-leave-to,
-  .aureon-card-interactive:hover,
-  .aureon-btn-primary:hover:not(:disabled) {
+  .toast-leave-to {
     transform: none;
   }
   .aureon-progress-bar::after {
@@ -555,14 +512,15 @@ kbd,
 .aureon-markdown h1,
 .aureon-markdown h2,
 .aureon-markdown h3 {
-  margin: 0.75rem 0 0.35rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  margin: 0.9rem 0 0.4rem;
+  font-family: var(--aureon-font-display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
   color: var(--aureon-md-heading);
 }
-.aureon-markdown h1 { font-size: 1.125rem; }
-.aureon-markdown h2 { font-size: 1rem; }
-.aureon-markdown h3 { font-size: 0.9375rem; }
+.aureon-markdown h1 { font-size: 1.25rem; }
+.aureon-markdown h2 { font-size: 1.075rem; }
+.aureon-markdown h3 { font-size: 0.975rem; }
 .aureon-markdown h1:first-child,
 .aureon-markdown h2:first-child,
 .aureon-markdown h3:first-child,
@@ -570,46 +528,47 @@ kbd,
   margin-top: 0;
 }
 .aureon-markdown p {
-  margin: 0.4rem 0;
-  line-height: 1.6;
+  margin: 0.45rem 0;
+  line-height: 1.68;
 }
 .aureon-markdown ul,
 .aureon-markdown ol {
-  margin: 0.4rem 0;
+  margin: 0.45rem 0;
   padding-left: 1.25rem;
 }
 .aureon-markdown ul { list-style-type: disc; }
 .aureon-markdown ol { list-style-type: decimal; }
-.aureon-markdown li { margin: 0.15rem 0; }
+.aureon-markdown li { margin: 0.2rem 0; }
 .aureon-markdown code {
   border-radius: 0.3rem;
   background-color: var(--aureon-md-code-bg);
-  padding: 0.1rem 0.35rem;
+  padding: 0.12rem 0.38rem;
   font-size: 0.85em;
   color: var(--aureon-fg);
 }
 .aureon-markdown pre {
-  margin: 0.5rem 0;
+  margin: 0.6rem 0;
   overflow-x: auto;
   border-radius: 0.5rem;
   border: 1px solid var(--aureon-border);
   background-color: var(--aureon-md-pre-bg);
-  padding: 0.65rem 0.85rem;
+  padding: 0.75rem 0.95rem;
 }
 .aureon-markdown pre code {
   background-color: transparent;
   padding: 0;
 }
 .aureon-markdown blockquote {
-  margin: 0.5rem 0;
+  margin: 0.6rem 0;
   border-left: 2px solid var(--aureon-md-quote-border);
-  padding-left: 0.85rem;
+  padding-left: 0.9rem;
   color: var(--aureon-md-quote-fg);
+  font-style: italic;
 }
 .aureon-markdown a {
   color: var(--aureon-accent-ink);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 .aureon-markdown strong {
   font-weight: 600;

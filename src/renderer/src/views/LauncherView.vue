@@ -10,6 +10,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { OwnedProcess, SessionSummary, Workspace } from '@shared/types'
 import logoUrl from '../assets/logo.webp'
 import AppIcon from '../components/AppIcon.vue'
+import WorkspaceBadge from '../components/WorkspaceBadge.vue'
 import { api, describeError } from '../services/api'
 import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
 import {
@@ -17,7 +18,6 @@ import {
   type LauncherEntry
 } from '../services/launcherView'
 import { usePreferencesStore } from '../stores/preferences'
-import { chipStyle } from '../ui/workspaceStyle'
 
 const RUNNING_POLL_MS = 2000
 
@@ -278,12 +278,8 @@ onBeforeUnmount(() => {
 <template>
   <div
     data-testid="launcher-view"
-    class="relative flex h-full flex-col overflow-hidden rounded-xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-[var(--aureon-fg)] shadow-[var(--aureon-highlight)] select-none"
+    class="relative flex h-full flex-col overflow-hidden rounded-xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-1)] text-[var(--aureon-fg)] select-none"
   >
-    <span
-      class="pointer-events-none absolute inset-x-0 top-0 z-10 h-[1px] bg-gradient-to-r from-transparent via-[var(--aureon-accent-light)]/60 to-transparent"
-      aria-hidden="true"
-    ></span>
     <!-- Search bar -->
     <div
       class="flex items-center gap-3 border-b border-[var(--aureon-border)] bg-[var(--aureon-surface-0)] px-4 py-3.5"
@@ -367,12 +363,7 @@ onBeforeUnmount(() => {
               aria-hidden="true"
             ></span>
 
-            <span
-              class="grid h-7 w-7 shrink-0 place-items-center rounded-md"
-              :style="chipStyle(entry.workspace.icon, entry.workspace.accent)"
-            >
-              <AppIcon :name="entry.workspace.icon" class="h-4 w-4" />
-            </span>
+            <WorkspaceBadge :icon="entry.workspace.icon" :accent="entry.workspace.accent" size="xs" />
 
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">

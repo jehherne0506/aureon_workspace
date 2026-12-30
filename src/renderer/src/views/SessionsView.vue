@@ -11,6 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import RestoreDialog from '../components/RestoreDialog.vue'
 import SessionCard from '../components/SessionCard.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
+import WorkspaceBadge from '../components/WorkspaceBadge.vue'
 import { api, describeError } from '../services/api'
 import {
   groupSessionsByWorkspace,
@@ -19,7 +20,6 @@ import {
   workspaceBadge
 } from '../services/sessionView'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { chipStyle } from '../ui/workspaceStyle'
 
 const workspacesStore = useWorkspacesStore()
 
@@ -176,20 +176,20 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-6" data-testid="sessions-view">
-    <header class="flex flex-wrap items-end justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--aureon-border)] pb-6">
       <div>
-        <div class="flex items-center gap-2.5">
-          <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+        <div class="flex flex-wrap items-baseline gap-3">
+          <h1 class="font-display text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-slate-100">
             Sessions
           </h1>
           <span
             data-testid="sessions-summary"
-            class="rounded-full bg-[var(--aureon-surface-2)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
+            class="rounded-full border border-[var(--aureon-border)] bg-[var(--aureon-surface-1)] px-3 py-1 text-xs font-medium tabular-nums text-slate-400"
           >
             {{ summaryLine }}
           </span>
         </div>
-        <p class="mt-1 text-sm text-slate-400">
+        <p class="mt-2 text-[14.5px] text-slate-400">
           Frozen snapshots of your workspaces and notes, ready to restore anytime.
         </p>
       </div>
@@ -344,13 +344,8 @@ onBeforeUnmount(() => {
           class="space-y-3"
         >
           <header class="flex items-center gap-3">
-            <span
-              class="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
-              :style="chipStyle(group.icon, group.accent)"
-            >
-              <AppIcon :name="group.icon" class="h-4 w-4" />
-            </span>
-            <div class="flex items-center gap-2">
+            <WorkspaceBadge :icon="group.icon" :accent="group.accent" size="sm" />
+            <div class="flex items-center gap-2.5">
               <router-link
                 v-if="group.workspaceExists"
                 :to="{ name: 'workspace', params: { id: group.workspaceId } }"
