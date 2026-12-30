@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
         />
 
         <p v-if="loading" data-testid="app-picker-loading" class="mt-3 text-sm text-slate-400">
-          Reading the Start Menu…
+          Reading installed applications…
         </p>
         <p v-else-if="error" data-testid="app-picker-error" class="mt-3 text-sm text-red-400">
           {{ error }}
@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
           data-testid="app-picker-empty"
           class="mt-3 text-sm text-slate-500"
         >
-          No installed application matches. Use Browse… for an executable outside the Start Menu.
+          No installed application matches. Use Browse… to pick an executable directly.
         </p>
         <ul v-else data-testid="app-picker-list" class="mt-3 flex-1 space-y-1 overflow-auto">
           <li v-for="app in filtered" :key="app.exePath">

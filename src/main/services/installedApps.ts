@@ -1,10 +1,11 @@
 /**
- * Lists the installed Win32 applications for the application picker.
+ * Lists the installed applications for the application picker.
  *
  * A Windows app is "installed" if it has a Start Menu shortcut (user or
- * all-users) whose target resolves to an existing .exe. One PowerShell call
- * resolves every shortcut through WScript.Shell and prints one JSON object
- * per line; Microsoft Store apps have no exe target and are left out.
+ * all-users) whose target resolves to an existing .exe, or a Microsoft Store
+ * app execution alias in %LOCALAPPDATA%\Microsoft\WindowsApps (which
+ * security/paths.ts resolves via where.exe per ADR 0011). One PowerShell call
+ * scans both sources and prints one JSON object per line.
  *
  * The runner is injected so tests do not need PowerShell.
  */
@@ -17,7 +18,7 @@ export interface InstalledAppsDeps {
   runPowerShell?: (script: string) => Promise<string>
 }
 
-/** Scans both Start Menu folders and prints one JSON object per resolved app. */
+/** Scans both Start Menu folders and WindowsApps aliases, printing one JSON object per app. */
 export const INSTALLED_APPS_SCRIPT = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = 'SilentlyContinue'
 $shell = New-Object -ComObject WScript.Shell
@@ -38,6 +39,20 @@ foreach ($dir in $dirs) {
     $seen[$key] = $true
     $item = [pscustomobject]@{ name = [string]$_.BaseName; exePath = [string]$target }
     Write-Output ($item | ConvertTo-Json -Compress)
+  }
+}
+if ($env:LOCALAPPDATA) {
+  $winApps = Join-Path $env:LOCALAPPDATA 'Microsoft\\WindowsApps'
+  if (Test-Path -LiteralPath $winApps) {
+    Get-ChildItem -LiteralPath $winApps -Filter *.exe -File -ErrorAction SilentlyContinue | ForEach-Object {
+      $target = $_.FullName
+      if (-not $target) { return }
+      $key = $target.ToLowerInvariant()
+      if ($seen.ContainsKey($key)) { return }
+      $seen[$key] = $true
+      $item = [pscustomobject]@{ name = [string]$_.BaseName; exePath = [string]$target }
+      Write-Output ($item | ConvertTo-Json -Compress)
+    }
   }
 }`
 
@@ -93,7 +108,7 @@ export function parseInstalledAppsOutput(stdout: string): InstalledApp[] {
   )
 }
 
-/** Scans the Start Menu; a failed scan is reported and yields an empty list. */
+/** Scans the Start Menu and WindowsApps aliases; a failed scan is reported and yields an empty list. */
 export async function listInstalledApps(deps: InstalledAppsDeps = {}): Promise<InstalledApp[]> {
   const run = deps.runPowerShell ?? defaultRunPowerShell
   let stdout: string

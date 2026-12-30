@@ -31,6 +31,19 @@ describe('parseInstalledAppsOutput', () => {
     expect(parseInstalledAppsOutput('')).toEqual([])
     expect(parseInstalledAppsOutput('\r\n  \r\n')).toEqual([])
   })
+
+  it('accepts, sorts, and deduplicates Microsoft Store alias paths', () => {
+    const stdout = [
+      '{"name":"Spotify","exePath":"C:\\\\Users\\\\USER\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\Spotify.exe"}',
+      '{"name":"spotify","exePath":"c:\\\\users\\\\user\\\\appdata\\\\local\\\\microsoft\\\\windowsapps\\\\spotify.exe"}',
+      '{"name":"Alpha","exePath":"C:\\\\Apps\\\\alpha.exe"}'
+    ].join('\r\n')
+
+    expect(parseInstalledAppsOutput(stdout)).toEqual([
+      { name: 'Alpha', exePath: 'C:\\Apps\\alpha.exe' },
+      { name: 'Spotify', exePath: 'C:\\Users\\USER\\AppData\\Local\\Microsoft\\WindowsApps\\Spotify.exe' }
+    ])
+  })
 })
 
 describe('listInstalledApps', () => {
@@ -48,11 +61,13 @@ describe('listInstalledApps', () => {
     ])
   })
 
-  it('reads both Start Menu folders through WScript.Shell', () => {
+  it('reads both Start Menu folders through WScript.Shell and WindowsApps aliases', () => {
     expect(INSTALLED_APPS_SCRIPT).toContain('WScript.Shell')
     expect(INSTALLED_APPS_SCRIPT).toContain('Start Menu')
     expect(INSTALLED_APPS_SCRIPT).toContain('APPDATA')
     expect(INSTALLED_APPS_SCRIPT).toContain('ProgramData')
+    expect(INSTALLED_APPS_SCRIPT).toContain('LOCALAPPDATA')
+    expect(INSTALLED_APPS_SCRIPT).toContain('Microsoft\\WindowsApps')
     expect(INSTALLED_APPS_SCRIPT).toContain('ConvertTo-Json')
   })
 
