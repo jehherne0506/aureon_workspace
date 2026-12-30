@@ -940,7 +940,7 @@ onBeforeUnmount(() => {
                   data-testid="about-version"
                   class="rounded-full border border-[var(--aureon-border-strong)] bg-[var(--aureon-bg)] px-2 py-0.5 font-mono text-[11px] text-slate-300"
                 >
-                  v{{ appInfo?.version ?? '0.1.0' }}
+                  v{{ appInfo?.version ?? '1.0.0' }}
                 </span>
               </div>
               <p class="mt-0.5 text-xs text-slate-400">
