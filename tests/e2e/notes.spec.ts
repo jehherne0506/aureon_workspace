@@ -37,6 +37,9 @@ test.describe('workspace notes', () => {
     await page.getByTestId('workspace-dialog-save').click()
     await expect(page.getByTestId('workspace-title')).toHaveText('P9 notes')
 
+    // Open the dedicated Notes tab.
+    await page.getByTestId('workspace-tab-notes').click()
+
     // Empty fields and no saved timestamp before first save; plain text is default.
     const panel = page.getByTestId('notes-panel')
     await expect(panel).toBeVisible()
@@ -101,6 +104,7 @@ test.describe('workspace notes', () => {
     await second.page.getByTestId('workspace-card-open').click()
     await expect(second.page.getByTestId('workspace-title')).toHaveText('P9 notes')
 
+    await second.page.getByTestId('workspace-tab-notes').click()
     const reloadedPanel = second.page.getByTestId('notes-panel')
     await expect(reloadedPanel.getByTestId('notes-objective')).toHaveValue('Ship P9 notes')
     await expect(reloadedPanel.getByTestId('next-action-item')).toHaveCount(3)

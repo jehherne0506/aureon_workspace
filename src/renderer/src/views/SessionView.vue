@@ -14,6 +14,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import NotesPanel from '../components/NotesPanel.vue'
 import RestoreDialog from '../components/RestoreDialog.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
+import WorkspaceBadge from '../components/WorkspaceBadge.vue'
 import { api, describeError } from '../services/api'
 import { formatDateTime, formatWhen, itemCountLabel } from '../services/format'
 import {
@@ -24,7 +25,6 @@ import {
   workspaceBadge
 } from '../services/sessionView'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
 
 const props = defineProps<{ id: string }>()
 
@@ -215,33 +215,17 @@ watch(
     </p>
 
     <template v-if="session !== null">
-      <!-- Hero Header -->
-      <header class="aureon-hero-card p-6">
-        <span
-          class="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-          :style="cardTopBarStyle(workspaceAccent)"
-          aria-hidden="true"
-        ></span>
-        <div
-          class="pointer-events-none absolute inset-0"
-          :style="cardAccentWash(workspaceAccent)"
-          aria-hidden="true"
-        ></div>
-
-        <div class="relative flex flex-wrap items-start justify-between gap-4">
+      <!-- Header -->
+      <header class="border-b border-[var(--aureon-border)] pb-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="flex min-w-0 items-start gap-4">
-            <span
-              class="mt-0.5 grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl"
-              :style="chipStyle(workspaceIcon, workspaceAccent)"
-            >
-              <AppIcon :name="workspaceIcon" class="h-6 w-6" />
-            </span>
+            <WorkspaceBadge :icon="workspaceIcon" :accent="workspaceAccent" size="lg" class="mt-0.5" />
 
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2.5">
                 <h1
                   data-testid="session-title"
-                  class="text-2xl font-semibold tracking-[-0.03em] text-slate-100"
+                  class="font-display text-[30px] font-medium leading-[1.12] tracking-[-0.025em] text-slate-100"
                 >
                   {{ session.name }}
                 </h1>
@@ -255,7 +239,7 @@ watch(
                 </span>
               </div>
 
-              <p data-testid="session-meta" class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-slate-400">
+              <p data-testid="session-meta" class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] tabular-nums text-slate-400">
                 <span class="font-medium text-slate-200">{{ workspaceName }}</span>
                 <span class="text-slate-600">·</span>
                 <span>
@@ -268,7 +252,7 @@ watch(
               <p
                 v-if="session.description"
                 data-testid="session-description"
-                class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300"
+                class="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300"
               >
                 {{ session.description }}
               </p>

@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
   <section
     data-testid="notes-panel"
     :data-readonly="props.readonly ? 'true' : 'false'"
-    :class="props.readonly ? 'rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/60 p-4' : 'aureon-card p-4'"
+    :class="props.readonly ? 'rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/60 p-4' : 'aureon-card p-5'"
     @keydown="onPanelKeydown"
   >
     <!-- Header -->

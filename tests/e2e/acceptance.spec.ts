@@ -244,7 +244,7 @@ test.describe('v0.1 acceptance walk (ADR 0009)', () => {
     // -----------------------------------------------------------------------
     // 3. Write Note ("Next: portfolio copy"), save Session, and quit Aureon
     // -----------------------------------------------------------------------
-    await page.getByTestId('workspace-tab-overview').click()
+    await page.getByTestId('workspace-tab-notes').click()
     const notes = page.getByTestId('notes-panel')
     await notes.getByTestId('notes-objective').fill('Ship Aureon v0.1')
     await notes.getByTestId('notes-next-action').fill('Next: portfolio copy')

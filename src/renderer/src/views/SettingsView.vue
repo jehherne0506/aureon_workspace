@@ -43,8 +43,8 @@ const THEME_OPTIONS: ReadonlyArray<{
   hint: string
 }> = [
   { value: 'system', label: 'System', hint: 'Match Windows' },
-  { value: 'dark', label: 'Dark', hint: 'Midnight atelier' },
-  { value: 'light', label: 'Light', hint: 'Porcelain studio' }
+  { value: 'dark', label: 'Dark', hint: 'Warm charcoal' },
+  { value: 'light', label: 'Light', hint: 'Warm paper' }
 ]
 
 const DENSITY_OPTIONS: ReadonlyArray<{
@@ -295,12 +295,12 @@ onBeforeUnmount(() => {
 <template>
   <div data-testid="settings-view" class="space-y-6">
     <!-- Header -->
-    <header class="flex flex-wrap items-end justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--aureon-border)] pb-6">
       <div>
-        <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+        <h1 class="font-display text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-slate-100">
           Settings
         </h1>
-        <p class="mt-1 text-sm text-slate-400">
+        <p class="mt-2 text-[14.5px] text-slate-400">
           Tailor how {{ APP_NAME }} looks, launches your workspaces, and stores local data.
         </p>
       </div>
@@ -489,43 +489,43 @@ onBeforeUnmount(() => {
                   <!-- Mini desktop preview window -->
                   <div class="mb-2.5 flex h-14 overflow-hidden rounded-lg border border-black/15">
                     <template v-if="option.value === 'system'">
-                      <div class="flex w-1/2 bg-[#090b10]">
-                        <div class="w-3 bg-[#0d1017] border-r border-white/10"></div>
-                        <div class="flex-1 p-1.5 space-y-1">
-                          <div class="h-1.5 w-6 rounded-full bg-white/25"></div>
-                          <div class="h-5 rounded bg-[#121620] border border-white/10"></div>
+                      <div class="flex w-1/2 bg-[#141311]">
+                        <div class="w-3 border-r border-white/10 bg-[#100f0d]"></div>
+                        <div class="flex-1 space-y-1 p-1.5">
+                          <div class="h-1.5 w-6 rounded-full bg-[#f3efe8]/30"></div>
+                          <div class="h-5 rounded border border-white/10 bg-[#1c1a17]"></div>
                         </div>
                       </div>
-                      <div class="flex w-1/2 bg-[#f4f5f8]">
-                        <div class="flex-1 p-1.5 space-y-1">
-                          <div class="h-1.5 w-6 rounded-full bg-black/25"></div>
-                          <div class="h-5 rounded bg-white border border-black/10"></div>
+                      <div class="flex w-1/2 bg-[#f6f3ee]">
+                        <div class="flex-1 space-y-1 p-1.5">
+                          <div class="h-1.5 w-6 rounded-full bg-[#1d1a16]/25"></div>
+                          <div class="h-5 rounded border border-black/10 bg-[#fcfaf6]"></div>
                         </div>
                       </div>
                     </template>
                     <template v-else-if="option.value === 'dark'">
-                      <div class="flex w-full bg-[#090b10]">
-                        <div class="w-7 bg-[#0d1017] border-r border-white/10 p-1.5 space-y-1">
-                          <div class="h-1.5 w-full rounded-full bg-white/25"></div>
-                          <div class="h-1 w-3 rounded-full bg-white/10"></div>
-                          <div class="h-1 w-4 rounded-full bg-white/10"></div>
+                      <div class="flex w-full bg-[#141311]">
+                        <div class="w-7 space-y-1 border-r border-white/10 bg-[#100f0d] p-1.5">
+                          <div class="h-1.5 w-full rounded-full bg-[#f3efe8]/30"></div>
+                          <div class="h-1 w-3 rounded-full bg-[#f3efe8]/12"></div>
+                          <div class="h-1 w-4 rounded-full bg-[#f3efe8]/12"></div>
                         </div>
-                        <div class="flex-1 p-2 space-y-1.5">
-                          <div class="h-1.5 w-10 rounded-full bg-white/30"></div>
-                          <div class="h-6 rounded bg-[#121620] border border-white/10"></div>
+                        <div class="flex-1 space-y-1.5 p-2">
+                          <div class="h-1.5 w-10 rounded-full bg-[#f3efe8]/35"></div>
+                          <div class="h-6 rounded border border-white/10 bg-[#1c1a17]"></div>
                         </div>
                       </div>
                     </template>
                     <template v-else>
-                      <div class="flex w-full bg-[#f4f5f8]">
-                        <div class="w-7 bg-[#eceef3] border-r border-black/10 p-1.5 space-y-1">
-                          <div class="h-1.5 w-full rounded-full bg-black/25"></div>
-                          <div class="h-1 w-3 rounded-full bg-black/12"></div>
-                          <div class="h-1 w-4 rounded-full bg-black/12"></div>
+                      <div class="flex w-full bg-[#f6f3ee]">
+                        <div class="w-7 space-y-1 border-r border-black/10 bg-[#eee9e1] p-1.5">
+                          <div class="h-1.5 w-full rounded-full bg-[#1d1a16]/25"></div>
+                          <div class="h-1 w-3 rounded-full bg-[#1d1a16]/12"></div>
+                          <div class="h-1 w-4 rounded-full bg-[#1d1a16]/12"></div>
                         </div>
-                        <div class="flex-1 p-2 space-y-1.5">
-                          <div class="h-1.5 w-10 rounded-full bg-black/25"></div>
-                          <div class="h-6 rounded bg-white border border-black/10"></div>
+                        <div class="flex-1 space-y-1.5 p-2">
+                          <div class="h-1.5 w-10 rounded-full bg-[#1d1a16]/25"></div>
+                          <div class="h-6 rounded border border-black/10 bg-[#fcfaf6]"></div>
                         </div>
                       </div>
                     </template>

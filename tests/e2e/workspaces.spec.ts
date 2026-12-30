@@ -110,8 +110,9 @@ test.describe('workspaces', () => {
     await page.getByTestId('workspace-menu-edit').click()
     await expect(page.getByTestId('workspace-dialog')).toBeVisible()
     await page.getByTestId('workspace-dialog-name').fill('Alpha edited')
-    await page.getByTestId('workspace-dialog-icon').selectOption('code')
-    await page.getByTestId('workspace-dialog-accent').selectOption('sky')
+    await page.getByTestId('workspace-dialog-mode-icon').click()
+    await page.getByTestId('workspace-dialog-icon-code').click()
+    await page.getByTestId('workspace-dialog-accent-sky').click()
     await page.getByTestId('workspace-dialog-save').click()
     await expect(page.getByTestId('workspace-card-name').first()).toHaveText('Alpha edited')
 

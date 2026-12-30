@@ -115,51 +115,49 @@ onBeforeUnmount(() => {
     >
       <!-- Brand lockup -->
       <div
-        class="flex items-center gap-3 border-b border-[var(--aureon-border)] px-4 py-4"
+        class="flex items-center gap-3 border-b border-[var(--aureon-border)] px-5 py-5"
         :class="prefs.sidebarCollapsed ? 'justify-center px-0' : ''"
       >
         <img
           data-testid="brand-logo"
           :src="logoUrl"
           alt=""
-          class="h-9 w-9 shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(123,147,201,0.35)]"
+          class="h-8 w-8 shrink-0 object-contain"
         />
-        <div v-if="!prefs.sidebarCollapsed" class="min-w-0">
-          <span class="block truncate text-[15.5px] font-semibold tracking-[-0.025em] text-slate-100">
-            {{ APP_NAME }}
-          </span>
-          <span class="block truncate text-[10.5px] font-medium tracking-[0.02em] text-slate-500">
-            Workspace Studio
-          </span>
-        </div>
+        <span
+          v-if="!prefs.sidebarCollapsed"
+          class="font-display truncate text-[21px] font-semibold leading-none tracking-[-0.02em] text-slate-100"
+        >
+          {{ APP_NAME }}
+        </span>
       </div>
 
       <!-- Primary navigation -->
-      <nav class="flex-1 space-y-1 px-3 py-4" aria-label="Main">
+      <nav class="flex-1 space-y-1 px-3 py-5" aria-label="Main">
         <router-link
           v-for="(item, index) in NAV"
           :key="item.name"
           :to="{ name: item.name }"
           :data-testid="`nav-${item.name}`"
           :title="prefs.sidebarCollapsed ? `${item.label} (Alt+${index + 1})` : `Alt+${index + 1}`"
-          class="group relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-all duration-150"
+          class="group relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors duration-150"
           :class="[
             isActive(item)
-              ? 'bg-[var(--aureon-accent-soft)] text-slate-100 ring-1 ring-inset ring-[var(--aureon-accent)]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-              : 'text-slate-400 hover:bg-[var(--aureon-surface-2)]/75 hover:text-slate-100',
+              ? 'bg-[var(--aureon-surface-2)] text-slate-100'
+              : 'text-slate-400 hover:bg-[var(--aureon-surface-1)] hover:text-slate-100',
             prefs.sidebarCollapsed ? 'justify-center px-0' : ''
           ]"
         >
           <!-- Active left accent indicator -->
           <span
             v-if="isActive(item)"
-            class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-[var(--aureon-accent)] shadow-[0_0_8px_var(--aureon-accent-glow)]"
+            class="absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-r-full bg-[var(--aureon-accent)]"
             aria-hidden="true"
           ></span>
 
           <AppIcon
             :name="item.icon"
-            class="h-[18px] w-[18px] shrink-0 transition-colors"
+            class="h-[17px] w-[17px] shrink-0 transition-colors"
             :class="isActive(item) ? 'text-[var(--aureon-accent-ink)]' : 'text-slate-400 group-hover:text-slate-200'"
           />
           <span v-if="!prefs.sidebarCollapsed" class="truncate">{{ item.label }}</span>
@@ -175,10 +173,10 @@ onBeforeUnmount(() => {
       <!-- Quick Launcher hint card -->
       <div
         v-if="!prefs.sidebarCollapsed"
-        class="mx-3 mb-3 rounded-xl border border-[var(--aureon-border)] bg-[var(--aureon-surface-1)]/90 px-3 py-2.5 shadow-[var(--aureon-highlight)]"
+        class="mx-3 mb-3 rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-1)] px-3.5 py-3"
       >
         <div class="flex items-center gap-2 text-[11px] font-medium text-slate-400">
-          <AppIcon name="search" class="h-3.5 w-3.5 text-[var(--aureon-accent-ink)]" />
+          <AppIcon name="search" class="h-3.5 w-3.5 text-slate-400" />
           <span>Quick Launcher</span>
         </div>
         <div class="mt-2 flex flex-wrap items-center gap-1">

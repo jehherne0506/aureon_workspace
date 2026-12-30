@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Workspace } from '@shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import WorkspaceBadge from '../components/WorkspaceBadge.vue'
 import WorkspaceDialog from '../components/WorkspaceDialog.vue'
 import { api, describeError } from '../services/api'
 import { itemCountLabel, lastOpenedLabel } from '../services/format'
@@ -18,7 +19,7 @@ import { launchStatusLabel, preferredLaunchMode, summaryText } from '../services
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { accentColor, cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
+import { accentColor } from '../ui/workspaceStyle'
 
 const store = useWorkspacesStore()
 const launchStore = useLaunchStore()
@@ -241,18 +242,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <header class="flex flex-wrap items-end justify-between gap-4">
+  <div class="space-y-7">
+    <header class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--aureon-border)] pb-6">
       <div>
-        <div class="flex items-center gap-2.5">
-          <h1 class="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-slate-100">
+        <div class="flex flex-wrap items-baseline gap-3">
+          <h1 class="font-display text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-slate-100">
             Workspaces
           </h1>
-          <span class="rounded-full bg-[var(--aureon-surface-2)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]">
+          <span class="rounded-full border border-[var(--aureon-border)] bg-[var(--aureon-surface-1)] px-3 py-1 text-xs font-medium tabular-nums text-slate-400">
             {{ summaryLine }}
           </span>
         </div>
-        <p class="mt-1 text-sm text-slate-400">
+        <p class="mt-2 text-[14.5px] text-slate-400">
           Organise applications, folders, websites and commands for every activity.
         </p>
       </div>
@@ -270,21 +271,21 @@ onBeforeUnmount(() => {
     <p
       v-if="store.error || actionError"
       data-testid="workspaces-error"
-      class="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300"
+      class="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
     >
       {{ store.error || actionError }}
     </p>
     <p
       v-else-if="launchNotice"
       data-testid="workspaces-launch-notice"
-      class="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-sm text-sky-300"
+      class="rounded-lg border border-[var(--aureon-accent)]/30 bg-[var(--aureon-accent-soft)] px-4 py-3 text-sm text-[var(--aureon-accent-ink)]"
     >
       {{ launchNotice }}
     </p>
 
     <!-- Controls toolbar -->
     <section class="aureon-toolbar">
-      <div class="relative flex-1 min-w-[200px] max-w-xs">
+      <div class="relative min-w-[200px] max-w-xs flex-1">
         <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
           <AppIcon name="search" class="h-4 w-4" />
         </span>
@@ -292,7 +293,7 @@ onBeforeUnmount(() => {
           v-model="query"
           data-testid="workspace-search"
           type="search"
-          class="aureon-input w-full py-1.5 pl-9 pr-3 text-sm"
+          class="aureon-input w-full py-2 pl-9 pr-3 text-sm"
           placeholder="Search by name or description"
         />
       </div>
@@ -351,7 +352,7 @@ onBeforeUnmount(() => {
           class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
           :class="
             view === 'grid'
-              ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
+              ? 'bg-[var(--aureon-surface-2)] text-slate-100'
               : 'text-slate-400 hover:text-slate-200'
           "
           @click="view = 'grid'"
@@ -365,7 +366,7 @@ onBeforeUnmount(() => {
           class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
           :class="
             view === 'list'
-              ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
+              ? 'bg-[var(--aureon-surface-2)] text-slate-100'
               : 'text-slate-400 hover:text-slate-200'
           "
           @click="view = 'list'"
@@ -382,11 +383,11 @@ onBeforeUnmount(() => {
       class="aureon-hero-card px-8 py-14 text-center"
     >
       <span
-        class="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)] text-[var(--aureon-accent-ink)] shadow-[var(--aureon-highlight)]"
+        class="mx-auto grid h-12 w-12 place-items-center rounded-xl border border-[var(--aureon-border-strong)] bg-[var(--aureon-surface-2)] text-[var(--aureon-accent-ink)]"
       >
-        <AppIcon name="workspaces" class="h-6 w-6" />
+        <AppIcon name="workspaces" class="h-5 w-5" />
       </span>
-      <h2 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-slate-100">
+      <h2 class="font-display mt-5 text-[24px] font-medium tracking-[-0.02em] text-slate-100">
         No workspaces yet
       </h2>
       <p class="mx-auto mt-2 max-w-md text-sm text-slate-400">
@@ -407,20 +408,20 @@ onBeforeUnmount(() => {
     <p
       v-else-if="visible.length === 0 && store.loaded"
       data-testid="workspaces-no-match"
-      class="aureon-card px-5 py-8 text-center text-sm text-slate-400"
+      class="aureon-card px-5 py-10 text-center text-sm text-slate-400"
     >
       No workspace matches.
       <button
         v-if="filterActive"
         type="button"
-        class="ml-1 font-medium text-sky-400 hover:underline"
+        class="ml-1 font-medium text-[var(--aureon-accent-ink)] hover:underline"
         @click="clearFilters"
       >
         Clear filters
       </button>
     </p>
 
-    <!-- Cards (grid or sleek horizontal list rows) -->
+    <!-- Cards (grid or horizontal list rows) -->
     <section
       v-else
       data-testid="workspace-list"
@@ -435,47 +436,33 @@ onBeforeUnmount(() => {
         :data-archived="workspace.archivedAt !== null ? 'true' : 'false'"
         class="aureon-card-interactive relative"
         :class="[
-          view === 'grid' ? 'flex flex-col' : 'flex flex-wrap items-center gap-4 px-4 py-3.5 pl-5',
+          view === 'grid' ? 'flex flex-col' : 'flex flex-wrap items-center gap-4 px-5 py-4 pl-6',
           menuFor === workspace.id ? 'z-30' : '',
           workspace.archivedAt !== null ? 'opacity-70' : ''
         ]"
       >
-        <!-- Clipped accent chrome (kept separate from the card so context menus never clip). -->
-        <div
-          v-if="view === 'grid'"
-          class="pointer-events-none absolute inset-0 overflow-hidden rounded-[0.875rem]"
-          aria-hidden="true"
-        >
-          <span
-            class="absolute inset-x-0 top-0 h-[2px]"
-            :style="cardTopBarStyle(workspace.accent)"
-          ></span>
-          <div class="absolute inset-0" :style="cardAccentWash(workspace.accent)"></div>
-        </div>
         <span
-          v-else
-          class="pointer-events-none absolute inset-y-2.5 left-0 w-[3px] rounded-r-full"
+          v-if="view === 'list'"
+          class="pointer-events-none absolute inset-y-3 left-0 w-[2.5px] rounded-r-full"
           :style="{ backgroundColor: accentColor(workspace.accent) }"
           aria-hidden="true"
         ></span>
 
         <!-- Identity block -->
         <div
-          class="relative flex min-w-0 items-start gap-3.5"
-          :class="view === 'list' ? 'flex-1 items-center' : 'p-4 pb-3'"
+          class="flex min-w-0 items-start gap-3.5"
+          :class="view === 'list' ? 'flex-1 items-center' : 'p-5 pb-4'"
         >
-          <span
-            class="grid shrink-0 place-items-center rounded-xl"
-            :class="view === 'grid' ? 'h-11 w-11' : 'h-10 w-10'"
-            :style="chipStyle(workspace.icon, workspace.accent)"
-          >
-            <AppIcon :name="workspace.icon" class="h-5 w-5" />
-          </span>
+          <WorkspaceBadge
+            :icon="workspace.icon"
+            :accent="workspace.accent"
+            :size="view === 'grid' ? 'md' : 'sm'"
+          />
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
               <h3
                 data-testid="workspace-card-name"
-                class="truncate text-[15px] font-semibold tracking-[-0.015em] text-slate-100"
+                class="truncate text-[15.5px] font-semibold tracking-[-0.015em] text-slate-100"
               >
                 {{ workspace.name }}
               </h3>
@@ -490,21 +477,21 @@ onBeforeUnmount(() => {
               <span
                 v-if="workspace.archivedAt !== null"
                 data-testid="workspace-card-archived"
-                class="shrink-0 rounded-md bg-[var(--aureon-surface-3)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400"
+                class="shrink-0 rounded-md bg-[var(--aureon-surface-3)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400"
               >
                 Archived
               </span>
             </div>
             <p
               v-if="workspace.description"
-              class="text-xs leading-relaxed text-slate-400"
-              :class="view === 'grid' ? 'mt-1 line-clamp-2' : 'mt-0.5 truncate'"
+              class="text-[13px] leading-relaxed text-slate-400"
+              :class="view === 'grid' ? 'mt-2 line-clamp-2' : 'mt-1 truncate'"
             >
               {{ workspace.description }}
             </p>
             <p
               v-if="view === 'grid'"
-              class="mt-3 text-[11px] tabular-nums text-slate-500"
+              class="mt-4 text-xs tabular-nums text-slate-500"
             >
               {{ countLabel(workspace.id) }} · {{ lastOpenedLabel(workspace.lastOpenedAt) }}
             </p>
@@ -517,27 +504,27 @@ onBeforeUnmount(() => {
             aria-haspopup="menu"
             :aria-expanded="menuFor === workspace.id"
             title="More actions"
-            class="-mr-1 -mt-1 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
+            class="-mr-1.5 -mt-1 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-[var(--aureon-surface-3)] hover:text-slate-100"
             @click.stop="openMenu(workspace.id)"
           >
             <AppIcon name="more" class="h-5 w-5" />
           </button>
         </div>
 
-        <!-- Metadata chip for list view -->
+        <!-- Metadata for list view -->
         <p
           v-if="view === 'list'"
-          class="relative shrink-0 rounded-full bg-[var(--aureon-surface-well)] px-2.5 py-1 text-[11px] tabular-nums text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)]"
+          class="shrink-0 px-3 py-1.5 text-xs tabular-nums text-slate-400"
         >
           {{ countLabel(workspace.id) }} · {{ lastOpenedLabel(workspace.lastOpenedAt) }}
         </p>
 
-        <!-- Actions (grid gets a hairline-separated footer strip) -->
+        <!-- Actions -->
         <div
-          class="relative flex shrink-0 items-center gap-1.5"
+          class="flex shrink-0 items-center gap-1.5"
           :class="
             view === 'grid'
-              ? 'mt-auto justify-between rounded-b-[0.875rem] border-t border-[var(--aureon-border)] bg-[var(--aureon-surface-0)]/60 px-4 py-2.5'
+              ? 'mt-auto justify-between rounded-b-[0.75rem] border-t border-[var(--aureon-border)] px-5 py-3'
               : ''
           "
         >
@@ -589,7 +576,7 @@ onBeforeUnmount(() => {
             data-testid="workspace-card-menu-list"
             role="menu"
             class="aureon-popover absolute right-3 z-40 w-48 p-1.5"
-            :class="view === 'grid' ? 'top-11' : 'top-12'"
+            :class="view === 'grid' ? 'top-12' : 'top-14'"
             @click.stop
           >
             <router-link

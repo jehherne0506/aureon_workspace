@@ -32,6 +32,7 @@ import SessionCard from '../components/SessionCard.vue'
 import SessionRenameDialog from '../components/SessionRenameDialog.vue'
 import SessionSaveDialog from '../components/SessionSaveDialog.vue'
 import WebsiteEditor from '../components/WebsiteEditor.vue'
+import WorkspaceBadge from '../components/WorkspaceBadge.vue'
 import { api, describeError } from '../services/api'
 import { formatWhen, itemCountLabel, lastOpenedLabel } from '../services/format'
 import { sessionDeleteMessage } from '../services/sessionView'
@@ -39,9 +40,8 @@ import { preferredLaunchMode } from '../services/launchView'
 import { useLaunchStore } from '../stores/launch'
 import { usePreferencesStore } from '../stores/preferences'
 import { useWorkspacesStore } from '../stores/workspaces'
-import { cardAccentWash, cardTopBarStyle, chipStyle } from '../ui/workspaceStyle'
 
-type TabKey = 'overview' | 'applications' | 'resources' | 'commands' | 'sessions'
+type TabKey = 'overview' | 'applications' | 'resources' | 'commands' | 'notes' | 'sessions'
 type EditorKind = 'application' | 'folder' | 'website' | 'command'
 
 const props = defineProps<{ id: string }>()
@@ -98,8 +98,13 @@ const tabs = computed<Array<{ key: TabKey; label: string; count: number | null }
   { key: 'applications', label: 'Applications', count: applications.value.length },
   { key: 'resources', label: 'Resources', count: folders.value.length + websites.value.length },
   { key: 'commands', label: 'Commands', count: commands.value.length },
+  { key: 'notes', label: 'Notes', count: null },
   { key: 'sessions', label: 'Sessions', count: workspaceSessions.value.length }
 ])
+
+const hasObjective = computed(
+  () => (workspace.value?.note?.currentObjective ?? '').trim() !== ''
+)
 
 const typeCounts = computed(() => [
   { tab: 'applications' as TabKey, label: 'Applications', icon: 'app-window', count: applications.value.length },
@@ -368,42 +373,26 @@ watch(
     </p>
 
     <template v-if="workspace !== null">
-      <!-- Hero Header -->
-      <header class="aureon-hero-card p-6">
-        <span
-          class="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-          :style="cardTopBarStyle(workspace.accent)"
-          aria-hidden="true"
-        ></span>
-        <div
-          class="pointer-events-none absolute inset-0"
-          :style="cardAccentWash(workspace.accent)"
-          aria-hidden="true"
-        ></div>
-
-        <div class="relative flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <span
-              class="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl"
-              :style="chipStyle(workspace.icon, workspace.accent)"
-            >
-              <AppIcon :name="workspace.icon" class="h-6 w-6" />
-            </span>
-            <div>
+      <!-- Header -->
+      <header class="border-b border-[var(--aureon-border)] pb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex min-w-0 items-center gap-4">
+            <WorkspaceBadge :icon="workspace.icon" :accent="workspace.accent" size="lg" />
+            <div class="min-w-0">
               <h2
                 data-testid="workspace-title"
-                class="text-2xl font-semibold tracking-[-0.03em] text-slate-100"
+                class="font-display truncate text-[32px] font-medium leading-[1.12] tracking-[-0.025em] text-slate-100"
               >
                 {{ workspace.name }}
               </h2>
-              <div data-testid="workspace-meta" class="mt-1.5 flex flex-wrap items-center gap-2 text-xs tabular-nums text-slate-400">
-                <span class="rounded-full bg-[var(--aureon-surface-well)] px-2.5 py-0.5 font-medium ring-1 ring-inset ring-[var(--aureon-border)]">
-                  {{ itemCountLabel(workspace.items.length) }}
-                </span>
-                <span class="rounded-full bg-[var(--aureon-surface-well)] px-2.5 py-0.5 font-medium ring-1 ring-inset ring-[var(--aureon-border)]">
-                  {{ lastOpenedLabel(workspace.lastOpenedAt) }}
-                </span>
-              </div>
+              <p
+                data-testid="workspace-meta"
+                class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] tabular-nums text-slate-400"
+              >
+                <span>{{ itemCountLabel(workspace.items.length) }}</span>
+                <span class="text-slate-600">·</span>
+                <span>{{ lastOpenedLabel(workspace.lastOpenedAt) }}</span>
+              </p>
             </div>
           </div>
 
@@ -464,16 +453,11 @@ watch(
       >
         <div class="space-y-5 lg:col-span-2">
           <!-- Launch control deck -->
-          <section class="aureon-card space-y-3.5 p-5">
+          <section class="aureon-card space-y-4 p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2">
-                <span class="grid h-7 w-7 place-items-center rounded-lg bg-[var(--aureon-accent-soft)] text-[var(--aureon-accent-ink)]">
-                  <AppIcon name="play" class="h-3.5 w-3.5" />
-                </span>
-                <h3 class="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-                  Launch deck
-                </h3>
-              </div>
+              <h3 class="text-xs font-medium uppercase tracking-[0.09em] text-slate-500">
+                Launch
+              </h3>
               <div class="flex flex-wrap items-center gap-2.5">
                 <div
                   data-testid="launch-mode"
@@ -488,7 +472,7 @@ watch(
                     class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                     :class="
                       launchMode === 'sequential'
-                        ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
+                        ? 'bg-[var(--aureon-surface-2)] text-slate-100'
                         : 'text-slate-400 hover:text-slate-200'
                     "
                     @click="setMode('sequential')"
@@ -502,7 +486,7 @@ watch(
                     class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                     :class="
                       launchMode === 'parallel'
-                        ? 'bg-[var(--aureon-surface-2)] text-slate-100 shadow-[var(--aureon-highlight)]'
+                        ? 'bg-[var(--aureon-surface-2)] text-slate-100'
                         : 'text-slate-400 hover:text-slate-200'
                     "
                     @click="setMode('parallel')"
@@ -523,7 +507,7 @@ watch(
                 </button>
               </div>
             </div>
-            <p class="text-xs leading-relaxed text-slate-500">
+            <p class="text-[13px] leading-relaxed text-slate-400">
               Sequential opens the enabled items one after another; Parallel starts the
               applications, folders and websites together and runs the commands last. A command
               that has not been approved yet asks first.
@@ -536,54 +520,67 @@ watch(
             </p>
           </section>
 
-          <LaunchPanel :workspace-id="workspace.id" title="Launch result" />
+          <!-- Compact focus strip if a Note objective is set -->
+          <div
+            v-if="hasObjective"
+            class="aureon-card flex flex-wrap items-center justify-between gap-3 border-l-[3px] border-l-[var(--aureon-accent)] px-5 py-3.5"
+          >
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                Current focus
+              </p>
+              <p class="mt-0.5 truncate text-sm font-medium text-slate-100">
+                {{ workspace.note?.currentObjective }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="shrink-0 text-xs font-medium text-[var(--aureon-accent-ink)] hover:underline"
+              @click="activeTab = 'notes'"
+            >
+              Open notes →
+            </button>
+          </div>
 
-          <NotesPanel
-            ref="notesPanelRef"
-            :workspace-id="workspace.id"
-            :note="workspace.note"
-            @saved="onNoteSaved"
-          />
+          <LaunchPanel :workspace-id="workspace.id" title="Launch result" />
 
           <RunningPanel title="Running" />
         </div>
 
         <div class="space-y-4">
-          <section class="aureon-card p-4">
-            <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+          <section class="aureon-card p-5">
+            <h3 class="text-xs font-medium uppercase tracking-[0.09em] text-slate-500">
               About
             </h3>
             <p
               v-if="workspace.description"
               data-testid="overview-description"
-              class="mt-2.5 text-sm leading-relaxed text-slate-300"
+              class="mt-3 text-sm leading-relaxed text-slate-300"
             >
               {{ workspace.description }}
             </p>
-            <p v-else class="mt-2.5 text-sm text-slate-500">
+            <p v-else class="mt-3 text-sm text-slate-500">
               No description yet. Edit the workspace from the Workspaces screen to add one.
             </p>
           </section>
 
-          <section class="aureon-card p-4">
-            <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+          <section class="aureon-card p-5">
+            <h3 class="text-xs font-medium uppercase tracking-[0.09em] text-slate-500">
               Items
             </h3>
-            <ul class="mt-2.5 space-y-1">
+            <ul class="mt-3 divide-y divide-[var(--aureon-border)]">
               <li v-for="row in typeCounts" :key="row.label">
                 <button
                   type="button"
-                  class="group flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-sm text-slate-300 transition-colors hover:bg-[var(--aureon-surface-2)] hover:text-slate-100"
+                  class="group flex w-full items-center justify-between py-2.5 text-left text-sm text-slate-300 transition-colors hover:text-slate-100"
                   @click="activeTab = row.tab"
                 >
                   <span class="flex items-center gap-2.5">
-                    <span class="grid h-7 w-7 place-items-center rounded-lg bg-[var(--aureon-surface-well)] text-slate-400 ring-1 ring-inset ring-[var(--aureon-border)] transition-colors group-hover:text-[var(--aureon-accent-ink)]">
-                      <AppIcon :name="row.icon" class="h-3.5 w-3.5" />
-                    </span>
+                    <AppIcon :name="row.icon" class="h-4 w-4 text-slate-500 transition-colors group-hover:text-[var(--aureon-accent-ink)]" />
                     {{ row.label }}
                   </span>
-                  <span class="flex items-center gap-1.5">
-                    <span class="tabular-nums text-xs font-semibold text-slate-400">{{ row.count }}</span>
+                  <span class="flex items-center gap-2">
+                    <span class="tabular-nums text-xs font-medium text-slate-400">{{ row.count }}</span>
                     <span class="text-xs text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">→</span>
                   </span>
                 </button>
@@ -591,9 +588,9 @@ watch(
             </ul>
           </section>
 
-          <section data-testid="overview-sessions" class="aureon-card p-4">
+          <section data-testid="overview-sessions" class="aureon-card p-5">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              <h3 class="text-xs font-medium uppercase tracking-[0.09em] text-slate-500">
                 Last sessions
               </h3>
               <button
@@ -607,7 +604,7 @@ watch(
               </button>
             </div>
 
-            <div v-if="workspaceSessions.length === 0" class="mt-2.5 space-y-3">
+            <div v-if="workspaceSessions.length === 0" class="mt-3 space-y-3">
               <p class="text-xs leading-relaxed text-slate-500">
                 No sessions saved for this workspace yet. Save a session to keep the current
                 items and note.
@@ -622,20 +619,20 @@ watch(
               </button>
             </div>
 
-            <ul v-else data-testid="overview-sessions-list" class="mt-3 space-y-1.5">
+            <ul v-else data-testid="overview-sessions-list" class="mt-3 space-y-2">
               <li v-for="session in recentWorkspaceSessions" :key="session.id">
                 <router-link
                   :to="{ name: 'session', params: { id: session.id } }"
                   data-testid="overview-session-link"
-                  class="block rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-3 py-2.5 transition-colors hover:border-[var(--aureon-border-strong)] hover:bg-[var(--aureon-surface-2)]"
+                  class="block rounded-lg border border-[var(--aureon-border)] bg-[var(--aureon-surface-well)] px-3.5 py-2.5 transition-colors hover:border-[var(--aureon-border-strong)] hover:bg-[var(--aureon-surface-2)]"
                 >
                   <div class="flex items-center justify-between gap-2">
                     <span class="truncate text-sm font-medium text-slate-200">
                       {{ session.name }}
                     </span>
-                    <span v-if="session.pinned" class="shrink-0 text-xs text-amber-400">★</span>
+                    <span v-if="session.pinned" class="shrink-0 text-xs text-[var(--aureon-gold)]">★</span>
                   </div>
-                  <p class="mt-0.5 text-[11px] tabular-nums text-slate-500">
+                  <p class="mt-1 text-xs tabular-nums text-slate-500">
                     {{ formatWhen(session.createdAt) }} · {{ itemCountLabel(session.itemCount) }}
                   </p>
                 </router-link>
@@ -824,6 +821,24 @@ watch(
             @notify="notify"
           />
         </ul>
+      </section>
+
+      <!-- Notes -->
+      <section v-else-if="activeTab === 'notes'" data-testid="tab-notes" class="max-w-3xl space-y-4">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-100">Notes</h3>
+          <p class="mt-0.5 text-xs text-slate-500">
+            Keep track of your current objective, next actions, and working notes for
+            {{ workspace.name }}.
+          </p>
+        </div>
+
+        <NotesPanel
+          ref="notesPanelRef"
+          :workspace-id="workspace.id"
+          :note="workspace.note"
+          @saved="onNoteSaved"
+        />
       </section>
 
       <!-- Sessions -->

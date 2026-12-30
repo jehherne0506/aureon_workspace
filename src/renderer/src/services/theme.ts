@@ -21,9 +21,9 @@ export interface AccentPalette {
   fg: string
   /** Subtle tint background used for chips and active states. */
   soft: string
-  /** Soft glow used under primary actions. */
+  /** Subtle tint used only for rare soft rings. */
   glow: string
-  /** Subtle top-of-viewport ambient wash. */
+  /** Unused in flat matte editorial mode; kept for API compatibility. */
   ambient: string
 }
 
@@ -31,68 +31,68 @@ export const ACCENT_PALETTES = {
   slate: {
     key: 'slate',
     label: 'Slate',
-    base: '#7b93c9',
-    light: '#a3b8e6',
-    dark: '#4a6294',
-    fg: '#090b10',
-    soft: 'rgba(123, 147, 201, 0.16)',
-    glow: 'rgba(123, 147, 201, 0.30)',
-    ambient: 'rgba(123, 147, 201, 0.12)'
+    base: '#8c9bb0',
+    light: '#b2bfd1',
+    dark: '#54647a',
+    fg: '#141311',
+    soft: 'rgba(140, 155, 176, 0.14)',
+    glow: 'rgba(140, 155, 176, 0.18)',
+    ambient: 'transparent'
   },
   sky: {
     key: 'sky',
-    label: 'Sky',
-    base: '#3898ec',
-    light: '#60b0f4',
-    dark: '#1d75c8',
-    fg: '#08111a',
-    soft: 'rgba(56, 152, 236, 0.15)',
-    glow: 'rgba(56, 152, 236, 0.32)',
-    ambient: 'rgba(56, 152, 236, 0.11)'
+    label: 'Cobalt',
+    base: '#4a8fd4',
+    light: '#73ade4',
+    dark: '#2c68a6',
+    fg: '#101419',
+    soft: 'rgba(74, 143, 212, 0.14)',
+    glow: 'rgba(74, 143, 212, 0.18)',
+    ambient: 'transparent'
   },
   emerald: {
     key: 'emerald',
-    label: 'Emerald',
-    base: '#16a37a',
-    light: '#34c79b',
-    dark: '#0e8060',
-    fg: '#061611',
-    soft: 'rgba(22, 163, 122, 0.15)',
-    glow: 'rgba(22, 163, 122, 0.30)',
-    ambient: 'rgba(22, 163, 122, 0.10)'
+    label: 'Sage',
+    base: '#2f9e79',
+    light: '#52b895',
+    dark: '#1f7458',
+    fg: '#0d1714',
+    soft: 'rgba(47, 158, 121, 0.14)',
+    glow: 'rgba(47, 158, 121, 0.18)',
+    ambient: 'transparent'
   },
   amber: {
     key: 'amber',
-    label: 'Amber',
-    base: '#e5a00d',
-    light: '#f5b83d',
-    dark: '#c2810a',
-    fg: '#111216',
-    soft: 'rgba(229, 160, 13, 0.15)',
-    glow: 'rgba(229, 160, 13, 0.28)',
-    ambient: 'rgba(229, 160, 13, 0.09)'
+    label: 'Ochre',
+    base: '#d4942a',
+    light: '#e3b054',
+    dark: '#9c6a16',
+    fg: '#14120e',
+    soft: 'rgba(212, 148, 42, 0.15)',
+    glow: 'rgba(212, 148, 42, 0.18)',
+    ambient: 'transparent'
   },
   rose: {
     key: 'rose',
-    label: 'Rose',
-    base: '#e54d6b',
-    light: '#f2748d',
-    dark: '#c43251',
-    fg: '#ffffff',
-    soft: 'rgba(229, 77, 107, 0.15)',
-    glow: 'rgba(229, 77, 107, 0.30)',
-    ambient: 'rgba(229, 77, 107, 0.10)'
+    label: 'Terracotta',
+    base: '#cf556c',
+    light: '#df7b8e',
+    dark: '#9e384b',
+    fg: '#faf7f2',
+    soft: 'rgba(207, 85, 108, 0.14)',
+    glow: 'rgba(207, 85, 108, 0.18)',
+    ambient: 'transparent'
   },
   violet: {
     key: 'violet',
-    label: 'Violet',
-    base: '#8b6ce8',
-    light: '#a78ef2',
-    dark: '#6d4ed1',
-    fg: '#ffffff',
-    soft: 'rgba(139, 108, 232, 0.16)',
-    glow: 'rgba(139, 108, 232, 0.32)',
-    ambient: 'rgba(139, 108, 232, 0.12)'
+    label: 'Plum',
+    base: '#8b6fd4',
+    light: '#aa93e3',
+    dark: '#6348ab',
+    fg: '#faf7f2',
+    soft: 'rgba(139, 111, 212, 0.14)',
+    glow: 'rgba(139, 111, 212, 0.18)',
+    ambient: 'transparent'
   }
 } as const satisfies Record<string, AccentPalette>
 
