@@ -1,6 +1,6 @@
 {
   "name": "aureon",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Aureon — a Windows desktop app that keeps a working environment persistent",
   "main": "./out/main/index.js",
   "author": "Yeoh Jeh Herne",
